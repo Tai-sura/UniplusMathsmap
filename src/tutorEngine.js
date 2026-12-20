@@ -9,6 +9,7 @@
  * Strictly zero-DOM helpers exported cleanly for Layer-1 Node tests.
  */
 import { PAL } from './plotEngine.js';
+import { parseMathRuns } from './mathEngine.js';
 
 function smoothstep(u) {
   const x = Math.max(0, Math.min(1, u));
@@ -563,28 +564,71 @@ function roundRectPath(c, x, y, w, h, r) {
   c.closePath();
 }
 
-function wrapText(c, text, maxW) {
+function _hasRichMath(s) {
+  return typeof s === 'string' && (s.includes('^{') || s.includes('_{'));
+}
+
+function _measureBubbleRich(c, s, weight, fs) {
+  const str = String(s || '');
+  const baseFont = `${weight} ${fs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+  if (!_hasRichMath(str)) {
+    c.font = baseFont;
+    return c.measureText(str).width;
+  }
+  const runs = parseMathRuns(str);
+  let w = 0;
+  for (const r of runs) {
+    const rs = r.script ? Math.max(8, Math.round(fs * 0.68 * 10) / 10) : fs;
+    c.font = `${weight} ${rs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    w += c.measureText(r.text).width + (r.script ? 0.5 : 0);
+  }
+  c.font = baseFont;
+  return w;
+}
+
+function _drawBubbleRich(c, s, x, y, weight, fs) {
+  const str = String(s || '');
+  if (!_hasRichMath(str)) {
+    c.font = `${weight} ${fs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    c.fillText(str, x, y);
+    return;
+  }
+  const runs = parseMathRuns(str);
+  let curX = x;
+  for (const r of runs) {
+    const rs = r.script ? Math.max(8, Math.round(fs * 0.68 * 10) / 10) : fs;
+    const dy = r.script === 'sup' ? -fs * 0.34 : r.script === 'sub' ? fs * 0.24 : 0;
+    c.font = `${weight} ${rs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    c.fillText(r.text, curX, y + dy);
+    curX += c.measureText(r.text).width + (r.script ? 0.5 : 0);
+  }
+  c.font = `${weight} ${fs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+}
+
+function wrapText(c, text, maxW, weight = 600, fs = 13) {
   const str = String(text || '');
   if (!str) return [];
   const tokens =
     str.match(
-      /[^\s\u3400-\u9fff\u3000-\u303f\uff00-\uffef—…·]+[，。！？：；、）」》]?\s*|[\u3400-\u9fff\u3000-\u303f\uff00-\uffef—…·][，。！？：；、）」》]?|\s+/g
+      /(?:[\^_]\{[^}]+\}|[^\s\u3400-\u9fff\u3000-\u303f\uff00-\uffef—…·])+[，。！？：；、）」》]?\s*|[\u3400-\u9fff\u3000-\u303f\uff00-\uffef—…·][，。！？：；、）」》]?|\s+/g
     ) || [str];
+  const measure = (t) => _measureBubbleRich(c, t, weight, fs);
   const lines = [];
   let cur = '';
   for (const tk of tokens) {
     if (!cur && /^\s+$/.test(tk)) continue;
-    if (c.measureText(cur + tk).width <= maxW) {
+    if (measure(cur + tk) <= maxW) {
       cur += tk;
     } else {
       if (cur.trim()) lines.push(cur.trimEnd());
       const trimmed = tk.trimStart();
       if (!trimmed) {
         cur = '';
-      } else if (c.measureText(trimmed).width > maxW) {
+      } else if (measure(trimmed) > maxW) {
+        const units = trimmed.match(/[\^_]\{[^}]+\}|./gu) || Array.from(trimmed);
         let sub = '';
-        for (const ch of Array.from(trimmed)) {
-          if (c.measureText(sub + ch).width > maxW && sub) {
+        for (const ch of units) {
+          if (measure(sub + ch) > maxW && sub) {
             lines.push(sub);
             sub = ch;
           } else {
@@ -1457,20 +1501,14 @@ export class TutorController {
     const maxW = compact ? Math.min(246, W - 70) : Math.min(248, Math.max(186, W - 465));
     const innerW = Math.max(120, maxW - padX * 2);
 
-    c.font = `700 ${titleFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    const titleLines = wrapText(c, headerTitle, innerW - 22);
-    c.font = `600 ${bodyFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    const bodyLines = wrapText(c, bodyText, innerW);
-    c.font = `400 ${footFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    const footLines = footText ? wrapText(c, footText, innerW) : [];
+    const titleLines = wrapText(c, headerTitle, innerW - 22, 700, titleFs);
+    const bodyLines = wrapText(c, bodyText, innerW, 600, bodyFs);
+    const footLines = footText ? wrapText(c, footText, innerW, 400, footFs) : [];
 
     let contentW = 140;
-    c.font = `700 ${titleFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    for (const ln of titleLines) contentW = Math.max(contentW, c.measureText(ln).width + 24);
-    c.font = `600 ${bodyFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    for (const ln of bodyLines) contentW = Math.max(contentW, c.measureText(ln).width);
-    c.font = `400 ${footFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    for (const ln of footLines) contentW = Math.max(contentW, c.measureText(ln).width);
+    for (const ln of titleLines) contentW = Math.max(contentW, _measureBubbleRich(c, ln, 700, titleFs) + 24);
+    for (const ln of bodyLines) contentW = Math.max(contentW, _measureBubbleRich(c, ln, 600, bodyFs));
+    for (const ln of footLines) contentW = Math.max(contentW, _measureBubbleRich(c, ln, 400, footFs));
 
     const bw = Math.min(maxW, Math.ceil(contentW) + padX * 2);
     const lhTitle = titleFs + 5;
@@ -1518,25 +1556,22 @@ export class TutorController {
     let curY = by + padY + titleFs * 0.5;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.font = `700 ${titleFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
     c.fillStyle = bStroke;
     for (const ln of titleLines) {
-      c.fillText(ln, bx + padX, curY);
+      _drawBubbleRich(c, ln, bx + padX, curY, 700, titleFs);
       curY += lhTitle;
     }
     curY += 3;
-    c.font = `600 ${bodyFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
     c.fillStyle = '#f6e7cc';
     for (const ln of bodyLines) {
-      c.fillText(ln, bx + padX, curY);
+      _drawBubbleRich(c, ln, bx + padX, curY, 600, bodyFs);
       curY += lhBody;
     }
     if (footLines.length) {
       curY += 3;
-      c.font = `400 ${footFs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
       c.fillStyle = PAL.dim;
       for (const ln of footLines) {
-        c.fillText(ln, bx + padX, curY);
+        _drawBubbleRich(c, ln, bx + padX, curY, 400, footFs);
         curY += lhFoot;
       }
     }

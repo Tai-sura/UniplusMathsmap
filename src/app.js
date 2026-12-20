@@ -271,6 +271,31 @@ export function initApp() {
     return out;
   }
 
+  function appendMathRuns(parent, text, limitChars = Infinity) {
+    let rem = limitChars;
+    const runs = M.parseMathRuns(text);
+    for (const r of runs) {
+      if (rem <= 0) break;
+      const chunk = r.text.length > rem ? r.text.slice(0, rem) : r.text;
+      rem -= chunk.length;
+      if (!chunk) continue;
+      if (r.script === 'sup' || r.script === 'sub') {
+        const tagEl = document.createElement(r.script);
+        tagEl.textContent = chunk;
+        parent.append(tagEl);
+      } else {
+        parent.append(document.createTextNode(chunk));
+      }
+    }
+    return rem;
+  }
+
+  function setMathText(el, rawStr) {
+    if (!el) return;
+    el.textContent = '';
+    appendMathRuns(el, String(rawStr || ''), Infinity);
+  }
+
   function renderSubtitleText(el, rawStr, limitPlainChars = null) {
     if (!el) return;
     const key = `${rawStr}|${limitPlainChars == null ? 'full' : limitPlainChars}`;
@@ -281,16 +306,13 @@ export function initApp() {
     let rem = limitPlainChars == null ? Infinity : Math.max(0, limitPlainChars);
     for (const tok of tokens) {
       if (rem <= 0) break;
-      const chunk = tok.text.length > rem ? tok.text.slice(0, rem) : tok.text;
-      rem -= chunk.length;
-      if (!chunk) continue;
       if (tok.key) {
         const em = document.createElement('em');
         em.className = 'sub-key';
-        em.textContent = chunk;
-        frag.append(em);
+        rem = appendMathRuns(em, tok.text, rem);
+        if (em.childNodes.length) frag.append(em);
       } else {
-        frag.append(document.createTextNode(chunk));
+        rem = appendMathRuns(frag, tok.text, rem);
       }
     }
     el.textContent = '';
@@ -343,8 +365,8 @@ export function initApp() {
     const lines = typeof E.sc.getTelemetry === 'function'
       ? E.sc.getTelemetry(E.st, E.lang, { teacherMode: E.teacherMode })
       : [];
-    const telemetryStr = lines.map((l) => l && l.t).filter(Boolean).join(E.lang === 'en' ? '; ' : '；');
-    const subStr = E.subFull || '';
+    const telemetryStr = lines.map((l) => l && M.toPlainMathText(l.t)).filter(Boolean).join(E.lang === 'en' ? '; ' : '；');
+    const subStr = M.toPlainMathText(E.subFull || '');
     const summary = [label, subStr, telemetryStr].filter(Boolean).join(E.lang === 'en' ? '. ' : '。');
     return { label, summary };
   }
@@ -896,7 +918,7 @@ export function initApp() {
       const item = document.createElement('div');
       item.className = 'tele-line' + (l.mono ? ' mono' : '');
       item.style.color = l.color || PAL.white;
-      item.textContent = l.t;
+      setMathText(item, l.t);
       telemetryBarEl.append(item);
     });
     const mNotesBtn = document.createElement('button');
@@ -1679,7 +1701,7 @@ export function initApp() {
       bHead.textContent = tUi('hbBoardTitle');
       const boardPre = document.createElement('pre');
       boardPre.className = 'hb-board';
-      boardPre.textContent = hb.board || '';
+      setMathText(boardPre, hb.board || '');
       body.append(bHead, boardPre);
 
       const tHead = document.createElement('h3');
@@ -1690,7 +1712,7 @@ export function initApp() {
       const trapArr = (hb.traps && (hb.traps[l] || hb.traps.zh)) || [];
       trapArr.forEach((txtItem) => {
         const li = document.createElement('li');
-        li.textContent = txtItem;
+        setMathText(li, txtItem);
         tList.append(li);
       });
       body.append(tHead, tList);
@@ -1802,7 +1824,7 @@ export function initApp() {
         fl.textContent = (f.label && (f.label[l] || f.label.zh)) || tUi('notesEqLabel');
         const fv = document.createElement('span');
         fv.className = 'notes-eq-val';
-        fv.textContent = f.expr;
+        setMathText(fv, f.expr);
         item.append(fl, fv);
         eqStrip.append(item);
       });
@@ -1819,20 +1841,20 @@ export function initApp() {
         const card = document.createElement('div');
         card.className = 'notes-step-card';
         const h4 = document.createElement('h4');
-        h4.textContent = s.h[l] || s.h.zh;
+        setMathText(h4, s.h[l] || s.h.zh);
         const p = document.createElement('p');
-        p.textContent = s.body[l] || s.body.zh;
+        setMathText(p, s.body[l] || s.body.zh);
         card.append(h4, p);
         if (s.formula) {
           const fm = document.createElement('div');
           fm.className = 'notes-formula';
-          fm.textContent = s.formula;
+          setMathText(fm, s.formula);
           card.append(fm);
         }
         if (s.warn) {
           const wn = document.createElement('div');
           wn.className = 'notes-warn';
-          wn.textContent = `⚠ ${s.warn[l] || s.warn.zh}`;
+          setMathText(wn, `⚠ ${s.warn[l] || s.warn.zh}`);
           card.append(wn);
         }
         body.append(card);
@@ -1849,7 +1871,7 @@ export function initApp() {
     const exUl = document.createElement('ul');
     ((activeData.examTips && (activeData.examTips[l] || activeData.examTips.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
-      li.textContent = t;
+      setMathText(li, t);
       exUl.append(li);
     });
     exCard.append(exH, exUl);
@@ -1861,7 +1883,7 @@ export function initApp() {
     const trUl = document.createElement('ul');
     ((activeData.traps && (activeData.traps[l] || activeData.traps.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
-      li.textContent = t;
+      setMathText(li, t);
       trUl.append(li);
     });
     trCard.append(trH, trUl);
@@ -2695,9 +2717,12 @@ export function initApp() {
         typeEl.textContent = types;
         const refEl = document.createElement('div');
         refEl.className = 'p-refs';
-        refEl.textContent = (slot.verifiedRefs && typeof slot.verifiedRefs === 'object')
-          ? (slot.verifiedRefs[E.lang] || slot.verifiedRefs.zh || '')
-          : (slot.verifiedRefs || '');
+        setMathText(
+          refEl,
+          (slot.verifiedRefs && typeof slot.verifiedRefs === 'object')
+            ? (slot.verifiedRefs[E.lang] || slot.verifiedRefs.zh || '')
+            : (slot.verifiedRefs || '')
+        );
         row.append(head, typeEl, refEl);
         pList.append(row);
       });

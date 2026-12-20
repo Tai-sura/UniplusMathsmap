@@ -5,6 +5,8 @@
  * clamped line labels, clipped dots with pill backdrops, and zero mobile panelR overlap.
  */
 
+import { parseMathRuns } from './mathEngine.js';
+
 export const PAL = {
   bg: '#050403',
   gold: '#ffd58a',
@@ -144,14 +146,68 @@ export function rr(c, x, y, w, h, r) {
   c.closePath();
 }
 
+function hasRichMath(s) {
+  return typeof s === 'string' && (s.includes('^{') || s.includes('_{'));
+}
+
+export function measureRichText(c, s, size, opt = {}) {
+  const str = typeof s === 'string' ? s : (s == null ? '' : String(s));
+  if (!hasRichMath(str)) {
+    setFont(c, size, opt);
+    return c.measureText(str).width;
+  }
+  const runs = parseMathRuns(str);
+  let total = 0;
+  for (const r of runs) {
+    const rs = r.script ? Math.max(8, Math.round(size * 0.68 * 10) / 10) : size;
+    setFont(c, rs, opt);
+    total += c.measureText(r.text).width + (r.script ? 0.5 : 0);
+  }
+  setFont(c, size, opt);
+  return total;
+}
+
+export function drawRichText(c, s, x, y, size, opt = {}) {
+  const str = typeof s === 'string' ? s : (s == null ? '' : String(s));
+  const align = opt.align || 'left';
+  if (!hasRichMath(str)) {
+    setFont(c, size, opt);
+    c.textAlign = align;
+    c.textBaseline = opt.baseline || 'middle';
+    if (opt.maxWidth) c.fillText(str, x, y, opt.maxWidth);
+    else c.fillText(str, x, y);
+    return;
+  }
+  const runs = parseMathRuns(str);
+  const totalW = measureRichText(c, str, size, opt);
+  c.save();
+  if (opt.maxWidth && totalW > opt.maxWidth && totalW > 0) {
+    c.translate(x, y);
+    c.scale(opt.maxWidth / totalW, 1);
+    c.translate(-x, -y);
+  }
+  let curX = align === 'center' ? x - totalW / 2 : align === 'right' ? x - totalW : x;
+  c.textAlign = 'left';
+  c.textBaseline = opt.baseline || 'middle';
+  for (const r of runs) {
+    const rs = r.script ? Math.max(8, Math.round(size * 0.68 * 10) / 10) : size;
+    const dy = r.script === 'sup' ? -size * 0.34 : r.script === 'sub' ? size * 0.24 : 0;
+    setFont(c, rs, opt);
+    c.fillText(r.text, curX, y + dy);
+    curX += c.measureText(r.text).width + (r.script ? 0.5 : 0);
+  }
+  c.restore();
+}
+
 export function txt(c, s, x, y, o = {}) {
   c.save();
-  setFont(c, o.size || 15, o);
+  const fs = o.size || 15;
+  setFont(c, fs, o);
   const padX = o.pill ? 6 : 0;
   const padY = o.pill ? 3 : 0;
   const align = o.align || 'left';
-  const tw = o.pill || o.clampRect ? c.measureText(s).width : 0;
-  const th = (o.size || 15) + padY * 2;
+  const tw = o.pill || o.clampRect ? measureRichText(c, s, fs, o) : 0;
+  const th = fs + padY * 2;
   let drawX = x;
   let drawY = y;
   let pillX = align === 'center' ? drawX - tw / 2 - padX : align === 'right' ? drawX - tw - padX : drawX - padX;
@@ -184,14 +240,11 @@ export function txt(c, s, x, y, o = {}) {
     }
   }
   c.fillStyle = o.color || PAL.white;
-  c.textAlign = align;
-  c.textBaseline = o.baseline || 'middle';
   if (o.glow) {
     c.shadowColor = o.glow;
     c.shadowBlur = 12;
   }
-  if (o.maxWidth) c.fillText(s, drawX, drawY, o.maxWidth);
-  else c.fillText(s, drawX, drawY);
+  drawRichText(c, s, drawX, drawY, fs, o);
   c.restore();
 }
 
@@ -203,8 +256,7 @@ export function panel(c, x, y, lines, opt = {}) {
   const pad = opt.pad || 12;
   let w = 0;
   for (const l of lines) {
-    setFont(c, lineSize(l), fontOpts(l));
-    w = Math.max(w, c.measureText(l.t).width);
+    w = Math.max(w, measureRichText(c, l.t, lineSize(l), fontOpts(l)));
   }
   const h = pad * 2 + lines.length * lh;
   const bw = Math.min(w + pad * 2, opt.maxW || 420);
@@ -247,8 +299,7 @@ export function panelR(c, W, y, lines, opt = {}) {
   const pad = opt.pad || 12;
   let w = 0;
   for (const l of lines) {
-    setFont(c, lineSize(l), fontOpts(l));
-    w = Math.max(w, c.measureText(l.t).width);
+    w = Math.max(w, measureRichText(c, l.t, lineSize(l), fontOpts(l)));
   }
   const bw = Math.min(w + pad * 2, opt.maxW || 360);
   const x = W - bw - (opt.margin == null ? 16 : opt.margin);
