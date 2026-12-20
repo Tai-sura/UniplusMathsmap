@@ -2037,3 +2037,380 @@ export function checkAspectEqual(sx, sy, tol = 1e-6) {
   if (!Number.isFinite(sx) || !Number.isFinite(sy) || sx <= 0 || sy <= 0) return false;
   return Math.abs(sx - sy) <= tol;
 }
+
+/* ============================================================================
+ * 11. Kinetic Locus Demonstration Sampler (Station 7 / S6 — Warm Black-Gold Style)
+ * ============================================================================ */
+
+function _easeInOutQuad(t) {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+}
+
+function _canonicalTangent(ln) {
+  const len = Math.hypot(-ln.B, ln.A) || 1;
+  let ux = -ln.B / len;
+  let uy = ln.A / len;
+  if (ux < -1e-6 || (Math.abs(ux) <= 1e-6 && uy < 0)) {
+    ux = -ux;
+    uy = -uy;
+  }
+  return { ux, uy };
+}
+
+function _clipParametricLine(anchor, ux, uy, bx0, bx1, by0, by1) {
+  let tMin = -1e9;
+  let tMax = 1e9;
+  const clipAxis = (p, q) => {
+    if (Math.abs(p) < 1e-12) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > tMax) return false;
+      if (r > tMin) tMin = r;
+    } else {
+      if (r < tMin) return false;
+      if (r < tMax) tMax = r;
+    }
+    return true;
+  };
+  const ok =
+    clipAxis(-ux, anchor.x - bx0) &&
+    clipAxis(ux, bx1 - anchor.x) &&
+    clipAxis(-uy, anchor.y - by0) &&
+    clipAxis(uy, by1 - anchor.y);
+  if (!ok || !Number.isFinite(tMin) || !Number.isFinite(tMax) || tMax <= tMin) {
+    return [-4, 4];
+  }
+  return [tMin, tMax];
+}
+
+function _projectPointOntoGeneralLine(pt, ln) {
+  const normSq = ln.A * ln.A + ln.B * ln.B;
+  if (normSq < 1e-12) return { x: pt.x, y: pt.y };
+  const sd = ln.A * pt.x + ln.B * pt.y + ln.C;
+  return { x: pt.x - (ln.A * sd) / normSq, y: pt.y - (ln.B * sd) / normSq };
+}
+
+function _computeBisectorKinetic(mode, cfg, ev0, u, bx0, bx1, by0, by1, conditionText, extra = {}) {
+  const ln = ev0.line;
+  const { ux, uy } = _canonicalTangent(ln);
+  const mid = ev0.midpoint;
+  const maxHalf = Math.max(4.0, Math.min(6.8, (ev0.ABLen || 5) * 1.15));
+  const [cLo, cHi] = _clipParametricLine(mid, ux, uy, bx0, bx1, by0, by1);
+  let sLo = Math.max(cLo, -maxHalf * 0.85);
+  let sHi = Math.min(cHi, maxHalf * 1.15);
+  if (sHi <= sLo + 0.5) {
+    if (cHi > cLo + 0.5) {
+      sLo = cLo;
+      sHi = cHi;
+    } else {
+      sLo = -4;
+      sHi = 4;
+    }
+  }
+  if (cLo < -0.2 && cHi > 0.2) {
+    if (sLo >= -0.2) sLo = Math.max(cLo, -maxHalf * 0.5);
+    if (sHi <= 0.2) sHi = Math.min(cHi, maxHalf * 0.5);
+  }
+  let s;
+  let revealFrac;
+  if (u <= 0.55) {
+    const t = _easeInOutQuad(u / 0.55);
+    s = sLo + (sHi - sLo) * t;
+    revealFrac = t;
+  } else {
+    const t = _easeInOutQuad((u - 0.55) / 0.45);
+    s = sHi - (sHi - sLo) * t;
+    revealFrac = 1;
+  }
+  const P = { x: cleanZero(mid.x + s * ux), y: cleanZero(mid.y + s * uy) };
+  const spanStart = { x: mid.x + sLo * ux, y: mid.y + sLo * uy };
+  const spanEnd = { x: mid.x + sHi * ux, y: mid.y + sHi * uy };
+  const revealEnd = revealFrac >= 1 ? spanEnd : P;
+  return {
+    valid: true,
+    mode,
+    kind: 'line',
+    P,
+    revealFrac,
+    spanStart,
+    spanEnd,
+    revealEnd,
+    atMidpoint: Math.abs(s) < 0.35,
+    conditionText,
+    ...extra,
+    ev: evaluateLocus(mode, P, cfg),
+  };
+}
+
+export function sampleLocusKineticPose(mode, cfg = {}, loopFrac = 0, bounds = null) {
+  const u = Math.max(0, Math.min(1, Number.isFinite(loopFrac) ? loopFrac : 0));
+  const raw = bounds && [bounds.x0, bounds.x1, bounds.y0, bounds.y1].every(Number.isFinite) && bounds.x1 > bounds.x0 && bounds.y1 > bounds.y0
+    ? bounds
+    : { x0: -3, x1: 10, y0: -4, y1: 9 };
+  const padX = (raw.x1 - raw.x0) * 0.08;
+  const padY = (raw.y1 - raw.y0) * 0.12;
+  const bx0 = raw.x0 + padX;
+  const bx1 = raw.x1 - padX;
+  const by0 = raw.y0 + padY;
+  const by1 = raw.y1 - padY;
+  const boxMid = { x: (bx0 + bx1) / 2, y: (by0 + by1) / 2 };
+
+  if (mode === 'bisector') {
+    if (!cfg || !cfg.A) return { valid: false, mode };
+    const ev0 = evaluateLocus('bisector', cfg.A, cfg);
+    if (!ev0.valid || !ev0.line) return { valid: false, mode };
+    return _computeBisectorKinetic('bisector', cfg, ev0, u, bx0, bx1, by0, by1, 'PA = PB');
+  }
+
+  if (mode === 'apollonius') {
+    if (!cfg || !cfg.A) return { valid: false, mode };
+    const ev0 = evaluateLocus('apollonius', cfg.A, cfg);
+    if (!ev0.valid) return { valid: false, mode };
+    if (ev0.isPerpBisector) {
+      if (!ev0.line) return { valid: false, mode };
+      return _computeBisectorKinetic('apollonius', cfg, ev0, u, bx0, bx1, by0, by1, 'PA = PB (k = 1)', { isPerpBisector: true });
+    }
+    if (!ev0.center || !ev0.r) return { valid: false, mode };
+    const startAngle = -1.1;
+    const sweepAngle = u * Math.PI * 2;
+    const theta = startAngle + sweepAngle;
+    const P = {
+      x: cleanZero(ev0.center.x + ev0.r * Math.cos(theta)),
+      y: cleanZero(ev0.center.y + ev0.r * Math.sin(theta)),
+    };
+    return {
+      valid: true,
+      mode: 'apollonius',
+      kind: 'circle',
+      P,
+      center: ev0.center,
+      r: ev0.r,
+      startAngle,
+      sweepAngle,
+      theta,
+      revealFrac: u,
+      isPerpBisector: false,
+      conditionText: `PA = ${fmtNum(cfg.k ?? 2)}·PB`,
+      ev: evaluateLocus('apollonius', P, cfg),
+    };
+  }
+
+  if (mode === 'circle') {
+    if (!cfg || !cfg.A) return { valid: false, mode };
+    const ev0 = evaluateLocus('circle', cfg.A, cfg);
+    if (!ev0.valid) return { valid: false, mode };
+    const startAngle = 0;
+    const sweepAngle = u * Math.PI * 2;
+    const theta = startAngle + sweepAngle;
+    const P = {
+      x: cleanZero(cfg.A.x + cfg.r * Math.cos(theta)),
+      y: cleanZero(cfg.A.y + cfg.r * Math.sin(theta)),
+    };
+    return {
+      valid: true,
+      mode: 'circle',
+      kind: 'circle',
+      P,
+      center: cfg.A,
+      r: cfg.r,
+      startAngle,
+      sweepAngle,
+      theta,
+      revealFrac: u,
+      conditionText: `PA = ${fmtNum(cfg.r)}`,
+      ev: evaluateLocus('circle', P, cfg),
+    };
+  }
+
+  if (mode === 'diameter') {
+    if (!cfg || !cfg.A || !cfg.B) return { valid: false, mode };
+    const ev0 = evaluateLocus('diameter', cfg.A, cfg);
+    if (!ev0.valid || !ev0.center) return { valid: false, mode };
+    const startAngle = Math.atan2(cfg.B.y - ev0.center.y, cfg.B.x - ev0.center.x) + 0.28;
+    const sweepAngle = u * Math.PI * 2;
+    const theta = startAngle + sweepAngle;
+    const P = {
+      x: cleanZero(ev0.center.x + ev0.r * Math.cos(theta)),
+      y: cleanZero(ev0.center.y + ev0.r * Math.sin(theta)),
+    };
+    const thresh = Math.max(0.28, ev0.r * 0.11);
+    const nearEndpoint =
+      Math.hypot(P.x - cfg.A.x, P.y - cfg.A.y) < thresh ||
+      Math.hypot(P.x - cfg.B.x, P.y - cfg.B.y) < thresh;
+    return {
+      valid: true,
+      mode: 'diameter',
+      kind: 'circle',
+      P,
+      center: ev0.center,
+      r: ev0.r,
+      startAngle,
+      sweepAngle,
+      theta,
+      revealFrac: u,
+      nearEndpoint,
+      conditionText: '∠APB = 90° (≠ A, B)',
+      ev: evaluateLocus('diameter', P, cfg),
+    };
+  }
+
+  if (mode === 'parallel') {
+    const ev0 = evaluateLocus('parallel', { x: 0, y: 0 }, cfg);
+    if (!ev0.valid || !ev0.lines || ev0.lines.length < 2) return { valid: false, mode };
+    const branchIdx = u < 0.5 ? 0 : 1;
+    const localT = _easeInOutQuad(branchIdx === 0 ? u / 0.5 : (u - 0.5) / 0.5);
+    const cap = Math.min(7.5, Math.max(4.0, Math.min(bx1 - bx0, by1 - by0) * 0.45));
+    const branches = ev0.lines.slice(0, 2).map((ln, idx) => {
+      const anchor = _projectPointOntoGeneralLine(boxMid, ln);
+      const { ux, uy } = _canonicalTangent(ln);
+      const [cLo, cHi] = _clipParametricLine(anchor, ux, uy, bx0, bx1, by0, by1);
+      const sLo = Math.max(cLo, -cap);
+      const sHi = Math.min(cHi, cap);
+      const lo = sHi > sLo + 0.5 ? sLo : -cap;
+      const hi = sHi > sLo + 0.5 ? sHi : cap;
+      const spanStart = { x: anchor.x + lo * ux, y: anchor.y + lo * uy };
+      const spanEnd = { x: anchor.x + hi * ux, y: anchor.y + hi * uy };
+      return {
+        spanStart,
+        spanEnd,
+        revealFrac: idx === 0 ? (branchIdx === 0 ? localT : 1) : (branchIdx === 0 ? 0 : localT),
+      };
+    });
+    const act = branches[branchIdx];
+    const P = {
+      x: cleanZero(act.spanStart.x + (act.spanEnd.x - act.spanStart.x) * localT),
+      y: cleanZero(act.spanStart.y + (act.spanEnd.y - act.spanStart.y) * localT),
+    };
+    return {
+      valid: true,
+      mode: 'parallel',
+      kind: 'pair',
+      P,
+      branchIdx,
+      branches,
+      revealFrac: localT,
+      conditionText: `d(P, L) = ${fmtNum(cfg.d)}`,
+      ev: evaluateLocus('parallel', P, cfg),
+    };
+  }
+
+  if (mode === 'midline') {
+    const ev0 = evaluateLocus('midline', { x: 0, y: 0 }, cfg);
+    if (!ev0.valid || !ev0.line) return { valid: false, mode };
+    const anchor = _projectPointOntoGeneralLine(boxMid, ev0.line);
+    const { ux, uy } = _canonicalTangent(ev0.line);
+    const cap = Math.min(7.5, Math.max(4.0, Math.min(bx1 - bx0, by1 - by0) * 0.45));
+    const [cLo, cHi] = _clipParametricLine(anchor, ux, uy, bx0, bx1, by0, by1);
+    const sLo = cHi > cLo + 0.5 ? Math.max(cLo, -cap) : -cap;
+    const sHi = cHi > cLo + 0.5 ? Math.min(cHi, cap) : cap;
+    let tPos;
+    let revealFrac;
+    if (u <= 0.55) {
+      tPos = _easeInOutQuad(u / 0.55);
+      revealFrac = tPos;
+    } else {
+      tPos = 1 - _easeInOutQuad((u - 0.55) / 0.45);
+      revealFrac = 1;
+    }
+    const s = sLo + (sHi - sLo) * tPos;
+    const spanStart = { x: anchor.x + sLo * ux, y: anchor.y + sLo * uy };
+    const spanEnd = { x: anchor.x + sHi * ux, y: anchor.y + sHi * uy };
+    const P = { x: cleanZero(anchor.x + s * ux), y: cleanZero(anchor.y + s * uy) };
+    const revealEnd = revealFrac >= 1 ? spanEnd : P;
+    return {
+      valid: true,
+      mode: 'midline',
+      kind: 'line',
+      P,
+      revealFrac,
+      spanStart,
+      spanEnd,
+      revealEnd,
+      conditionText: 'd(P, L₁) = d(P, L₂)',
+      ev: evaluateLocus('midline', P, cfg),
+    };
+  }
+
+  if (mode === 'parabola') {
+    if (!cfg || !cfg.focus) return { valid: false, mode };
+    const ev0 = evaluateLocus('parabola', cfg.focus, cfg);
+    if (!ev0.valid || !ev0.vertex) return { valid: false, mode };
+    const vx = ev0.vertex.x;
+    const vy = ev0.vertex.y;
+    const yLimit = ev0.opens === 'up'
+      ? Math.min(by1, vy + Math.max(4.0, (by1 - vy) * 0.88))
+      : Math.max(by0, vy - Math.max(4.0, (vy - by0) * 0.88));
+    const dxMax = Math.min((bx1 - bx0) * 0.44, Math.sqrt(Math.max(0.25, Math.abs((yLimit - vy) / ev0.a))));
+    const xLeft = Math.max(bx0, vx - dxMax);
+    const xRight = Math.min(bx1, vx + dxMax);
+    let x;
+    let revealFrac;
+    let revealXMax;
+    if (u <= 0.55) {
+      const t = _easeInOutQuad(u / 0.55);
+      x = xLeft + (xRight - xLeft) * t;
+      revealFrac = t;
+      revealXMax = x;
+    } else {
+      const t = _easeInOutQuad((u - 0.55) / 0.45);
+      x = xRight - (xRight - xLeft) * t;
+      revealFrac = 1;
+      revealXMax = xRight;
+    }
+    const y = ev0.a * x * x + ev0.b * x + ev0.c;
+    const P = { x: cleanZero(x), y: cleanZero(y) };
+    return {
+      valid: true,
+      mode: 'parabola',
+      kind: 'parabola',
+      P,
+      xLeft,
+      xRight,
+      revealXMax,
+      revealFrac,
+      conditionText: 'PA = d(P, L)',
+      ev: evaluateLocus('parabola', P, cfg),
+    };
+  }
+
+  if (mode === 'angle') {
+    const ev0 = evaluateLocus('angle', { x: 0, y: 0 }, cfg);
+    if (!ev0.valid || !ev0.lines || ev0.lines.length < 2) return { valid: false, mode };
+    const inter = ev0.intersection || { x: 0, y: 0 };
+    const branchIdx = u < 0.5 ? 0 : 1;
+    const localT = _easeInOutQuad(branchIdx === 0 ? u / 0.5 : (u - 0.5) / 0.5);
+    const cap = Math.min(6.5, Math.max(3.6, Math.min(bx1 - bx0, by1 - by0) * 0.42));
+    const branches = ev0.lines.slice(0, 2).map((ln, idx) => {
+      const { ux, uy } = _canonicalTangent(ln);
+      const [cLo, cHi] = _clipParametricLine(inter, ux, uy, bx0, bx1, by0, by1);
+      const lo = cHi > cLo + 0.5 ? Math.max(cLo, -cap) : -cap;
+      const hi = cHi > cLo + 0.5 ? Math.min(cHi, cap) : cap;
+      const spanStart = { x: inter.x + lo * ux, y: inter.y + lo * uy };
+      const spanEnd = { x: inter.x + hi * ux, y: inter.y + hi * uy };
+      return {
+        spanStart,
+        spanEnd,
+        revealFrac: idx === 0 ? (branchIdx === 0 ? localT : 1) : (branchIdx === 0 ? 0 : localT),
+      };
+    });
+    const act = branches[branchIdx];
+    const P = {
+      x: cleanZero(act.spanStart.x + (act.spanEnd.x - act.spanStart.x) * localT),
+      y: cleanZero(act.spanStart.y + (act.spanEnd.y - act.spanStart.y) * localT),
+    };
+    return {
+      valid: true,
+      mode: 'angle',
+      kind: 'pair',
+      P,
+      branchIdx,
+      branches,
+      revealFrac: localT,
+      conditionText: 'd(P, L₁) = d(P, L₂)',
+      ev: evaluateLocus('angle', P, cfg),
+    };
+  }
+
+  return { valid: false, mode };
+}
