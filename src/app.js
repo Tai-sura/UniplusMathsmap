@@ -921,6 +921,14 @@ export function initApp() {
     skip() { skipInteraction(); },
     jumpBeat(j) { jumpToBeat(j); },
     startScene(i) { startScene(i); },
+    replayLoop() {
+      E.loopTime = 0;
+      E.loopFrac = 0;
+      E.playing = !E.teacherMode;
+      syncLoopUI();
+      updatePlayBtn();
+      draw();
+    },
   };
 
   function buildControls(end = false) {
@@ -1141,6 +1149,11 @@ export function initApp() {
           clearErr();
           E.st.activePreset = null;
           m.apply(E.st);
+          if (E.sc && E.sc.id === 's6') {
+            E.loopTime = 0;
+            E.loopFrac = 0;
+            syncLoopUI();
+          }
           resetView({ redraw: false });
           tutor.requestStage('auto');
           E._explicitBeatQuiz = false;
@@ -2912,6 +2925,15 @@ export function initApp() {
           e.preventDefault();
           return;
         }
+        if (E.sc && E.sc.id === 's6' && h.id === 'P' && E.st && E.st.kineticDemo !== false) {
+          const kp = E.sc._lastKineticP;
+          if (kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
+            E.st.px = kp.x;
+            E.st.py = kp.y;
+          }
+          E.st.kineticDemo = false;
+          if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+        }
         E.drag = h.id;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         e.preventDefault();
@@ -3073,6 +3095,8 @@ export function initApp() {
         teacherMode: E.teacherMode,
         showInfo: E.showInfo,
         loopFrac: E.loopFrac,
+        playing: E.playing,
+        isUserDraggingMath: Boolean(E.drag),
         reducedMotion: reducedMotion(),
         view: E.view,
       });
@@ -3226,6 +3250,10 @@ export function initApp() {
       E.st.constrStep = 1;
       if (E.sc._stepSlider) E.sc._stepSlider.set(1);
       if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[0] || '';
+    }
+    if (E.sc && E.sc.id === 's6' && E.st) {
+      E.st.kineticDemo = true;
+      buildControls(E.tourMode && E.finished);
     }
     E.playing = !E.teacherMode;
     syncLoopUI();
@@ -3620,6 +3648,11 @@ export function initApp() {
       clearErr();
       Object.assign(E.st, pr.vals);
       E.st.activePreset = id;
+      if (E.sc && E.sc.id === 's6') {
+        E.loopTime = 0;
+        E.loopFrac = 0;
+        syncLoopUI();
+      }
       resetView({ redraw: false });
       E._explicitBeatQuiz = false;
       E._useBeatSubtitle = false;
@@ -3633,6 +3666,10 @@ export function initApp() {
       draw();
       return true;
     },
+    getS6KineticState: () => ({
+      active: Boolean(E.sc && E.sc.id === 's6' && E.st && E.st.kineticDemo !== false && !reducedMotion() && !E.teacherMode),
+      pose: E.sc && E.sc.id === 's6' ? (E.sc._lastKineticPose || null) : null,
+    }),
     dragTutor: (x, y) => {
       tutor.setManualPosition(x, y, VW, VH, {
         compact: VW < 860,

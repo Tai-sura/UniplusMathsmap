@@ -33,6 +33,7 @@ import {
   validateLogPoint,
   analyzeLogDataset,
   evaluateLocus,
+  sampleLocusKineticPose,
   analyzeGeneralCircle,
   intersectCircleGeneralLine,
   solveCircleLineTangent,
@@ -69,6 +70,7 @@ import { resolveLabSubtitle, resolveTutorCue } from '../src/tutorCues.js';
 import { SCENES } from '../src/scenes.js';
 import {
   Plot,
+  drawConditionPill,
   VIEW_MIN_ZOOM,
   VIEW_MAX_ZOOM,
   normalizeView,
@@ -2240,6 +2242,64 @@ defineTest('MAT-082', 'S0-S8 provide finite getContentBounds and UI_TEXT has mat
   }
 });
 
+// MAT-083: sampleLocusKineticPose covers all 8 S6 sub-modes + kinetic Plot primitives
+defineTest('MAT-083', 'sampleLocusKineticPose validates all 8 sub-modes & Plot kinetic primitives run cleanly', () => {
+  const us = [0.05, 0.25, 0.45, 0.65, 0.85];
+  const bounds = { x0: -3, x1: 10, y0: -4, y1: 9 };
+  const cases = [
+    { name: 'bisector', mode: 'bisector', cfg: { A: { x: 2, y: 0 }, B: { x: 1, y: 5 }, tol: 0.02 } },
+    { name: 'apollonius_k2', mode: 'apollonius', cfg: { A: { x: 2, y: 0 }, B: { x: 1, y: 5 }, k: 2, tol: 0.02 }, bounds: { x0: -3, x1: 7, y0: -1, y1: 11 } },
+    { name: 'apollonius_k1', mode: 'apollonius', cfg: { A: { x: 2, y: 0 }, B: { x: 1, y: 5 }, k: 1, tol: 0.02 }, bounds: { x0: -3, x1: 7, y0: -1, y1: 11 } },
+    { name: 'circle', mode: 'circle', cfg: { A: { x: 0, y: 0 }, r: 3, tol: 0.02 }, bounds: { x0: -7, x1: 7, y0: -7, y1: 7 } },
+    { name: 'diameter', mode: 'diameter', cfg: { A: { x: 0, y: 2 }, B: { x: 6, y: 2 }, tol: 0.02 } },
+    { name: 'parallel', mode: 'parallel', cfg: { L: { A: 0, B: 1, C: -2 }, d: 2, tol: 0.02 } },
+    { name: 'midline', mode: 'midline', cfg: { L1: { A: 0.5, B: -1, C: 5 }, L2: { A: 0.5, B: -1, C: -1 }, tol: 0.02 } },
+    { name: 'parabola_up', mode: 'parabola', cfg: { focus: { x: 3, y: 4 }, dirK: 0, tol: 0.02 } },
+    { name: 'parabola_down', mode: 'parabola', cfg: { focus: { x: 3, y: 1 }, dirK: 5, tol: 0.02 } },
+    { name: 'angle', mode: 'angle', cfg: { L1: { A: 0, B: 1, C: 0 }, L2: { A: 1, B: 0, C: 0 }, tol: 0.02 } },
+  ];
+
+  for (const tc of cases) {
+    const poses = us.map((u) => sampleLocusKineticPose(tc.mode, tc.cfg, u, tc.bounds || bounds));
+    for (let i = 0; i < poses.length; i++) {
+      const pose = poses[i];
+      assert.equal(pose.valid, true, `${tc.name}@${us[i]} invalid`);
+      assert.ok(Number.isFinite(pose.P.x) && Number.isFinite(pose.P.y), `${tc.name}@${us[i]} non-finite P`);
+      assert.ok(typeof pose.conditionText === 'string' && pose.conditionText.length > 0, `${tc.name} missing conditionText`);
+      assert.equal(pose.ev.valid, true, `${tc.name}@${us[i]} ev invalid`);
+      if (!(tc.mode === 'diameter' && pose.nearEndpoint)) {
+        assert.equal(pose.ev.onLocus, true, `${tc.name}@${us[i]} not onLocus: ${JSON.stringify(pose.ev)}`);
+      }
+    }
+    if (tc.name === 'bisector') {
+      const midX = 1.5;
+      assert.ok(poses.some((p) => p.P.x < midX) && poses.some((p) => p.P.x > midX), 'bisector must cross both sides of midpoint M');
+    }
+    if (tc.name === 'apollonius_k1') {
+      assert.equal(poses[0].isPerpBisector, true, 'apollonius k=1 must collapse to perp bisector');
+    }
+    if (tc.name === 'parallel' || tc.name === 'angle') {
+      assert.equal(poses[1].branchIdx, 0, `${tc.name}@0.25 must be branch 0`);
+      assert.equal(poses[3].branchIdx, 1, `${tc.name}@0.65 must be branch 1`);
+    }
+  }
+
+  // Test kinetic Plot primitives cleanly on minimal canvas stub
+  const stub = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() {}, fillText() {}, fill() {}, rect() {}, clip() {}, arcTo() {},
+    closePath() {}, arc() {}, setLineDash() {},
+    measureText: () => ({ width: 48 }),
+  };
+  const pl = new Plot(stub, 960, 450, -7, 7, -7, 7, { square: true, reserveRight: 290 });
+  pl.arc(0, 0, 4, '#ffd58a', { startAngle: -1.1, sweepAngle: Math.PI * 1.2, w: 3, glow: 8 });
+  pl.seg(0, 0, 4, 4, '#ffd58a', { progress: 0.6, w: 3, glow: 8 });
+  pl.kineticDot(2, 2, { label: 'P' });
+  pl.kineticDot(0, 2, { hollow: true, label: 'P (≠A,B)' });
+  const pill = drawConditionPill(stub, 'PA = PB', pl.a, { compact: false });
+  assert.ok(pill && pill.x >= pl.a.x && pill.y >= pl.a.y && pill.x + pill.w <= pl.a.x + pl.a.w, 'condition pill must clamp inside plot area');
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2254,4 +2314,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 82 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 83 ? 0 : 1);

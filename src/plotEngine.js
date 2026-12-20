@@ -889,6 +889,14 @@ export class Plot {
   }
 
   seg(x1, y1, x2, y2, color, opt = {}) {
+    let ex = x2;
+    let ey = y2;
+    if (opt.progress != null) {
+      const p = Math.max(0, Math.min(1, opt.progress));
+      if (p <= 1e-6) return this;
+      ex = x1 + (x2 - x1) * p;
+      ey = y1 + (y2 - y1) * p;
+    }
     const c = this.c;
     c.save();
     c.beginPath();
@@ -898,7 +906,7 @@ export class Plot {
     const fn = (k) => {
       k.beginPath();
       k.moveTo(this.X(x1), this.Y(y1));
-      k.lineTo(this.X(x2), this.Y(y2));
+      k.lineTo(this.X(ex), this.Y(ey));
     };
     if (opt.dash) {
       c.strokeStyle = color;
@@ -1046,18 +1054,29 @@ export class Plot {
   arc(cx, cy, r, color, opt = {}) {
     if (!Number.isFinite(r) || r <= 0) return this;
     const c = this.c;
+    const hasSweep = opt.sweepAngle != null;
+    if (hasSweep && Math.abs(opt.sweepAngle) <= 1e-6) return this;
     c.save();
     c.beginPath();
     c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
     c.clip();
     c.beginPath();
-    c.arc(this.X(cx), this.Y(cy), r * this.sx, 0, Math.PI * 2);
+    if (!hasSweep || Math.abs(opt.sweepAngle) >= Math.PI * 2 - 1e-6) {
+      c.arc(this.X(cx), this.Y(cy), r * this.sx, 0, Math.PI * 2);
+    } else {
+      const sa = opt.startAngle || 0;
+      const cStart = -sa;
+      const cEnd = -(sa + opt.sweepAngle);
+      c.arc(this.X(cx), this.Y(cy), r * this.sx, cStart, cEnd, opt.sweepAngle > 0);
+    }
     c.strokeStyle = color;
     c.lineWidth = opt.w || 2.2;
+    c.lineCap = opt.cap || 'round';
     if (opt.dash) c.setLineDash(opt.dash);
-    if (opt.glow !== 0) {
+    const glow = opt.glow === undefined ? 12 : opt.glow;
+    if (glow > 0) {
       c.shadowColor = color;
-      c.shadowBlur = 12;
+      c.shadowBlur = glow;
     }
     c.stroke();
     c.restore();
@@ -1083,6 +1102,51 @@ export class Plot {
     c.clip();
     dot(c, this.X(wx), this.Y(wy), color, r, glow);
     c.restore();
+    return this;
+  }
+
+  kineticDot(wx, wy, opt = {}) {
+    const r = opt.r || 8;
+    if (!this.isInside(wx, wy, r + 4)) return this;
+    const c = this.c;
+    const px = this.X(wx);
+    const py = this.Y(wy);
+    c.save();
+    c.beginPath();
+    c.rect(this.a.x - 4, this.a.y - 4, this.a.w + 8, this.a.h + 8);
+    c.clip();
+    c.beginPath();
+    c.arc(px, py, r, 0, Math.PI * 2);
+    if (opt.hollow) {
+      c.fillStyle = '#050403';
+      c.fill();
+      c.setLineDash([3, 3]);
+      c.strokeStyle = PAL.pink;
+      c.lineWidth = 2.2;
+      c.shadowColor = PAL.pink;
+      c.shadowBlur = 8;
+      c.stroke();
+    } else {
+      c.shadowColor = 'rgba(140,190,255,.95)';
+      c.shadowBlur = 14;
+      c.fillStyle = '#eaf5ff';
+      c.fill();
+      c.lineWidth = 2.2;
+      c.strokeStyle = PAL.blue;
+      c.stroke();
+    }
+    c.restore();
+    if (opt.label) {
+      this.label(opt.label, wx, wy, {
+        dx: opt.dx == null ? 12 : opt.dx,
+        dy: opt.dy == null ? -12 : opt.dy,
+        size: opt.size || 12.5,
+        color: opt.hollow ? PAL.pink : PAL.blue,
+        align: opt.align || 'left',
+        bold: true,
+        pill: true,
+      });
+    }
     return this;
   }
 
@@ -1168,4 +1232,46 @@ export function stick(c, x, y, s, mood, t) {
   else c.arc(0, -58 * s, 2.6 * s, 0.1 * Math.PI, 0.9 * Math.PI);
   c.stroke();
   c.restore();
+}
+
+/**
+ * Centered warm-gold rounded condition box (.eqbox style) at top of plotArea.
+ */
+export function drawConditionPill(c, text, plotArea, opts = {}) {
+  if (!text || !plotArea || plotArea.w <= 40 || plotArea.h <= 40) return null;
+  const compact = Boolean(opts.compact);
+  const size = opts.size || (compact ? 15 : 19);
+  const padX = compact ? 12 : 18;
+  const padY = compact ? 5 : 7;
+  c.save();
+  setFont(c, size, { hand: true, bold: true });
+  const tw = c.measureText(text).width;
+  const w = Math.min(plotArea.w - 12, tw + padX * 2);
+  const h = size + padY * 2;
+  const minX = plotArea.x + 6;
+  const maxX = Math.max(minX, plotArea.x + plotArea.w - w - 6);
+  const x = Math.max(minX, Math.min(maxX, plotArea.x + (plotArea.w - w) / 2));
+  const minY = plotArea.y + 6;
+  const maxY = Math.max(minY, plotArea.y + plotArea.h - h - 6);
+  const targetCy = plotArea.y + (compact ? 18 : 22);
+  const y = Math.max(minY, Math.min(maxY, targetCy - h / 2));
+
+  rr(c, x, y, w, h, 10);
+  c.fillStyle = 'rgba(18, 13, 8, .88)';
+  c.fill();
+  c.fillStyle = 'rgba(255, 208, 130, .10)';
+  c.fill();
+  c.strokeStyle = PAL.gold;
+  c.lineWidth = 1.8;
+  c.shadowColor = 'rgba(255, 205, 120, .45)';
+  c.shadowBlur = 8;
+  c.stroke();
+  c.shadowBlur = 0;
+
+  c.fillStyle = PAL.gold;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, x + w / 2, y + h / 2, w - 10);
+  c.restore();
+  return { x, y, w, h };
 }

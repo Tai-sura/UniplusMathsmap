@@ -1924,6 +1924,103 @@ def main():
                 page.click("#btn-theatre-exit")
                 page.wait_for_timeout(80)
 
+                # 11o. Option B — S6 MathVow Kinetic Locus Modes (all 7 modes / 8 sub-modes), takeover & replay restore
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(120)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-dse2015']").click()
+                page.wait_for_timeout(140)
+                ks0 = page.evaluate("""() => ({
+                    active: window.__sim.getS6KineticState().active,
+                    btnOn: document.getElementById('btn-locus-kinetic')?.classList.contains('on'),
+                })""")
+                assert ks0["active"] is True and ks0["btnOn"] is True, f"[{browser_name}] S6 kinetic demo not active by default: {ks0}"
+
+                page.evaluate("() => window.__sim.setLoopFrac(0.10)")
+                page.wait_for_timeout(80)
+                p_lo = page.evaluate("() => window.__sim.getS6KineticState().pose")
+                page.evaluate("() => window.__sim.setLoopFrac(0.45)")
+                page.wait_for_timeout(80)
+                p_hi = page.evaluate("() => window.__sim.getS6KineticState().pose")
+                assert p_lo and p_hi and abs(p_lo["ev"]["PA"] - p_lo["ev"]["PB"]) < 1e-6 and abs(p_hi["ev"]["PA"] - p_hi["ev"]["PB"]) < 1e-6, f"[{browser_name}] S6 bisector kinetic off-locus: {p_lo} / {p_hi}"
+                assert (p_lo["P"]["x"] - 1.5) * (p_hi["P"]["x"] - 1.5) < 0, f"[{browser_name}] S6 bisector kinetic did not cross M(1.5, 2.5): {p_lo['P']} -> {p_hi['P']}"
+                page.evaluate("() => window.__sim.setLoopFrac(0.16)")
+                page.wait_for_timeout(120)
+                assert_layout_clean(page, f"{browser_name}-v4-s6-kinetic-bisector")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "64_v4_desktop_s6_kinetic_bisector_2015.png"))
+
+                # Diameter ∠APB = 90°
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-diameter']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.32)")
+                page.wait_for_timeout(120)
+                kd = page.evaluate("() => window.__sim.getS6KineticState().pose")
+                assert kd and kd["valid"] and abs(kd["ev"]["angleDeg"] - 90.0) < 0.1, f"[{browser_name}] S6 diameter kinetic angle != 90: {kd}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "65_v4_desktop_s6_kinetic_diameter_90.png"))
+
+                # Apollonius PA = 2·PB
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-apollonius']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.28)")
+                page.wait_for_timeout(120)
+                ka = page.evaluate("() => window.__sim.getS6KineticState().pose")
+                assert ka and ka["valid"] and abs(ka["ev"]["PA"] - 2.0 * ka["ev"]["PB"]) < 1e-5, f"[{browser_name}] S6 apollonius kinetic ratio drift: {ka}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "66_v4_desktop_s6_kinetic_apollonius.png"))
+
+                # Parabola PA = d(P, L)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-parabola']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.22)")
+                page.wait_for_timeout(120)
+                kp = page.evaluate("() => window.__sim.getS6KineticState().pose")
+                assert kp and kp["valid"] and abs(kp["ev"]["PA"] - kp["ev"]["dL"]) < 1e-5, f"[{browser_name}] S6 parabola kinetic PA != dL: {kp}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "67_v4_desktop_s6_kinetic_parabola.png"))
+
+                # Dual angle bisector branch swap
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-angle']").click()
+                page.wait_for_timeout(80)
+                page.evaluate("() => window.__sim.setLoopFrac(0.25)")
+                page.wait_for_timeout(60)
+                b0 = page.evaluate("() => window.__sim.getS6KineticState().pose.branchIdx")
+                page.evaluate("() => window.__sim.setLoopFrac(0.75)")
+                page.wait_for_timeout(60)
+                b1 = page.evaluate("() => window.__sim.getS6KineticState().pose.branchIdx")
+                assert b0 == 0 and b1 == 1, f"[{browser_name}] S6 angle kinetic branches failed: {b0} -> {b1}"
+
+                # Manual takeover on drag P -> Replay restores kinetic demo
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-bisector']").click()
+                page.wait_for_timeout(80)
+                page.evaluate("() => window.__sim.dragPointWorld('P', 3.29, 6.62)")
+                page.wait_for_timeout(100)
+                taken = page.evaluate("""() => ({
+                    kd: window.__sim.getState().st.kineticDemo,
+                    active: window.__sim.getS6KineticState().active,
+                    btnOn: document.getElementById('btn-locus-kinetic')?.classList.contains('on'),
+                    trailLen: window.__sim.getState().st.trail.length,
+                })""")
+                assert taken == {"kd": False, "active": False, "btnOn": False, "trailLen": 0}, f"[{browser_name}] Manual takeover failed: {taken}"
+                page.click("#btn-replay")
+                page.wait_for_timeout(120)
+                restored = page.evaluate("""() => ({
+                    kd: window.__sim.getState().st.kineticDemo,
+                    active: window.__sim.getS6KineticState().active,
+                })""")
+                assert restored == {"kd": True, "active": True}, f"[{browser_name}] Replay did not restore kinetic demo: {restored}"
+
+                # Mobile 390x844 S6 kinetic bisector (2015 P2 Q24)
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-dse2015']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.18)")
+                page.wait_for_timeout(140)
+                assert_layout_clean(page, f"{browser_name}-v4-mobile-390-s6-kinetic")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "68_v4_mobile_390_s6_kinetic_bisector.png"))
+
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")
                 rm_page = rm_ctx.new_page()
