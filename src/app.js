@@ -70,6 +70,7 @@ export function initApp() {
   const stack = new SessionStateStack();
   const audioEngine = new TourAudioEngine();
   const tutor = new TutorController();
+  const KINETIC_SCENE_IDS = new Set(['s2', 's6', 's7', 's8']);
 
   const UI_ICONS = {
     tour: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
@@ -1149,7 +1150,7 @@ export function initApp() {
           clearErr();
           E.st.activePreset = null;
           m.apply(E.st);
-          if (E.sc && E.sc.id === 's6') {
+          if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
             E.loopTime = 0;
             E.loopFrac = 0;
             syncLoopUI();
@@ -2925,14 +2926,66 @@ export function initApp() {
           e.preventDefault();
           return;
         }
-        if (E.sc && E.sc.id === 's6' && h.id === 'P' && E.st && E.st.kineticDemo !== false) {
-          const kp = E.sc._lastKineticP;
-          if (kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
-            E.st.px = kp.x;
-            E.st.py = kp.y;
+        if (E.sc && E.st && E.st.kineticDemo !== false) {
+          if (E.sc.id === 's6' && h.id === 'P') {
+            const kp = E.sc._lastKineticP;
+            if (kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
+              E.st.px = kp.x;
+              E.st.py = kp.y;
+            }
+            E.st.kineticDemo = false;
+            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+          } else if (E.sc.id === 's2' && (h.id === 'P1' || h.id === 'P2')) {
+            E.st.kineticDemo = false;
+            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+          } else if (E.sc.id === 's7') {
+            const pose = E.sc._lastKineticPose;
+            if (E.st.phase === 'cross' && E.st.crossKind === 'tangent2024' && h.id === 'U') {
+              if (pose?.U && Number.isFinite(pose.U.x) && Number.isFinite(pose.U.y)) {
+                const ux = Math.max(-10, Math.min(14, Math.round(pose.U.x * 2) / 2));
+                const uy = Math.max(-12, Math.min(10, Math.round(pose.U.y * 2) / 2));
+                E.st.extUx = ux;
+                E.st.extUy = uy;
+                if (E.sc._crossSliders?.ux?.input?.isConnected) E.sc._crossSliders.ux.set(ux);
+                if (E.sc._crossSliders?.uy?.input?.isConnected) E.sc._crossSliders.uy.set(uy);
+              }
+              E.st.kineticDemo = false;
+              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+            } else if (E.st.phase === 'cross' && E.st.crossKind === 'chord2017' && (h.id === 'A' || h.id === 'B')) {
+              if (pose && Number.isFinite(pose.angA) && Number.isFinite(pose.angB)) {
+                const normA = ((pose.angA % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                const normB = ((pose.angB % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                E.st.chordAngA = Math.round(normA * 20) / 20;
+                E.st.chordAngB = Math.round(normB * 20) / 20;
+                if (E.sc._crossSliders?.angA?.input?.isConnected) E.sc._crossSliders.angA.set(E.st.chordAngA);
+                if (E.sc._crossSliders?.angB?.input?.isConnected) E.sc._crossSliders.angB.set(E.st.chordAngB);
+              }
+              E.st.kineticDemo = false;
+              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+            } else if (E.st.phase === 'line' && h.id === 'line') {
+              if (pose?.phase === 'line') {
+                if (pose.lineKind === 'vertical' && Number.isFinite(pose.xVert)) {
+                  E.st.xVert = Math.round(pose.xVert * 100) / 100;
+                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.xVert);
+                } else if (Number.isFinite(pose.lineB)) {
+                  E.st.lineB = Math.round(pose.lineB * 1000) / 1000;
+                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.lineB);
+                }
+              }
+              E.st.kineticDemo = false;
+              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+            }
+          } else if (E.sc.id === 's8' && (h.id === 'A' || h.id === 'B' || h.id === 'C')) {
+            const pose = E.sc._lastKineticPose;
+            if (pose?.mode === 'swing' && pose.C && Number.isFinite(pose.C.x) && Number.isFinite(pose.C.y)) {
+              E.st.cx = Math.round(pose.C.x * 10) / 10;
+              E.st.cy = Math.round(pose.C.y * 10) / 10;
+              if (E.sc._vtxSliders?.cx?.input?.isConnected) E.sc._vtxSliders.cx.set(E.st.cx);
+              if (E.sc._vtxSliders?.cy?.input?.isConnected) E.sc._vtxSliders.cy.set(E.st.cy);
+            }
+            E.st.kineticDemo = false;
+            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
           }
-          E.st.kineticDemo = false;
-          if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
         }
         E.drag = h.id;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -3251,7 +3304,7 @@ export function initApp() {
       if (E.sc._stepSlider) E.sc._stepSlider.set(1);
       if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[0] || '';
     }
-    if (E.sc && E.sc.id === 's6' && E.st) {
+    if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id) && E.st) {
       E.st.kineticDemo = true;
       buildControls(E.tourMode && E.finished);
     }
@@ -3648,7 +3701,7 @@ export function initApp() {
       clearErr();
       Object.assign(E.st, pr.vals);
       E.st.activePreset = id;
-      if (E.sc && E.sc.id === 's6') {
+      if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
         E.loopTime = 0;
         E.loopFrac = 0;
         syncLoopUI();
@@ -3669,6 +3722,16 @@ export function initApp() {
     getS6KineticState: () => ({
       active: Boolean(E.sc && E.sc.id === 's6' && E.st && E.st.kineticDemo !== false && !reducedMotion() && !E.teacherMode),
       pose: E.sc && E.sc.id === 's6' ? (E.sc._lastKineticPose || null) : null,
+    }),
+    getKineticState: () => ({
+      sceneId: E.sc ? E.sc.id : null,
+      active: Boolean(
+        E.sc && KINETIC_SCENE_IDS.has(E.sc.id) && E.st &&
+        E.st.kineticDemo !== false &&
+        !(E.sc.id === 's2' && E.st.phase === 'q') &&
+        !reducedMotion() && !E.teacherMode
+      ),
+      pose: E.sc ? (E.sc._lastKineticPose || null) : null,
     }),
     dragTutor: (x, y) => {
       tutor.setManualPosition(x, y, VW, VH, {

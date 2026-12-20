@@ -928,10 +928,55 @@ export class Plot {
     const ux = dx / len;
     const uy = dy / len;
     const big = (this.x1 - this.x0) + (this.y1 - this.y0) + 12;
-    const x1 = px - ux * big;
-    const y1 = py - uy * big;
-    const x2 = px + ux * big;
-    const y2 = py + uy * big;
+    let x1;
+    let y1;
+    let x2;
+    let y2;
+    if (opt.progress != null) {
+      const pr = Math.max(0, Math.min(1, opt.progress));
+      if (pr <= 1e-4) return this;
+      const padX = Math.max(0.5, (this.x1 - this.x0) * 0.08);
+      const padY = Math.max(0.5, (this.y1 - this.y0) * 0.08);
+      const bx0 = this.x0 - padX;
+      const bx1 = this.x1 + padX;
+      const by0 = this.y0 - padY;
+      const by1 = this.y1 + padY;
+      let tMin = -Infinity;
+      let tMax = Infinity;
+      const clipAxis = (p, q) => {
+        if (Math.abs(p) < 1e-12) return q >= 0;
+        const r = q / p;
+        if (p < 0) {
+          if (r > tMax) return false;
+          if (r > tMin) tMin = r;
+        } else {
+          if (r < tMin) return false;
+          if (r < tMax) tMax = r;
+        }
+        return true;
+      };
+      const ok =
+        clipAxis(-ux, px - bx0) &&
+        clipAxis(ux, bx1 - px) &&
+        clipAxis(-uy, py - by0) &&
+        clipAxis(uy, by1 - py);
+      if (!ok || !Number.isFinite(tMin) || !Number.isFinite(tMax) || tMax <= tMin) {
+        tMin = -big;
+        tMax = big;
+      }
+      const t0 = opt.ray ? 0 : Math.min(0, tMin) * pr;
+      const t1 = Math.max(0, tMax) * pr;
+      if (Math.abs(t1 - t0) < 1e-6) return this;
+      x1 = px + ux * t0;
+      y1 = py + uy * t0;
+      x2 = px + ux * t1;
+      y2 = py + uy * t1;
+    } else {
+      x1 = px - ux * big;
+      y1 = py - uy * big;
+      x2 = px + ux * big;
+      y2 = py + uy * big;
+    }
     const c = this.c;
     c.save();
     c.beginPath();
@@ -941,6 +986,7 @@ export class Plot {
       c.setLineDash(opt.dash);
       c.strokeStyle = color;
       c.lineWidth = opt.w || 1.6;
+      if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
       c.beginPath();
       c.moveTo(this.X(x1), this.Y(y1));
       c.lineTo(this.X(x2), this.Y(y2));
@@ -1172,6 +1218,54 @@ export class Plot {
     c.lineTo(this.X(p3.x), this.Y(p3.y));
     c.stroke();
     c.restore();
+    return this;
+  }
+
+  angleArc(vx, vy, ang1, ang2, rWorld, color, opt = {}) {
+    if (![vx, vy, ang1, ang2, rWorld].every(Number.isFinite) || rWorld <= 0) return this;
+    const delta = ((ang2 - ang1 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    if (Math.abs(delta) < 1e-4) return this;
+    const rPx = opt.rawRadius ? rWorld * this.sx : Math.max(13, Math.min(34, rWorld * this.sx));
+    const cx = this.X(vx);
+    const cy = this.Y(vy);
+    const cStart = -ang1;
+    const cEnd = -(ang1 + delta);
+    const ccw = delta > 0;
+    const c = this.c;
+    c.save();
+    c.beginPath();
+    c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
+    c.clip();
+    if (opt.fill) {
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.arc(cx, cy, rPx, cStart, cEnd, ccw);
+      c.closePath();
+      c.fillStyle = opt.fill;
+      c.fill();
+    }
+    c.beginPath();
+    c.arc(cx, cy, rPx, cStart, cEnd, ccw);
+    c.strokeStyle = color;
+    c.lineWidth = opt.w || 2;
+    c.lineCap = 'round';
+    if (opt.dash) c.setLineDash(opt.dash);
+    if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
+    c.stroke();
+    c.restore();
+    if (opt.label) {
+      const angMid = ang1 + delta / 2;
+      const lx = cx + Math.cos(angMid) * (rPx + 16);
+      const ly = cy - Math.sin(angMid) * (rPx + 16);
+      txt(c, opt.label, lx, ly, {
+        size: opt.size || 11.5,
+        color,
+        bold: true,
+        align: 'center',
+        pill: true,
+        clampRect: this.a,
+      });
+    }
     return this;
   }
 }

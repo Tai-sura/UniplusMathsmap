@@ -2021,6 +2021,130 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "68_v4_mobile_390_s6_kinetic_bisector.png"))
 
+                # 11p. A-tier Kinetic Upgrades — S2 perp dial, S7 chord/tangent/line, S8 swing/construct + mobile 390x844
+                page.set_viewport_size({"width": 1280, "height": 800})
+
+                # S2 perp: trap dwell (u=0.24) + exact 90° lock (u=0.70) + manual m2 takeover + replay restore
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='2']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s2-perp']").click()
+                page.wait_for_timeout(100)
+                ks2_0 = page.evaluate("() => ({ scene: window.__sim.getKineticState().sceneId, active: window.__sim.getKineticState().active, btnOn: document.getElementById('btn-s2-kinetic')?.classList.contains('on') })")
+                assert ks2_0 == {"scene": "s2", "active": True, "btnOn": True}, f"[{browser_name}] S2 kinetic not active: {ks2_0}"
+
+                page.evaluate("() => window.__sim.setLoopFrac(0.24)")
+                page.wait_for_timeout(120)
+                s2_trap = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert s2_trap and s2_trap["atTrap"] is True and s2_trap["isPerp"] is False, f"[{browser_name}] S2 trap dwell fail: {s2_trap}"
+                assert_layout_clean(page, f"{browser_name}-v4-s2-kinetic-trap")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "70_v4_desktop_s2_kinetic_perp_trap.png"))
+
+                page.evaluate("() => window.__sim.setLoopFrac(0.70)")
+                page.wait_for_timeout(120)
+                s2_lock = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert s2_lock and s2_lock["isPerp"] is True and abs(s2_lock["prod"] + 1) < 1e-4, f"[{browser_name}] S2 90° lock fail: {s2_lock}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "69_v4_desktop_s2_kinetic_perp_90.png"))
+
+                page.evaluate("""() => {
+                    const inp = document.querySelector("#controls input[aria-label='L₂ 斜率 m₂'], #controls input[aria-label='L₂ slope m₂']");
+                    inp.value = '-1.5';
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                }""")
+                page.wait_for_timeout(80)
+                s2_off = page.evaluate("() => ({ kd: window.__sim.getState().st.kineticDemo, active: window.__sim.getKineticState().active, btnOn: document.getElementById('btn-s2-kinetic')?.classList.contains('on') })")
+                assert s2_off == {"kd": False, "active": False, "btnOn": False}, f"[{browser_name}] S2 manual m2 slider failed takeover: {s2_off}"
+                page.click("#btn-replay")
+                page.wait_for_timeout(100)
+                assert page.evaluate("() => window.__sim.getKineticState().active") is True, f"[{browser_name}] S2 replay did not restore kineticDemo"
+
+                # S7 chord2017: rotating chord with bisector always through G(3, 2)
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='7']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s7-chord-2017']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.0)")
+                page.wait_for_timeout(80)
+                ch0 = page.evaluate("() => window.__sim.getKineticState().pose")
+                page.evaluate("() => window.__sim.setLoopFrac(0.25)")
+                page.wait_for_timeout(120)
+                ch1 = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert ch0 and ch1 and ch0["bisectorPassesG"] is True and ch1["bisectorPassesG"] is True and abs(ch1["angA"] - ch0["angA"]) > 0.2, f"[{browser_name}] S7 chord2017 kinetic fail: {ch0} -> {ch1}"
+                assert_layout_clean(page, f"{browser_name}-v4-s7-kinetic-chord")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "71_v4_desktop_s7_kinetic_chord_2017.png"))
+
+                # S7 tangent2024: pincers sweep + manual U.x takeover keeping activePreset + replay restore
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s7-tangent-2024']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.0)")
+                page.wait_for_timeout(80)
+                t0_pose = page.evaluate("() => window.__sim.getKineticState().pose")
+                page.evaluate("() => window.__sim.setLoopFrac(0.40)")
+                page.wait_for_timeout(120)
+                t1_pose = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert t0_pose and t1_pose and t0_pose["tan"]["valid"] is True and t1_pose["tan"]["valid"] is True, f"[{browser_name}] S7 tangent2024 invalid: {t0_pose} / {t1_pose}"
+                assert abs(t1_pose["U"]["x"] - t0_pose["U"]["x"]) > 0.5 or abs(t1_pose["U"]["y"] - t0_pose["U"]["y"]) > 0.5, f"[{browser_name}] S7 tangent2024 U did not move"
+                assert_layout_clean(page, f"{browser_name}-v4-s7-kinetic-tangent")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "72_v4_desktop_s7_kinetic_tangent_2024.png"))
+
+                page.evaluate("""() => {
+                    const inp = document.querySelector("#controls input[aria-label='U.x']");
+                    inp.value = '11';
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                }""")
+                page.wait_for_timeout(80)
+                s7_off = page.evaluate("() => ({ kd: window.__sim.getState().st.kineticDemo, ap: window.__sim.getState().st.activePreset, onCnt: document.querySelectorAll(\"#dock-pills-3 .pill-preset[data-preset-id='s7-tangent-2024'].on\").length })")
+                assert s7_off == {"kd": False, "ap": "s7-tangent-2024", "onCnt": 1}, f"[{browser_name}] S7 manual slider broke takeover/preset: {s7_off}"
+                page.click("#btn-replay")
+                page.wait_for_timeout(100)
+                assert page.evaluate("() => window.__sim.getState().st.kineticDemo") is True, f"[{browser_name}] S7 replay did not restore kineticDemo"
+
+                # S7 line kinetic: tangency dwell at u=0.45 and secant at u=0.78
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.45)")
+                page.wait_for_timeout(80)
+                ln_tan = page.evaluate("() => window.__sim.getKineticState().pose")
+                page.evaluate("() => window.__sim.setLoopFrac(0.78)")
+                page.wait_for_timeout(80)
+                ln_sec = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert ln_tan and ln_tan["atTangent"] is True and ln_sec and ln_sec["res"]["relation"] == "secant", f"[{browser_name}] S7 line kinetic fail: {ln_tan} / {ln_sec}"
+
+                # S8 free swing acute -> obtuse (O & H outside) + construct stroke-reveal
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s8-acute']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.68)")
+                page.wait_for_timeout(120)
+                s8_obt_k = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert s8_obt_k and s8_obt_k["mode"] == "swing" and s8_obt_k["isObtuse"] is True and s8_obt_k["t"]["outside"]["O"] is True and s8_obt_k["t"]["outside"]["H"] is True, f"[{browser_name}] S8 acute->obtuse swing fail: {s8_obt_k}"
+                assert_layout_clean(page, f"{browser_name}-v4-s8-kinetic-obtuse")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "73_v4_desktop_s8_kinetic_obtuse_swing.png"))
+
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.32)")
+                page.wait_for_timeout(80)
+                s8_con_k = page.evaluate("() => window.__sim.getKineticState().pose")
+                assert s8_con_k and s8_con_k["mode"] == "construct" and 0 < s8_con_k["stepProgress"] < 1, f"[{browser_name}] S8 construct stroke-reveal fail: {s8_con_k}"
+
+                # Mobile 390x844 S7 tangent2024 kinetic
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='7']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s7-tangent-2024']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.35)")
+                page.wait_for_timeout(140)
+                assert_layout_clean(page, f"{browser_name}-v4-mobile-390-s7-kinetic")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "74_v4_mobile_390_s7_kinetic_tangent.png"))
+
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")
                 rm_page = rm_ctx.new_page()
