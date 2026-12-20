@@ -1769,6 +1769,161 @@ def main():
                 page.click("#btn-theatre-exit")
                 page.wait_for_timeout(80)
 
+                # 11n. Option A: Widescreen 1:1 Equal-Aspect, Zoom +/-/Fit/Reset, Wheel Anchor Zoom, Blank Pan & Mobile
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.goto(base_url, wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(120)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-circle']").click()
+                page.wait_for_timeout(160)
+                set_range("#controls input[type='range']", 5.5)
+                page.wait_for_timeout(180)
+                c55 = page.evaluate("""() => ({
+                    pm: window.__sim.getPlotMetrics(),
+                    view: window.__sim.getView(),
+                    r: window.__sim.getState().st.locusR,
+                    fitCls: document.getElementById('btn-zoom-fit').className,
+                    zoomVis: !document.getElementById('stage-zoom').hidden,
+                })""")
+                assert c55["zoomVis"] and c55["r"] == 5.5, f"[{browser_name}] V4 S6 circle r=5.5 setup fail: {c55}"
+                assert c55["pm"]["equalAspect"] is True, f"[{browser_name}] V4 S6 widescreen lost equalAspect: {c55}"
+                assert c55["pm"]["area"]["w"] > c55["pm"]["area"]["h"], f"[{browser_name}] V4 S6 plot box not widescreen: {c55['pm']['area']}"
+                b55 = c55["pm"]["bounds"]
+                assert b55["x0"] <= -5.5 and b55["x1"] >= 5.5 and b55["y0"] <= -5.5 and b55["y1"] >= 5.5, f"[{browser_name}] V4 S6 circle r=5.5 clipped: {b55}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "61_v4_desktop_s6_circle_r55_wide.png"))
+
+                # Zoom in twice -> needs-fit pulse -> Fit restores full circle
+                page.click("#btn-zoom-in")
+                page.click("#btn-zoom-in")
+                page.wait_for_timeout(120)
+                z_in = page.evaluate("""() => ({
+                    view: window.__sim.getView(),
+                    pm: window.__sim.getPlotMetrics(),
+                    pct: document.getElementById('btn-zoom-reset').textContent.trim(),
+                    needsFit: document.getElementById('btn-zoom-fit').classList.contains('needs-fit')
+                })""")
+                assert z_in["view"]["zoom"] > 1.5 and z_in["pm"]["equalAspect"] is True, f"[{browser_name}] Zoom-in fail: {z_in}"
+                assert z_in["pct"].endswith("%") and z_in["pct"] != "100%", f"[{browser_name}] Zoom pct label stale: {z_in}"
+                assert z_in["needsFit"] is True, f"[{browser_name}] Zoom-in did not highlight Fit button: {z_in}"
+
+                page.click("#btn-zoom-fit")
+                page.wait_for_timeout(140)
+                z_fit = page.evaluate("""() => ({
+                    view: window.__sim.getView(),
+                    pm: window.__sim.getPlotMetrics(),
+                    needsFit: document.getElementById('btn-zoom-fit').classList.contains('needs-fit')
+                })""")
+                bf = z_fit["pm"]["bounds"]
+                assert z_fit["needsFit"] is False and bf["x0"] <= -5.5 and bf["x1"] >= 5.5 and bf["y0"] <= -5.5 and bf["y1"] >= 5.5, f"[{browser_name}] Fit button did not enclose r=5.5: {z_fit}"
+
+                # Zoom out
+                page.click("#btn-zoom-out")
+                page.wait_for_timeout(100)
+                z_out = page.evaluate("() => window.__sim.getView().zoom")
+                assert z_out < z_fit["view"]["zoom"], f"[{browser_name}] Zoom-out did not shrink zoom: {z_out} vs {z_fit['view']}"
+
+                # Wheel anchor zoom inside plot area (away from A(0,0) and P(3,0))
+                page.click("#btn-zoom-reset")
+                page.wait_for_timeout(100)
+                cbox = page.locator("#screen").bounding_box()
+                anchor_info = page.evaluate("""() => {
+                    const pm = window.__sim.getPlotMetrics();
+                    const a = pm.area;
+                    const qx = a.x + a.w * 0.78;
+                    const qy = a.y + a.h * 0.25;
+                    const wx = pm.bounds.x0 + ((qx - a.x) / a.w) * (pm.bounds.x1 - pm.bounds.x0);
+                    const wy = pm.bounds.y0 + ((a.y + a.h - qy) / a.h) * (pm.bounds.y1 - pm.bounds.y0);
+                    return { qx, qy, wx, wy, z0: window.__sim.getView().zoom };
+                }""")
+                page.mouse.move(cbox["x"] + anchor_info["qx"], cbox["y"] + anchor_info["qy"])
+                page.mouse.wheel(0, -120)
+                page.wait_for_timeout(120)
+                after_w = page.evaluate("""(info) => {
+                    const pm = window.__sim.getPlotMetrics();
+                    const a = pm.area;
+                    const wx = pm.bounds.x0 + ((info.qx - a.x) / a.w) * (pm.bounds.x1 - pm.bounds.x0);
+                    const wy = pm.bounds.y0 + ((a.y + a.h - info.qy) / a.h) * (pm.bounds.y1 - pm.bounds.y0);
+                    return { wx, wy, z1: window.__sim.getView().zoom };
+                }""", anchor_info)
+                assert after_w["z1"] > anchor_info["z0"], f"[{browser_name}] Wheel zoom did not increase zoom: {after_w}"
+                assert abs(after_w["wx"] - anchor_info["wx"]) < 0.05 and abs(after_w["wy"] - anchor_info["wy"]) < 0.05, f"[{browser_name}] Wheel zoom drifted anchor: {anchor_info} -> {after_w}"
+
+                # Blank-area pan must shift panX/panY without dragging point P
+                st_before_pan = page.evaluate("() => ({ px: window.__sim.getState().st.px, py: window.__sim.getState().st.py, v: window.__sim.getView() })")
+                sx_pan = cbox["x"] + anchor_info["qx"]
+                sy_pan = cbox["y"] + anchor_info["qy"]
+                page.mouse.move(sx_pan, sy_pan)
+                page.mouse.down()
+                page.mouse.move(sx_pan + 60, sy_pan + 40, steps=6)
+                page.mouse.up()
+                page.wait_for_timeout(120)
+                st_after_pan = page.evaluate("() => ({ px: window.__sim.getState().st.px, py: window.__sim.getState().st.py, v: window.__sim.getView() })")
+                assert abs(st_after_pan["px"] - st_before_pan["px"]) < 1e-6 and abs(st_after_pan["py"] - st_before_pan["py"]) < 1e-6, f"[{browser_name}] Blank pan moved point P: {st_before_pan} -> {st_after_pan}"
+                assert abs(st_after_pan["v"]["panX"] - st_before_pan["v"]["panX"]) > 0.1 and abs(st_after_pan["v"]["panY"] - st_before_pan["v"]["panY"]) > 0.1, f"[{browser_name}] Blank pan did not shift viewport: {st_before_pan} -> {st_after_pan}"
+
+                page.click("#btn-zoom-reset")
+                page.wait_for_timeout(100)
+                v_rst = page.evaluate("() => window.__sim.getView()")
+                assert v_rst == {"zoom": 1, "panX": 0, "panY": 0}, f"[{browser_name}] Zoom reset failed: {v_rst}"
+
+                # S8 obtuse Fit shows O, H, and circumcircle with equalAspect
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s8-obtuse']").click()
+                page.wait_for_timeout(140)
+                page.click("#btn-zoom-fit")
+                page.wait_for_timeout(180)
+                s8_fit = page.evaluate("""() => ({
+                    pm: window.__sim.getPlotMetrics(),
+                    needsFit: document.getElementById('btn-zoom-fit').classList.contains('needs-fit')
+                })""")
+                assert s8_fit["pm"]["equalAspect"] is True and s8_fit["needsFit"] is False, f"[{browser_name}] S8 obtuse Fit fail: {s8_fit}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "62_v4_desktop_s8_obtuse_fit.png"))
+
+                # S9 hides #stage-zoom; S0 shows it
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='9']").click()
+                page.wait_for_timeout(120)
+                assert page.evaluate("() => document.getElementById('stage-zoom').hidden") is True, f"[{browser_name}] S9 did not hide #stage-zoom"
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='0']").click()
+                page.wait_for_timeout(120)
+                assert page.evaluate("() => document.getElementById('stage-zoom').hidden") is False, f"[{browser_name}] S0 hid #stage-zoom"
+                page.click("#btn-zoom-out")
+                page.wait_for_timeout(80)
+                assert page.evaluate("() => window.__sim.getView().zoom") < 1, f"[{browser_name}] S0 zoom-out failed"
+
+                # Mobile 390x844: zoom bar clear of scale badge/hud/subtitle + Theatre Mode clear of exit btn
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-circle']").click()
+                page.wait_for_timeout(180)
+                mob_z = page.evaluate("""() => {
+                    const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+                    const z = document.getElementById('stage-zoom').getBoundingClientRect();
+                    const sc = document.getElementById('stage-scale').getBoundingClientRect();
+                    const hud = document.querySelector('.hud').getBoundingClientRect();
+                    const sub = document.getElementById('subtitle').getBoundingClientRect();
+                    return { zW: z.width, ovSc: ov(z, sc), ovHud: ov(z, hud), ovSub: ov(z, sub) };
+                }""")
+                assert mob_z["zW"] > 0 and mob_z["ovSc"] < 1 and mob_z["ovHud"] < 1 and mob_z["ovSub"] < 1, f"[{browser_name}] Mobile zoom bar overlap: {mob_z}"
+                assert_layout_clean(page, f"{browser_name}-v4-mobile-390-zoom")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "63_v4_mobile_390_zoom_wide.png"))
+                page.click("#btn-theatre")
+                page.wait_for_timeout(140)
+                th_z = check_theatre_metrics(page, browser_name, "v4-390-zoom-theatre")
+                th_ov = page.evaluate("""() => {
+                    const z = document.getElementById('stage-zoom').getBoundingClientRect();
+                    const ex = document.getElementById('btn-theatre-exit').getBoundingClientRect();
+                    return Math.max(0, Math.min(z.right, ex.right) - Math.max(z.left, ex.left)) * Math.max(0, Math.min(z.bottom, ex.bottom) - Math.max(z.top, ex.top));
+                }""")
+                assert th_ov < 1 and th_z["clearRatio"] >= 0.68, f"[{browser_name}] Theatre zoom overlaps exit btn: ov={th_ov}, {th_z}"
+                page.click("#btn-theatre-exit")
+                page.wait_for_timeout(80)
+
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")
                 rm_page = rm_ctx.new_page()

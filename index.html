@@ -343,6 +343,78 @@ body {
 }
 .stage-scale:empty { display: none; }
 
+/* Top-Right Coordinate Zoom / Fit Toolbar */
+.stage-zoom {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(12, 9, 6, .84);
+  border: 1px solid rgba(255, 210, 150, .24);
+  backdrop-filter: blur(5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .42);
+}
+.stage-zoom[hidden] { display: none !important; }
+.sz-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: rgba(255, 224, 175, .06);
+  color: #efe0c6;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.sz-btn:hover:not(:disabled) {
+  background: rgba(255, 213, 138, .16);
+  border-color: rgba(255, 213, 138, .48);
+  color: #fff3da;
+}
+.sz-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.sz-btn:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+}
+.sz-btn.sz-pct { min-width: 48px; }
+.sz-btn.sz-pct.modified {
+  background: rgba(255, 213, 138, .18);
+  border-color: rgba(255, 213, 138, .55);
+  color: var(--gold);
+}
+.sz-btn.sz-fit.needs-fit {
+  background: rgba(255, 213, 138, .2);
+  border-color: rgba(255, 213, 138, .85);
+  color: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 213, 138, .35);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sz-btn.sz-fit.needs-fit {
+    animation: szFitPulse 1.8s ease-in-out infinite;
+  }
+}
+@keyframes szFitPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 213, 138, .28); }
+  50% { box-shadow: 0 0 14px rgba(255, 213, 138, .62); }
+}
+
 .subtitle {
   position: absolute; left: 12px; right: 12px; bottom: 14px; margin: 0 auto;
   width: fit-content; max-width: min(64%, 720px); text-align: center;
@@ -1047,7 +1119,10 @@ input[type=range]::-moz-range-track {
   .stage { aspect-ratio: 4 / 3.65; }
   .hud { left: 10px; top: 8px; max-width: calc(100% - 24px); }
   .stitle { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stage-scale { left: 10px; top: 44px; bottom: auto; font-size: 10px; padding: 2px 8px; }
+  .stage-scale { left: 10px; top: 48px; bottom: auto; font-size: 10px; padding: 2px 8px; }
+  .stage-zoom { top: 46px; right: 8px; padding: 2px; gap: 2px; }
+  .sz-btn { min-height: 28px; min-width: 26px; padding: 0 7px; font-size: 11px; }
+  .sz-btn.sz-pct { min-width: 42px; }
   .subtitle { left: 10px; right: 10px; max-width: calc(100% - 20px); font-size: 12.5px; bottom: 8px; }
   .console-deck { display: flex; flex-direction: column; }
   #transport-bar {
@@ -1099,6 +1174,7 @@ input[type=range]::-moz-range-track {
   body:not(.theatre-mode) .util-chip { min-height: 28px; padding: 2px 9px; font-size: 11px; }
   body:not(.theatre-mode) .stage { aspect-ratio: auto; height: 48dvh; max-height: 188px; }
   body:not(.theatre-mode) .stage-scale { display: none; }
+  body:not(.theatre-mode) .stage-zoom { top: 6px; right: 8px; }
   body:not(.theatre-mode) #transport-bar {
     order: -1;
     border-top: 0;
@@ -1148,6 +1224,7 @@ body.theatre-mode .theatre-exit-btn {
   display: inline-flex; align-items: center;
   top: 8px; right: 10px; padding: 6px 12px; min-height: 44px;
 }
+body.theatre-mode .stage-zoom { top: 58px; right: 10px; }
 body.theatre-mode .bar {
   flex: 0 0 auto;
   flex-wrap: wrap;
@@ -1214,6 +1291,12 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
         <div class="stitle" id="stitle"></div>
       </div>
       <div class="stage-scale" id="stage-scale" aria-live="off"></div>
+      <div class="stage-zoom" id="stage-zoom" role="group" aria-label="坐標圖縮放控制">
+        <button class="sz-btn" id="btn-zoom-out" type="button" aria-label="縮小坐標圖" title="縮小 (−)">−</button>
+        <button class="sz-btn sz-pct" id="btn-zoom-reset" type="button" aria-label="重設縮放至 100%" title="點擊重設視角 (100%)">100%</button>
+        <button class="sz-btn" id="btn-zoom-in" type="button" aria-label="放大坐標圖" title="放大 (+)">+</button>
+        <button class="sz-btn sz-fit" id="btn-zoom-fit" type="button" aria-label="全覽完整圖形" title="全覽完整圖形 (F)">全覽</button>
+      </div>
       <button class="theatre-exit-btn" id="btn-theatre-exit" aria-label="Exit Theatre Mode">退出劇院</button>
       <div class="stage-vignette" aria-hidden="true"></div>
       <div class="subtitle" id="subtitle"></div>

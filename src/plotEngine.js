@@ -430,24 +430,148 @@ export function drawStamp(c, x, y, text, opts = {}) {
   c.restore();
 }
 
+export const VIEW_MIN_ZOOM = 0.2;
+export const VIEW_MAX_ZOOM = 6;
+
+export function normalizeView(view) {
+  const zRaw = view && Number.isFinite(view.zoom) ? view.zoom : 1;
+  const zoom = Math.max(VIEW_MIN_ZOOM, Math.min(VIEW_MAX_ZOOM, zRaw > 0 ? zRaw : 1));
+  const panX = view && Number.isFinite(view.panX) ? view.panX : 0;
+  const panY = view && Number.isFinite(view.panY) ? view.panY : 0;
+  return { zoom, panX, panY };
+}
+
+export function computeBaseViewport(x0, x1, y0, y1, area, isSquare) {
+  const reqW = Math.max(1e-9, x1 - x0);
+  const reqH = Math.max(1e-9, y1 - y0);
+  const baseCx = (x0 + x1) / 2;
+  const baseCy = (y0 + y1) / 2;
+  let worldW = reqW;
+  let worldH = reqH;
+  if (isSquare) {
+    const scale = Math.min(Math.max(1, area.w) / reqW, Math.max(1, area.h) / reqH);
+    worldW = Math.max(1, area.w) / scale;
+    worldH = Math.max(1, area.h) / scale;
+  }
+  return {
+    baseCx,
+    baseCy,
+    worldW,
+    worldH,
+    x0: baseCx - worldW / 2,
+    x1: baseCx + worldW / 2,
+    y0: baseCy - worldH / 2,
+    y1: baseCy + worldH / 2,
+  };
+}
+
+export function applyViewportTransform(base, view) {
+  const v = normalizeView(view);
+  const curW = base.worldW / v.zoom;
+  const curH = base.worldH / v.zoom;
+  const cx = base.baseCx + v.panX;
+  const cy = base.baseCy + v.panY;
+  return {
+    x0: cx - curW / 2,
+    x1: cx + curW / 2,
+    y0: cy - curH / 2,
+    y1: cy + curH / 2,
+    zoom: v.zoom,
+    panX: v.panX,
+    panY: v.panY,
+  };
+}
+
+export function zoomViewAtPoint(plot, view, factor, qx, qy) {
+  if (!plot || !Number.isFinite(factor) || factor <= 0) return normalizeView(view);
+  const v0 = normalizeView(view);
+  const z1 = Math.max(VIEW_MIN_ZOOM, Math.min(VIEW_MAX_ZOOM, v0.zoom * factor));
+  const aw = Math.max(1, plot.a.w);
+  const ah = Math.max(1, plot.a.h);
+  const cxPx = plot.a.x + aw / 2;
+  const cyPx = plot.a.y + ah / 2;
+  const u = (qx - cxPx) / aw;
+  const v = (cyPx - qy) / ah;
+  const wx = plot.invX(qx);
+  const wy = plot.invY(qy);
+  const baseCx = Number.isFinite(plot.baseCx) ? plot.baseCx : (plot.x0 + plot.x1) / 2;
+  const baseCy = Number.isFinite(plot.baseCy) ? plot.baseCy : (plot.y0 + plot.y1) / 2;
+  const baseW = Number.isFinite(plot.baseWorldW) ? plot.baseWorldW : (plot.x1 - plot.x0) * v0.zoom;
+  const baseH = Number.isFinite(plot.baseWorldH) ? plot.baseWorldH : (plot.y1 - plot.y0) * v0.zoom;
+  const maxPanX = Math.max(baseW * 4, 200);
+  const maxPanY = Math.max(baseH * 4, 20000);
+  const panX = Math.max(-maxPanX, Math.min(maxPanX, wx - baseCx - u * (baseW / z1)));
+  const panY = Math.max(-maxPanY, Math.min(maxPanY, wy - baseCy - v * (baseH / z1)));
+  return { zoom: z1, panX, panY };
+}
+
+export function computeFitView(plot, contentBounds, padFrac = 0.14) {
+  if (
+    !plot ||
+    !contentBounds ||
+    ![contentBounds.x0, contentBounds.x1, contentBounds.y0, contentBounds.y1].every(Number.isFinite)
+  ) {
+    return { zoom: 1, panX: 0, panY: 0 };
+  }
+  const bx0 = Math.min(contentBounds.x0, contentBounds.x1);
+  const bx1 = Math.max(contentBounds.x0, contentBounds.x1);
+  const by0 = Math.min(contentBounds.y0, contentBounds.y1);
+  const by1 = Math.max(contentBounds.y0, contentBounds.y1);
+  const needW = Math.max(1e-3, (bx1 - bx0) * (1 + 2 * padFrac));
+  const needH = Math.max(1e-3, (by1 - by0) * (1 + 2 * padFrac));
+  const baseW = Math.max(1e-9, plot.baseWorldW || (plot.x1 - plot.x0));
+  const baseH = Math.max(1e-9, plot.baseWorldH || (plot.y1 - plot.y0));
+  const zoom = Math.max(VIEW_MIN_ZOOM, Math.min(VIEW_MAX_ZOOM, Math.min(baseW / needW, baseH / needH)));
+  const baseCx = Number.isFinite(plot.baseCx) ? plot.baseCx : (plot.x0 + plot.x1) / 2;
+  const baseCy = Number.isFinite(plot.baseCy) ? plot.baseCy : (plot.y0 + plot.y1) / 2;
+  return {
+    zoom,
+    panX: (bx0 + bx1) / 2 - baseCx,
+    panY: (by0 + by1) / 2 - baseCy,
+  };
+}
+
+export function isContentClipped(plot, contentBounds, eps = 1e-3) {
+  if (
+    !plot ||
+    !contentBounds ||
+    ![contentBounds.x0, contentBounds.x1, contentBounds.y0, contentBounds.y1].every(Number.isFinite)
+  ) {
+    return false;
+  }
+  const bx0 = Math.min(contentBounds.x0, contentBounds.x1);
+  const bx1 = Math.max(contentBounds.x0, contentBounds.x1);
+  const by0 = Math.min(contentBounds.y0, contentBounds.y1);
+  const by1 = Math.max(contentBounds.y0, contentBounds.y1);
+  return (
+    bx0 < plot.x0 - eps ||
+    bx1 > plot.x1 + eps ||
+    by0 < plot.y0 - eps ||
+    by1 > plot.y1 + eps
+  );
+}
+
 export class Plot {
   constructor(c, W, H, x0, x1, y0, y1, opt = {}) {
     this.c = c;
     this.W = W;
     this.H = H;
-    this.x0 = x0;
-    this.x1 = x1;
-    this.y0 = y0;
-    this.y1 = y1;
+    this.baseReqX0 = x0;
+    this.baseReqX1 = x1;
+    this.baseReqY0 = y0;
+    this.baseReqY1 = y1;
     this.isSquare = Boolean(opt.square || opt.equalAspect);
     this.gridCellX = null;
     this.gridCellY = null;
     this.tickStepX = null;
     this.tickStepY = null;
+    this._autoTickX = null;
+    this._autoTickY = null;
     const compact = W < 860;
-    const leftPad = compact ? 44 : 74;
-    const topPad = compact ? 64 : 70;
-    const bottomPad = H < 430 ? 58 : compact ? 74 : 96;
+    const baseLeftPad = compact ? 44 : 74;
+    const leftPad = (!compact && opt.reserveLeft) ? Math.max(baseLeftPad, opt.reserveLeft) : baseLeftPad;
+    const topPad = compact ? (H < 250 ? 44 : 82) : 70;
+    const bottomPad = compact ? (H < 250 ? 48 : 74) : (H < 340 ? 64 : H < 430 ? 84 : 96);
     let a = opt.area || {
       x: leftPad,
       y: topPad,
@@ -461,27 +585,25 @@ export class Plot {
       w: Math.max(160, Math.min(a.w, W - a.x - 12)),
       h: Math.max(80, Math.min(a.h, maxAvailH)),
     };
-    if (opt.square || opt.equalAspect) {
-      const side = Math.min(a.w, a.h);
-      a = {
-        x: a.x + (a.w - side) / 2,
-        y: a.y + (a.h - side) / 2,
-        w: side,
-        h: side,
-      };
-      const xSpan = x1 - x0;
-      const ySpan = y1 - y0;
-      if (Math.abs(xSpan - ySpan) > 1e-6) {
-        const maxSpan = Math.max(xSpan, ySpan);
-        const cx = (x0 + x1) / 2;
-        const cy = (y0 + y1) / 2;
-        this.x0 = cx - maxSpan / 2;
-        this.x1 = cx + maxSpan / 2;
-        this.y0 = cy - maxSpan / 2;
-        this.y1 = cy + maxSpan / 2;
-      }
-    }
     this.a = a;
+
+    // Widescreen 1:1 equal-aspect: expand world spans to match a.w/a.h instead of shrinking plot box
+    const base = computeBaseViewport(x0, x1, y0, y1, a, this.isSquare);
+    this.baseCx = base.baseCx;
+    this.baseCy = base.baseCy;
+    this.baseWorldW = base.worldW;
+    this.baseWorldH = base.worldH;
+
+    const tr = applyViewportTransform(base, opt.view);
+    this.x0 = tr.x0;
+    this.x1 = tr.x1;
+    this.y0 = tr.y0;
+    this.y1 = tr.y1;
+    this.zoom = tr.zoom;
+    this.panX = tr.panX;
+    this.panY = tr.panY;
+    this.isZoomed = Math.abs(this.zoom - 1) > 1e-4;
+    this.isPanned = Math.abs(this.panX) > 1e-4 || Math.abs(this.panY) > 1e-4;
   }
 
   X(x) {
@@ -504,21 +626,67 @@ export class Plot {
   }
 
   grid(nx = 10, ny = 8) {
-    this.gridCellX = Math.abs(this.x1 - this.x0) / Math.max(1, nx);
-    this.gridCellY = Math.abs(this.y1 - this.y0) / Math.max(1, ny);
+    let cellX, cellY;
+    if (!this.isZoomed) {
+      if (this.isSquare) {
+        const cUnit = Math.abs(this.baseReqY1 - this.baseReqY0) / Math.max(1, ny);
+        cellX = cUnit;
+        cellY = cUnit;
+      } else {
+        cellX = Math.abs(this.baseReqX1 - this.baseReqX0) / Math.max(1, nx);
+        cellY = Math.abs(this.baseReqY1 - this.baseReqY0) / Math.max(1, ny);
+      }
+      this._autoTickX = null;
+      this._autoTickY = null;
+    } else {
+      const tickY = niceStep(this.y1 - this.y0, Math.max(4, Math.round(this.a.h / 54)));
+      const tickX = this.isSquare
+        ? tickY
+        : niceStep(this.x1 - this.x0, Math.max(4, Math.round(this.a.w / 72)));
+      cellY = (tickY * this.sy >= 44) ? tickY / 2 : tickY;
+      cellX = this.isSquare
+        ? cellY
+        : ((tickX * this.sx >= 44) ? tickX / 2 : tickX);
+      this._autoTickX = tickX;
+      this._autoTickY = tickY;
+    }
+    this.gridCellX = cellX;
+    this.gridCellY = cellY;
+
     const c = this.c;
     const a = this.a;
     c.save();
+    c.beginPath();
+    c.rect(a.x, a.y, a.w, a.h);
+    c.clip();
     c.strokeStyle = PAL.grid;
     c.lineWidth = 1;
-    for (let i = 0; i <= nx; i++) {
-      const x = a.x + (a.w * i) / nx;
-      c.beginPath(); c.moveTo(x, a.y); c.lineTo(x, a.y + a.h); c.stroke();
+    if (cellX > 0 && Number.isFinite(cellX)) {
+      const startX = Math.ceil(this.x0 / cellX - 1e-9) * cellX;
+      let count = 0;
+      for (let x = startX; x <= this.x1 + cellX * 1e-6 && count < 120; x += cellX, count++) {
+        const px = this.X(x);
+        if (px < a.x - 1 || px > a.x + a.w + 1) continue;
+        c.beginPath(); c.moveTo(px, a.y); c.lineTo(px, a.y + a.h); c.stroke();
+      }
     }
-    for (let j = 0; j <= ny; j++) {
-      const y = a.y + (a.h * j) / ny;
-      c.beginPath(); c.moveTo(a.x, y); c.lineTo(a.x + a.w, y); c.stroke();
+    if (cellY > 0 && Number.isFinite(cellY)) {
+      const startY = Math.ceil(this.y0 / cellY - 1e-9) * cellY;
+      let count = 0;
+      for (let y = startY; y <= this.y1 + cellY * 1e-6 && count < 120; y += cellY, count++) {
+        const py = this.Y(y);
+        if (py < a.y - 1 || py > a.y + a.h + 1) continue;
+        c.beginPath(); c.moveTo(a.x, py); c.lineTo(a.x + a.w, py); c.stroke();
+      }
     }
+    c.restore();
+    // Crisp outer frame using rect()+stroke() (compatible with minimal canvas stubs)
+    c.save();
+    c.strokeStyle = PAL.grid;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.rect(a.x, a.y, a.w, a.h);
+    c.stroke();
     c.restore();
     return this;
   }
@@ -536,8 +704,12 @@ export class Plot {
     c.beginPath(); c.moveTo(a.x, yz); c.lineTo(a.x + a.w, yz); c.stroke();
     c.beginPath(); c.moveTo(xz, a.y); c.lineTo(xz, a.y + a.h); c.stroke();
 
-    const sX = o.stepX || niceStep(this.x1 - this.x0, 7);
-    const sY = o.stepY || niceStep(this.y1 - this.y0, 6);
+    const sX = this.isZoomed
+      ? (this._autoTickX || niceStep(this.x1 - this.x0, Math.max(4, Math.round(a.w / 72))))
+      : (o.stepX || niceStep(this.x1 - this.x0, 7));
+    const sY = this.isZoomed
+      ? (this._autoTickY || niceStep(this.y1 - this.y0, Math.max(4, Math.round(a.h / 54))))
+      : (o.stepY || niceStep(this.y1 - this.y0, 6));
     this.tickStepX = sX;
     this.tickStepY = sY;
     c.fillStyle = PAL.dim;
@@ -547,22 +719,28 @@ export class Plot {
     c.textAlign = 'center';
     c.textBaseline = 'top';
     const xTickY = Math.min(this.H - 16, yz + 5);
-    for (let x = Math.ceil(this.x0 / sX) * sX; x <= this.x1 + 1e-9; x += sX) {
-      if (Math.abs(x) < 1e-9) continue;
-      const px = this.X(x);
-      if (px < a.x + 8 || px > a.x + a.w - 4) continue;
-      c.fillText(fmtN(x), px, xTickY);
+    if (sX > 0 && Number.isFinite(sX)) {
+      let count = 0;
+      for (let x = Math.ceil(this.x0 / sX - 1e-9) * sX; x <= this.x1 + sX * 1e-6 && count < 60; x += sX, count++) {
+        if (Math.abs(x) < sX * 1e-6) continue;
+        const px = this.X(x);
+        if (px < a.x + 8 || px > a.x + a.w - 4) continue;
+        c.fillText(fmtN(x), px, xTickY);
+      }
     }
 
     // Y ticks strictly LEFT of the y-axis line (clear of yLabel placed above plot)
     c.textAlign = 'right';
     c.textBaseline = 'middle';
     const yTickX = Math.max(36, xz - 6);
-    for (let y = Math.ceil(this.y0 / sY) * sY; y <= this.y1 + 1e-9; y += sY) {
-      if (Math.abs(y) < 1e-9) continue;
-      const py = this.Y(y);
-      if (py < a.y + 8 || py > a.y + a.h - 8) continue;
-      c.fillText(fmtN(y), yTickX, py);
+    if (sY > 0 && Number.isFinite(sY)) {
+      let count = 0;
+      for (let y = Math.ceil(this.y0 / sY - 1e-9) * sY; y <= this.y1 + sY * 1e-6 && count < 60; y += sY, count++) {
+        if (Math.abs(y) < sY * 1e-6) continue;
+        const py = this.Y(y);
+        if (py < a.y + 8 || py > a.y + a.h - 8) continue;
+        c.fillText(fmtN(y), yTickX, py);
+      }
     }
 
     if (o.xLabel) {
@@ -572,7 +750,7 @@ export class Plot {
     }
     if (o.yLabel) {
       // Place yLabel cleanly ABOVE the top of the y-axis so it never collides with top y-tick!
-      txt(c, o.yLabel, Math.max(a.x + 4, xz - 4), Math.max(12, a.y - 12), {
+      txt(c, o.yLabel, Math.min(a.x + a.w - 30, Math.max(a.x + 4, xz - 4)), Math.max(12, a.y - 12), {
         size: 11.5, color: PAL.dim, align: 'left', pill: true,
       });
     }
@@ -886,12 +1064,40 @@ export class Plot {
     return this;
   }
 
+  isInside(wx, wy, pad = 6) {
+    if (!Number.isFinite(wx) || !Number.isFinite(wy)) return false;
+    const px = this.X(wx);
+    const py = this.Y(wy);
+    return (
+      px >= this.a.x - pad && px <= this.a.x + this.a.w + pad &&
+      py >= this.a.y - pad && py <= this.a.y + this.a.h + pad
+    );
+  }
+
+  pulseDot(wx, wy, color, r = 4.2, glow = 12) {
+    if (!this.isInside(wx, wy, r + 2)) return this;
+    const c = this.c;
+    c.save();
+    c.beginPath();
+    c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
+    c.clip();
+    dot(c, this.X(wx), this.Y(wy), color, r, glow);
+    c.restore();
+    return this;
+  }
+
   rightAngle(vx, vy, u, v, color = PAL.green, sizeWorld = 0.45) {
     const c = this.c;
-    const p1 = { x: vx + u.x * sizeWorld, y: vy + u.y * sizeWorld };
-    const p2 = { x: p1.x + v.x * sizeWorld, y: p1.y + v.y * sizeWorld };
-    const p3 = { x: vx + v.x * sizeWorld, y: vy + v.y * sizeWorld };
+    const pxSize = Math.max(9, Math.min(18, sizeWorld * this.sx));
+    const sX = pxSize / Math.max(1e-9, this.sx);
+    const sY = pxSize / Math.max(1e-9, this.sy);
+    const p1 = { x: vx + u.x * sX, y: vy + u.y * sY };
+    const p2 = { x: p1.x + v.x * sX, y: p1.y + v.y * sY };
+    const p3 = { x: vx + v.x * sX, y: vy + v.y * sY };
     c.save();
+    c.beginPath();
+    c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
+    c.clip();
     c.strokeStyle = color;
     c.lineWidth = 2;
     c.shadowColor = color;
