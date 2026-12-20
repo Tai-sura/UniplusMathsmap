@@ -2414,3 +2414,493 @@ export function sampleLocusKineticPose(mode, cfg = {}, loopFrac = 0, bounds = nu
 
   return { valid: false, mode };
 }
+
+function _easeOutCubic(t) {
+  const x = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function _normLoopU(loopFrac) {
+  if (!Number.isFinite(loopFrac)) return 0;
+  if (loopFrac === 1) return 1;
+  return ((loopFrac % 1) + 1) % 1;
+}
+
+function _sweepVal(extVal, tanVal, secVal, u) {
+  if (u <= 0.36) return extVal + (tanVal - extVal) * _easeInOutQuad(u / 0.36);
+  if (u <= 0.56) return tanVal;
+  if (u <= 0.80) return tanVal + (secVal - tanVal) * _easeInOutQuad((u - 0.56) / 0.24);
+  return secVal + (extVal - secVal) * _easeInOutQuad((u - 0.80) / 0.20);
+}
+
+/**
+ * Pure zero-DOM kinetic sampler for Station 3 (S2: lines, slope & perpendicularity).
+ */
+export function samplePerpKineticPose(phase, cfg = {}, loopFrac = 0) {
+  const u = _normLoopU(loopFrac);
+
+  if (phase === 'perp') {
+    if (cfg?.hvPair) {
+      const p1 = u <= 0.35 ? _easeInOutQuad(u / 0.35) : 1;
+      const p2 = u <= 0.35 ? 0 : u <= 0.70 ? _easeInOutQuad((u - 0.35) / 0.35) : 1;
+      const locked = u >= 0.70;
+      return {
+        valid: true,
+        phase: 'perp',
+        hvPair: true,
+        p1,
+        p2,
+        locked,
+        intersection: { x: 1, y: 2 },
+        conditionText: 'y = 2 ⊥ x = 1 (90° ✓)',
+      };
+    }
+
+    const m1 = Number.isFinite(cfg?.m1) ? cfg.m1 : 0.5;
+    const ang1 = Math.atan(m1);
+    const angPerp = ang1 >= 0 ? ang1 - Math.PI / 2 : ang1 + Math.PI / 2;
+    const angTrap = Math.atan(-m1);
+    const degenerateTrap = Math.abs(m1) < 0.05 || Math.abs(Math.abs(m1) - 1) < 0.05;
+    let ang2;
+
+    if (degenerateTrap) {
+      const aStart = angPerp + 0.65;
+      const aLow = angPerp - 0.30;
+      if (u <= 0.50) {
+        ang2 = aStart + (angPerp - aStart) * _easeInOutQuad(u / 0.50);
+      } else if (u <= 0.78) {
+        ang2 = angPerp;
+      } else if (u <= 0.90) {
+        ang2 = angPerp + (aLow - angPerp) * _easeInOutQuad((u - 0.78) / 0.12);
+      } else {
+        ang2 = aLow + (aStart - aLow) * _easeInOutQuad((u - 0.90) / 0.10);
+      }
+    } else {
+      const dir = angPerp >= angTrap ? 1 : -1;
+      const angStart = cfg?.startAtTrap ? angTrap : angTrap - dir * 0.24;
+      const angOver = angPerp + dir * 0.18;
+      if (u <= 0.16) {
+        ang2 = cfg?.startAtTrap
+          ? angTrap
+          : angStart + (angTrap - angStart) * _easeInOutQuad(u / 0.16);
+      } else if (u <= 0.32) {
+        ang2 = angTrap;
+      } else if (u <= 0.58) {
+        ang2 = angTrap + (angPerp - angTrap) * _easeInOutQuad((u - 0.32) / 0.26);
+      } else if (u <= 0.84) {
+        ang2 = angPerp;
+      } else if (u <= 0.92) {
+        ang2 = angPerp + (angOver - angPerp) * _easeInOutQuad((u - 0.84) / 0.08);
+      } else {
+        ang2 = angOver + (angStart - angOver) * _easeInOutQuad((u - 0.92) / 0.08);
+      }
+    }
+
+    const isVert2 = Math.abs(Math.cos(ang2)) < 1e-4;
+    const m2 = isVert2 ? null : cleanZero(Math.tan(ang2));
+    const L1 = lineGeneralFromSlopeIntercept(m1, 1);
+    const L2 = isVert2 ? verticalLine(0) : lineGeneralFromSlopeIntercept(m2, 1);
+    const u1 = { x: Math.cos(ang1), y: Math.sin(ang1) };
+    const u2 = { x: Math.cos(ang2), y: Math.sin(ang2) };
+    const angleDeg = Math.acos(Math.min(1, Math.abs(u1.x * u2.x + u1.y * u2.y))) * (180 / Math.PI);
+    const prod = m2 === null ? null : cleanZero(m1 * m2);
+    const isPerp = Math.abs(angleDeg - 90) < 0.35 || (prod !== null && Math.abs(prod + 1) < 0.015);
+    const atTrap = !degenerateTrap && !isPerp && m2 !== null && Math.abs(m2 + m1) < 0.05;
+
+    let conditionText;
+    if (isPerp) {
+      conditionText = m2 === null ? 'm₁ = 0 ⊥ vertical (90° ✓)' : 'm₁ × m₂ = −1 (90° ✓)';
+    } else if (atTrap) {
+      conditionText = `m₂ = −m₁ ⇒ m₁m₂ = ${fmtNum(prod)} ≠ −1 (${fmtNum(angleDeg, { dp: 1 })}°)`;
+    } else {
+      conditionText = `m₁ × m₂ = ${m2 === null ? '∞' : fmtNum(prod)} (${fmtNum(angleDeg, { dp: 1 })}°)`;
+    }
+
+    return {
+      valid: true,
+      phase: 'perp',
+      hvPair: false,
+      m1,
+      m2,
+      c2: 1,
+      ang1,
+      ang2,
+      angPerp,
+      angleDeg,
+      prod,
+      isPerp,
+      atTrap,
+      intersection: { x: 0, y: 1 },
+      L1,
+      L2,
+      conditionText,
+    };
+  }
+
+  if (phase === 'twopoint') {
+    const P1 = cfg?.P1 ?? { x: 0, y: 1 };
+    const P2 = cfg?.P2 ?? { x: 4, y: 3 };
+    const L = lineGeneralFromPoints(P1, P2);
+    if (!L.valid) return { valid: false, phase: 'twopoint' };
+    const lineReveal = u <= 0.58 ? _easeInOutQuad(u / 0.58) : 1;
+    const P = {
+      x: cleanZero(P1.x + (P2.x - P1.x) * lineReveal),
+      y: cleanZero(P1.y + (P2.y - P1.y) * lineReveal),
+    };
+    const perpReveal = u <= 0.58 ? 0 : _easeOutCubic(Math.min(1, (u - 0.58) / 0.30));
+    const perpLocked = perpReveal >= 0.35;
+    return {
+      valid: true,
+      phase: 'twopoint',
+      P1,
+      P2,
+      P,
+      lineReveal,
+      perpReveal,
+      perpLocked,
+      L,
+      conditionText: L.isVertical ? `x = ${fmtNum(L.xIntercept)}` : formatSlopeIntercept(L.slope, L.yIntercept),
+    };
+  }
+
+  if (phase === 'mc') {
+    const m = Number.isFinite(cfg?.m) ? cfg.m : 40;
+    const c = Number.isFinite(cfg?.c) ? cfg.c : 500;
+    const tPos = _easeInOutQuad(u);
+    const x = cleanZero(tPos * 20);
+    const y = cleanZero(m * x + c);
+    const triReveal = Math.max(0, Math.min(1, (x - 4) / 6));
+    return {
+      valid: true,
+      phase: 'mc',
+      P: { x, y },
+      revealFrac: tPos,
+      triReveal,
+      conditionText: formatSlopeIntercept(m, c),
+    };
+  }
+
+  return { valid: false, phase };
+}
+
+/**
+ * Pure zero-DOM kinetic sampler for Station 8 (S7: circles, tangents & chord bisector).
+ */
+export function sampleCircleKineticPose(phase, cfg = {}, loopFrac = 0) {
+  const u = _normLoopU(loopFrac);
+
+  if (phase === 'cross') {
+    if (cfg?.crossKind === 'tangent2024') {
+      const G = { h: 3, k: -5, r: Math.sqrt(65) };
+      const u0x = Number.isFinite(cfg?.extUx) ? cfg.extUx : 10;
+      const u0y = Number.isFinite(cfg?.extUy) ? cfg.extUy : 4;
+      let dx0 = u0x - G.h;
+      let dy0 = u0y - G.k;
+      let d0Raw = Math.hypot(dx0, dy0);
+      const validBase = d0Raw > G.r + 0.8;
+      if (!validBase) {
+        dx0 = 7;
+        dy0 = 9;
+        d0Raw = Math.hypot(dx0, dy0);
+      }
+      const theta0 = Math.atan2(dy0, dx0);
+      const d0 = validBase ? Math.min(14.0, d0Raw) : Math.max(G.r + 2.2, Math.min(14.0, d0Raw));
+      const theta = theta0 + 0.46 * Math.sin(u * Math.PI * 2);
+      const d = Math.max(
+        G.r + 1.85,
+        Math.min(13.6, d0 - 1.15 * (1 - Math.cos(u * Math.PI * 2)) + 1.25 * Math.sin(u * Math.PI * 2))
+      );
+      const U = (validBase && u === 0)
+        ? { x: cleanZero(u0x), y: cleanZero(u0y) }
+        : { x: cleanZero(G.h + d * Math.cos(theta)), y: cleanZero(G.k + d * Math.sin(theta)) };
+      const tan = solveExternalTangents(G, U);
+      return {
+        valid: Boolean(tan.valid),
+        phase: 'cross',
+        crossKind: 'tangent2024',
+        G,
+        U,
+        tan,
+        conditionText: '∠GVU = ∠GWU = 90° · Concyclic UVWG',
+      };
+    }
+
+    // chord2017
+    const G = { x: 3, y: 2 };
+    const r = 10;
+    const baseA = Number.isFinite(cfg?.chordAngA) ? cfg.chordAngA : 0.45;
+    const baseB = Number.isFinite(cfg?.chordAngB) ? cfg.chordAngB : 2.35;
+    const angA = baseA + 0.58 * Math.sin(u * Math.PI * 2) + 0.18 * (1 - Math.cos(u * Math.PI * 2));
+    let angB = baseB + 0.42 * Math.sin(u * Math.PI * 2) - 0.18 * (1 - Math.cos(u * Math.PI * 2));
+    const dAng = Math.atan2(Math.sin(angB - angA), Math.cos(angB - angA));
+    if (Math.abs(dAng) < 0.45) {
+      angB = angA + (dAng >= 0 ? 0.45 : -0.45);
+    } else if (Math.abs(Math.abs(dAng) - Math.PI) < 0.32) {
+      angB = angA + (dAng >= 0 ? Math.PI - 0.32 : -(Math.PI - 0.32));
+    }
+    const A = { x: cleanZero(G.x + r * Math.cos(angA)), y: cleanZero(G.y + r * Math.sin(angA)) };
+    const B = { x: cleanZero(G.x + r * Math.cos(angB)), y: cleanZero(G.y + r * Math.sin(angB)) };
+    const mid = { x: cleanZero((A.x + B.x) / 2), y: cleanZero((A.y + B.y) / 2) };
+    const ev = evaluateLocus('bisector', G, { A, B });
+    const chordLen = Math.hypot(B.x - A.x, B.y - A.y);
+    const distToCentre = Math.hypot(G.x - mid.x, G.y - mid.y);
+    const bisectorPassesG = Boolean(
+      ev.valid && ev.line &&
+      Math.abs(ev.line.A * G.x + ev.line.B * G.y + ev.line.C) / Math.hypot(ev.line.A, ev.line.B) < 1e-6
+    );
+    return {
+      valid: Boolean(ev.valid),
+      phase: 'cross',
+      crossKind: 'chord2017',
+      G,
+      r,
+      angA,
+      angB,
+      A,
+      B,
+      mid,
+      ev,
+      chordLen,
+      distToCentre,
+      bisectorPassesG,
+      conditionText: '⊥ Bisector of AB → G(3, 2) ✓',
+    };
+  }
+
+  if (phase === 'line') {
+    const circle = { h: 0, k: 0, r: 5 };
+    const lineKind = cfg?.lineKind === 'vertical' ? 'vertical' : 'slope';
+    if (lineKind === 'vertical') {
+      const sgn = (cfg?.xVert ?? 5) < 0 ? -1 : 1;
+      const xVert = cleanZero(_sweepVal(sgn * 6.8, sgn * 5, sgn * 1.6, u));
+      const L = verticalLine(xVert);
+      const res = intersectCircleGeneralLine(circle, L);
+      const atTangent = res.relation === 'tangent';
+      const conditionText = atTangent
+        ? `x = ${fmtNum(xVert)} · d = r = 5 (Δ = 0) ✓`
+        : res.relation === 'secant'
+          ? `x = ${fmtNum(xVert)} · d = ${fmtNum(res.d)} < 5 (Δ > 0)`
+          : `x = ${fmtNum(xVert)} · d = ${fmtNum(res.d)} > 5 (Δ < 0)`;
+      return {
+        valid: true,
+        phase: 'line',
+        lineKind: 'vertical',
+        xVert,
+        lineM: cfg?.lineM ?? 1,
+        lineB: cfg?.lineB ?? 3,
+        L,
+        res,
+        atTangent,
+        conditionText,
+      };
+    }
+
+    const m = Number.isFinite(cfg?.lineM) ? cfg.lineM : 1;
+    const bTan = 5 * Math.hypot(1, m);
+    const sgn = (cfg?.lineB ?? 3) < 0 ? -1 : 1;
+    const lineB = cleanZero(_sweepVal(sgn * (bTan + 2.3), sgn * bTan, sgn * (bTan * 0.22), u));
+    const L = lineGeneralFromSlopeIntercept(m, lineB);
+    const res = intersectCircleGeneralLine(circle, L);
+    const atTangent = res.relation === 'tangent';
+    const conditionText = atTangent
+      ? `d = r = 5 · Δ = 0 (Tangent ✓)`
+      : res.relation === 'secant'
+        ? `d = ${fmtNum(res.d)} < 5 · Δ > 0 (2 pts)`
+        : `d = ${fmtNum(res.d)} > 5 · Δ < 0 (0 pts)`;
+    return {
+      valid: true,
+      phase: 'line',
+      lineKind: 'slope',
+      lineM: m,
+      lineB,
+      xVert: cfg?.xVert ?? 5,
+      L,
+      res,
+      atTangent,
+      conditionText,
+    };
+  }
+
+  if (phase === 'general') {
+    const ci = analyzeGeneralCircle(cfg?.D, cfg?.E, cfg?.F, cfg?.leadCoeff);
+    if (ci.status === 'real_circle') {
+      const startAngle = 0;
+      const sweepAngle = u * Math.PI * 2;
+      const theta = sweepAngle;
+      const P = {
+        x: cleanZero(ci.h + ci.r * Math.cos(theta)),
+        y: cleanZero(ci.k + ci.r * Math.sin(theta)),
+      };
+      const hx = ci.h >= 0 ? `− ${fmtNum(ci.h)}` : `+ ${fmtNum(Math.abs(ci.h))}`;
+      const ky = ci.k >= 0 ? `− ${fmtNum(ci.k)}` : `+ ${fmtNum(Math.abs(ci.k))}`;
+      return {
+        valid: true,
+        phase: 'general',
+        status: 'real_circle',
+        ci,
+        P,
+        startAngle,
+        sweepAngle,
+        theta,
+        conditionText: `(x ${hx})² + (y ${ky})² = ${fmtNum(ci.rSquared)}`,
+      };
+    }
+    return {
+      valid: true,
+      phase: 'general',
+      status: ci.status,
+      ci,
+      pulse: 0.5 + 0.5 * Math.sin(u * Math.PI * 2),
+      conditionText: ci.status === 'point_circle'
+        ? 'r² = 0 (Point Circle)'
+        : ci.status === 'no_real_locus'
+          ? 'r² < 0 (No Real Locus)'
+          : 'k = 0 (Not a Circle)',
+    };
+  }
+
+  return { valid: false, phase };
+}
+
+/**
+ * Pure zero-DOM kinetic sampler for Station 9 (S8: triangle four centres & constructions).
+ */
+export function sampleCentresKineticPose(cfg = {}, loopFrac = 0) {
+  const u = _normLoopU(loopFrac);
+  const A = { x: Number.isFinite(cfg?.ax) ? cfg.ax : 0, y: Number.isFinite(cfg?.ay) ? cfg.ay : 0 };
+  const B = { x: Number.isFinite(cfg?.bx) ? cfg.bx : 6, y: Number.isFinite(cfg?.by) ? cfg.by : 0 };
+  const C0 = { x: Number.isFinite(cfg?.cx) ? cfg.cx : 0, y: Number.isFinite(cfg?.cy) ? cfg.cy : 8 };
+  const t0 = analyzeTriangleCentres(A, B, C0);
+  if (!t0.valid) return { valid: false, phase: cfg?.phase || 'free' };
+
+  if (cfg?.phase === 'construct') {
+    const step = cfg.stepLocked
+      ? Math.max(1, Math.min(7, Math.round(cfg.constrStep || 1)))
+      : (1 + Math.min(6, Math.floor(u * 7)));
+    const subRaw = u >= 1 ? 1 : ((u * 7) - Math.floor(u * 7));
+    const stepProgress = (cfg.stepLocked || cfg.paused) ? 1 : _easeOutCubic(Math.min(1, subRaw / 0.72));
+    return {
+      valid: true,
+      phase: 'construct',
+      mode: 'construct',
+      A,
+      B,
+      C: C0,
+      t: t0,
+      step,
+      stepProgress,
+      conditionText: `Step ${step}/7`,
+    };
+  }
+
+  if (t0.isEquilateral) {
+    const startAngle = -Math.PI / 2;
+    const sweepAngle = u * Math.PI * 2;
+    const theta = startAngle + sweepAngle;
+    const P = {
+      x: cleanZero(t0.O.x + t0.R * Math.cos(theta)),
+      y: cleanZero(t0.O.y + t0.R * Math.sin(theta)),
+    };
+    return {
+      valid: true,
+      phase: cfg?.phase || 'free',
+      mode: 'equilateral',
+      A,
+      B,
+      C: C0,
+      t: t0,
+      startAngle,
+      sweepAngle,
+      P,
+      conditionText: 'O = I = G = H',
+    };
+  }
+
+  if (cfg?.show2019Bisector) {
+    const bisectorReveal = _easeOutCubic(Math.min(1, u / 0.34));
+    const radiusReveal = u <= 0.34 ? 0 : _easeOutCubic(Math.min(1, (u - 0.34) / 0.22));
+    const incircleSweep = u <= 0.54 ? 0 : _easeInOutQuad(Math.min(1, (u - 0.54) / 0.42)) * Math.PI * 2;
+    return {
+      valid: true,
+      phase: cfg?.phase || 'free',
+      mode: 'dse2019',
+      A,
+      B,
+      C: C0,
+      t: t0,
+      bisectorReveal,
+      radiusReveal,
+      incircleSweep,
+      conditionText: 'pr = 2a · 8x − y − 60 = 0',
+    };
+  }
+
+  const abLen = Math.hypot(B.x - A.x, B.y - A.y);
+  if (abLen < 1e-6) return { valid: false, phase: cfg?.phase || 'free' };
+  const uAB = { x: (B.x - A.x) / abLen, y: (B.y - A.y) / abLen };
+  let nAB = { x: -uAB.y, y: uAB.x };
+  if ((C0.x - A.x) * nAB.x + (C0.y - A.y) * nAB.y < 0) {
+    nAB = { x: -nAB.x, y: -nAB.y };
+  }
+  const s0 = (C0.x - A.x) * uAB.x + (C0.y - A.y) * uAB.y;
+  const h0 = Math.max(3.5, Math.min(8.5, (C0.x - A.x) * nAB.x + (C0.y - A.y) * nAB.y));
+  const sAcute = Math.max(2.6, Math.min(abLen * 0.55, 3.2));
+  const sRight = 0;
+  const sObtuse = Math.min(-2.1, Math.max(-2.6, s0 < -0.5 ? s0 : -2.2));
+
+  let s;
+  if (t0.triangleType === 'obtuse') {
+    if (u <= 0.14) s = s0;
+    else if (u <= 0.34) s = s0 + (sRight - s0) * _easeInOutQuad((u - 0.14) / 0.20);
+    else if (u <= 0.44) s = sRight;
+    else if (u <= 0.62) s = sRight + (sAcute - sRight) * _easeInOutQuad((u - 0.44) / 0.18);
+    else if (u <= 0.72) s = sAcute;
+    else if (u <= 0.90) s = sAcute + (sRight - sAcute) * _easeInOutQuad((u - 0.72) / 0.18);
+    else s = sRight + (s0 - sRight) * _easeInOutQuad((u - 0.90) / 0.10);
+  } else if (t0.triangleType === 'right') {
+    if (u <= 0.14) s = sRight;
+    else if (u <= 0.34) s = sRight + (sAcute - sRight) * _easeInOutQuad((u - 0.14) / 0.20);
+    else if (u <= 0.54) s = sAcute + (sRight - sAcute) * _easeInOutQuad((u - 0.34) / 0.20);
+    else if (u <= 0.62) s = sRight;
+    else if (u <= 0.78) s = sRight + (sObtuse - sRight) * _easeInOutQuad((u - 0.62) / 0.16);
+    else if (u <= 0.88) s = sObtuse;
+    else s = sObtuse + (sRight - sObtuse) * _easeInOutQuad((u - 0.88) / 0.12);
+  } else {
+    if (u <= 0.12) s = s0;
+    else if (u <= 0.32) s = s0 + (sRight - s0) * _easeInOutQuad((u - 0.12) / 0.20);
+    else if (u <= 0.42) s = sRight;
+    else if (u <= 0.62) s = sRight + (sObtuse - sRight) * _easeInOutQuad((u - 0.42) / 0.20);
+    else if (u <= 0.76) s = sObtuse;
+    else s = sObtuse + (s0 - sObtuse) * _easeInOutQuad((u - 0.76) / 0.24);
+  }
+
+  const C = {
+    x: cleanZero(A.x + s * uAB.x + h0 * nAB.x),
+    y: cleanZero(A.y + s * uAB.y + h0 * nAB.y),
+  };
+  const t = analyzeTriangleCentres(A, B, C);
+  const atRight = Boolean(t.valid && (t.triangleType === 'right' || Math.abs(t.angles.maxAngleDeg - 90) < 0.8));
+  return {
+    valid: Boolean(t.valid),
+    phase: cfg?.phase || 'free',
+    mode: 'swing',
+    A,
+    B,
+    C,
+    t,
+    s,
+    atRight,
+    isObtuse: t.valid && t.triangleType === 'obtuse',
+    isAcute: t.valid && t.triangleType === 'acute',
+    sweepRange: {
+      start: { x: cleanZero(A.x + sObtuse * uAB.x + h0 * nAB.x), y: cleanZero(A.y + sObtuse * uAB.y + h0 * nAB.y) },
+      end: { x: cleanZero(A.x + sAcute * uAB.x + h0 * nAB.x), y: cleanZero(A.y + sAcute * uAB.y + h0 * nAB.y) },
+    },
+    conditionText: atRight
+      ? 'Right △ (90°)'
+      : t.valid && t.triangleType === 'obtuse'
+        ? 'Obtuse △: O & H Outside'
+        : 'Acute △: All Inside',
+  };
+}
+

@@ -34,6 +34,9 @@ import {
   analyzeLogDataset,
   evaluateLocus,
   sampleLocusKineticPose,
+  samplePerpKineticPose,
+  sampleCircleKineticPose,
+  sampleCentresKineticPose,
   analyzeGeneralCircle,
   intersectCircleGeneralLine,
   solveCircleLineTangent,
@@ -2300,6 +2303,127 @@ defineTest('MAT-083', 'sampleLocusKineticPose validates all 8 sub-modes & Plot k
   assert.ok(pill && pill.x >= pl.a.x && pill.y >= pl.a.y && pill.x + pill.w <= pl.a.x + pl.a.w, 'condition pill must clamp inside plot area');
 });
 
+// MAT-084: samplePerpKineticPose covers S2 perp (trap + 90 lock, m1=0, m1=1, hvPair), twopoint, and mc
+defineTest('MAT-084', 'samplePerpKineticPose validates S2 perp dial, sign-flip trap, special m1, hvPair, twopoint, and mc', () => {
+  const trap = samplePerpKineticPose('perp', { m1: 0.5, hvPair: false }, 0.24);
+  assert.equal(trap.valid, true);
+  assert.equal(trap.atTrap, true, 'u=0.24 must dwell at sign-flip trap m2=-m1');
+  assert.equal(trap.isPerp, false);
+  approx(trap.m2, -0.5, 1e-6);
+
+  const lock = samplePerpKineticPose('perp', { m1: 0.5, hvPair: false }, 0.70);
+  assert.equal(lock.valid, true);
+  assert.equal(lock.isPerp, true, 'u=0.70 must lock at perpendicular');
+  approx(lock.prod, -1, 1e-6);
+  approx(lock.angleDeg, 90, 1e-4);
+
+  const startTrap = samplePerpKineticPose('perp', { m1: 0.5, hvPair: false, startAtTrap: true }, 0.0);
+  assert.equal(startTrap.atTrap, true, 'startAtTrap must start directly at trap on u=0');
+
+  const m0 = samplePerpKineticPose('perp', { m1: 0, hvPair: false }, 0.65);
+  assert.equal(m0.valid, true);
+  assert.equal(m0.m2, null, 'm1=0 perp must be vertical (m2=null)');
+  assert.equal(m0.isPerp, true);
+
+  const m1One = samplePerpKineticPose('perp', { m1: 1, hvPair: false }, 0.65);
+  assert.equal(m1One.valid, true);
+  assert.equal(m1One.isPerp, true);
+  assert.equal(m1One.atTrap, false, 'm1=1 has no distinct sign-flip trap');
+  approx(m1One.prod, -1, 1e-6);
+
+  const hv0 = samplePerpKineticPose('perp', { hvPair: true }, 0.2);
+  const hv1 = samplePerpKineticPose('perp', { hvPair: true }, 0.85);
+  assert.equal(hv0.locked, false);
+  assert.equal(hv1.locked, true);
+
+  const tp0 = samplePerpKineticPose('twopoint', { P1: { x: -2, y: 1 }, P2: { x: 4, y: 4 } }, 0.3);
+  const tp1 = samplePerpKineticPose('twopoint', { P1: { x: -2, y: 1 }, P2: { x: 4, y: 4 } }, 0.85);
+  assert.equal(tp0.valid, true);
+  assert.equal(tp0.perpLocked, false);
+  assert.equal(tp1.perpLocked, true);
+
+  const mc = samplePerpKineticPose('mc', { m: 60, c: 400 }, 0.5);
+  assert.equal(mc.valid, true);
+  approx(mc.P.y, 60 * mc.P.x + 400, 1e-6);
+});
+
+// MAT-085: sampleCircleKineticPose covers S7 chord2017, tangent2024, line slope/vertical, and general 4 states
+defineTest('MAT-085', 'sampleCircleKineticPose validates chord2017, tangent2024, line tangency dwell, and general states', () => {
+  for (const u of [0.0, 0.25, 0.5, 0.75, 0.95]) {
+    const ch = sampleCircleKineticPose('cross', { crossKind: 'chord2017', chordAngA: 0.45, chordAngB: 2.35 }, u);
+    assert.equal(ch.valid, true, `chord2017@${u} invalid`);
+    assert.equal(ch.bisectorPassesG, true, `chord2017@${u} bisector must pass G(3,2)`);
+
+    const tg = sampleCircleKineticPose('cross', { crossKind: 'tangent2024', extUx: 10, extUy: 4 }, u);
+    assert.equal(tg.valid, true, `tangent2024@${u} invalid`);
+    assert.equal(tg.tan.valid, true);
+    const uv = Math.hypot(tg.U.x - tg.tan.V.x, tg.U.y - tg.tan.V.y);
+    const uw = Math.hypot(tg.U.x - tg.tan.W.x, tg.U.y - tg.tan.W.y);
+    approx(uv, uw, 1e-6, `tangent2024@${u} UV must equal UW`);
+  }
+
+  const tg0 = sampleCircleKineticPose('cross', { crossKind: 'tangent2024', extUx: 10, extUy: 4 }, 0);
+  approx(tg0.U.x, 10, 1e-6);
+  approx(tg0.U.y, 4, 1e-6);
+
+  const lnExt = sampleCircleKineticPose('line', { lineKind: 'slope', lineM: 1, lineB: 3 }, 0.0);
+  const lnTan = sampleCircleKineticPose('line', { lineKind: 'slope', lineM: 1, lineB: 3 }, 0.45);
+  const lnSec = sampleCircleKineticPose('line', { lineKind: 'slope', lineM: 1, lineB: 3 }, 0.78);
+  assert.equal(lnExt.res.relation, 'exterior');
+  assert.equal(lnTan.atTangent, true);
+  assert.equal(lnSec.res.relation, 'secant');
+
+  const vtTan = sampleCircleKineticPose('line', { lineKind: 'vertical', xVert: 5 }, 0.45);
+  assert.equal(vtTan.atTangent, true);
+  approx(vtTan.xVert, 5, 1e-6);
+
+  assert.equal(sampleCircleKineticPose('general', { D: -6, E: -8, F: 0, leadCoeff: 1 }, 0.25).status, 'real_circle');
+  assert.equal(sampleCircleKineticPose('general', { D: -6, E: -8, F: 25, leadCoeff: 1 }, 0.25).status, 'point_circle');
+  assert.equal(sampleCircleKineticPose('general', { D: -6, E: -8, F: 29, leadCoeff: 1 }, 0.25).status, 'no_real_locus');
+  assert.equal(sampleCircleKineticPose('general', { D: -4, E: -6, F: -4, leadCoeff: 0 }, 0.25).status, 'invalid');
+});
+
+// MAT-086: sampleCentresKineticPose + Plot.angleArc & Plot.longLine progress on minimal stub
+defineTest('MAT-086', 'sampleCentresKineticPose covers swing/equilateral/2019/construct & Plot.angleArc/longLine progress', () => {
+  const acuteBase = { ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, phase: 'free' };
+  const sAc = sampleCentresKineticPose(acuteBase, 0.0);
+  const sRt = sampleCentresKineticPose(acuteBase, 0.36);
+  const sOb = sampleCentresKineticPose(acuteBase, 0.68);
+  assert.equal(sAc.isAcute, true);
+  assert.equal(sRt.atRight, true);
+  assert.equal(sOb.isObtuse, true);
+  assert.equal(sOb.t.outside.O, true);
+  assert.equal(sOb.t.outside.H, true);
+  assert.equal(sOb.t.outside.I, false);
+  assert.equal(sOb.t.outside.G, false);
+
+  const eq = sampleCentresKineticPose({ ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), phase: 'free' }, 0.4);
+  assert.equal(eq.mode, 'equilateral');
+  assert.equal(eq.t.isEquilateral, true);
+
+  const dse = sampleCentresKineticPose({ ax: 0, ay: 0, bx: 14, by: 0, cx: 9, cy: 12, show2019Bisector: true, phase: 'free' }, 0.6);
+  assert.equal(dse.mode, 'dse2019');
+  assert.equal(dse.bisectorReveal, 1);
+  assert.equal(dse.radiusReveal, 1);
+  assert.ok(dse.incircleSweep > 0);
+
+  const con = sampleCentresKineticPose({ ...acuteBase, phase: 'construct', stepLocked: false }, 0.32);
+  assert.equal(con.mode, 'construct');
+  assert.ok(con.step >= 1 && con.step <= 7);
+  assert.ok(con.stepProgress > 0 && con.stepProgress < 1, `expected mid-stroke progress, got ${con.stepProgress}`);
+
+  const stub = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() {}, fillText() {}, fill() {}, rect() {}, clip() {}, arcTo() {},
+    closePath() {}, arc() {}, setLineDash() {},
+    measureText: () => ({ width: 32 }),
+  };
+  const pl = new Plot(stub, 960, 450, -6, 6, -6, 6, { square: true, reserveRight: 290 });
+  pl.longLine(0, 1, 1, 0.5, '#ffd58a', { progress: 0.6, dash: [5, 5], glow: 8 });
+  pl.longLine(0, 0, 1, 1, '#8ce2b0', { progress: 0.5, ray: true });
+  pl.angleArc(0, 1, Math.atan(0.5), Math.atan(-0.5), 1.35, '#ff9c86', { fill: 'rgba(255,156,134,.16)', label: '53.1°' });
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2314,4 +2438,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 83 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 86 ? 0 : 1);

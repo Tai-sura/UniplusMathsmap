@@ -84,6 +84,35 @@ function choiceBtn(label, onClick, opt = {}) {
   });
 }
 
+function makeKineticToggle(sceneObj, btnId, api) {
+  const st = api.st;
+  const lang = api.lang;
+  const kineticOn = st.kineticDemo !== false;
+  const kineticBtn = choiceBtn(
+    kineticOn
+      ? (lang === 'en' ? 'Kinetic Demo: ON' : '動態示範：開')
+      : (lang === 'en' ? 'Kinetic Demo: OFF' : '動態示範：關'),
+    () => {
+      st.kineticDemo = !(st.kineticDemo !== false);
+      if (st.kineticDemo && typeof api.replayLoop === 'function') api.replayLoop();
+      api.refresh();
+    },
+    { cls: kineticOn ? 'on' : '', color: 'var(--amber)' }
+  );
+  kineticBtn.id = btnId;
+  sceneObj._kineticBtn = { btn: kineticBtn, lang };
+  sceneObj._syncKineticBtn = () => {
+    const ref = sceneObj._kineticBtn;
+    if (!ref?.btn?.isConnected) return;
+    const on = (sceneObj._st ? sceneObj._st.kineticDemo : st.kineticDemo) !== false;
+    ref.btn.classList.toggle('on', on);
+    ref.btn.textContent = on
+      ? (ref.lang === 'en' ? 'Kinetic Demo: ON' : '動態示範：開')
+      : (ref.lang === 'en' ? 'Kinetic Demo: OFF' : '動態示範：關');
+  };
+  return kineticBtn;
+}
+
 function presetBar(presets, api, onSelect) {
   if (!presets || !presets.length) return null;
   const lang = api.lang;
@@ -557,6 +586,7 @@ const S2 = {
       y2: 3,
       showPerp: false,
       moved2pt: false,
+      kineticDemo: true,
       activePreset: null,
       mood: 'idle',
     };
@@ -616,7 +646,8 @@ const S2 = {
         min: 0, max: 800, step: 50, value: api.st.c,
         onInput: (v) => { api.set('c', v); api.explore(); api.check(); },
       });
-      return el('div', { cls: 'row' }, ms.wrap, cs.wrap);
+      const kBtn = makeKineticToggle(S2, 'btn-s2-kinetic', api);
+      return el('div', { cls: 'row' }, ms.wrap, cs.wrap, kBtn);
     },
     m2(api) {
       if (api.st.phase === 'twopoint') return S2.ctrls.twopoint(api);
@@ -630,7 +661,7 @@ const S2 = {
       const s2 = sliderCtrl({
         label: lang === 'en' ? 'L₂ slope m₂' : 'L₂ 斜率 m₂',
         min: -4, max: 4, step: 0.25, value: st.m2,
-        onInput: (v) => { st.hvPair = false; st.m2 = v; api.explore(); api.check(); },
+        onInput: (v) => { st.hvPair = false; st.m2 = v; st.kineticDemo = false; S2._syncKineticBtn?.(); api.explore(); api.check(); },
       });
       const hvBtn = choiceBtn(
         lang === 'en' ? 'Horiz ⊥ Vert Pair' : '水平⊥垂直特例',
@@ -643,16 +674,18 @@ const S2 = {
         },
         { cls: st.hvPair ? 'on' : '', color: 'var(--violet)' }
       );
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, s1.wrap, s2.wrap, hvBtn));
+      const kBtn = makeKineticToggle(S2, 'btn-s2-kinetic', api);
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, s1.wrap, s2.wrap, hvBtn, kBtn));
     },
     twopoint(api) {
       if (api.st.phase === 'perp') return S2.ctrls.m2(api);
       const lang = api.lang;
       const st = api.st;
-      const sx1 = sliderCtrl({ label: 'P₁ x₁', min: -5, max: 5, step: 0.5, value: st.x1, onInput: (v) => { st.x1 = v; st.moved2pt = true; syncR(); api.explore(); api.check(); } });
-      const sy1 = sliderCtrl({ label: 'P₁ y₁', min: -5, max: 5, step: 0.5, value: st.y1, onInput: (v) => { st.y1 = v; st.moved2pt = true; syncR(); api.explore(); api.check(); } });
-      const sx2 = sliderCtrl({ label: 'P₂ x₂', min: -5, max: 5, step: 0.5, value: st.x2, onInput: (v) => { st.x2 = v; st.moved2pt = true; syncR(); api.explore(); api.check(); } });
-      const sy2 = sliderCtrl({ label: 'P₂ y₂', min: -5, max: 5, step: 0.5, value: st.y2, onInput: (v) => { st.y2 = v; st.moved2pt = true; syncR(); api.explore(); api.check(); } });
+      const stopKinetic = () => { st.kineticDemo = false; S2._syncKineticBtn?.(); };
+      const sx1 = sliderCtrl({ label: 'P₁ x₁', min: -5, max: 5, step: 0.5, value: st.x1, onInput: (v) => { st.x1 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
+      const sy1 = sliderCtrl({ label: 'P₁ y₁', min: -5, max: 5, step: 0.5, value: st.y1, onInput: (v) => { st.y1 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
+      const sx2 = sliderCtrl({ label: 'P₂ x₂', min: -5, max: 5, step: 0.5, value: st.x2, onInput: (v) => { st.x2 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
+      const sy2 = sliderCtrl({ label: 'P₂ y₂', min: -5, max: 5, step: 0.5, value: st.y2, onInput: (v) => { st.y2 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
       S2._coordSliders = { x1: sx1, y1: sy1, x2: sx2, y2: sy2 };
       const perpBtn = choiceBtn(
         st.showPerp
@@ -666,6 +699,7 @@ const S2 = {
         },
         { cls: st.showPerp ? 'on' : '', color: 'var(--pink)' }
       );
+      const kBtn = makeKineticToggle(S2, 'btn-s2-kinetic', api);
       const readout = el('span', {
         cls: 'mini',
         text: `${lang === 'en' ? 'Drag points:' : '可拖點：'} P₁(${fmtN(st.x1)},${fmtN(st.y1)}) · P₂(${fmtN(st.x2)},${fmtN(st.y2)})`,
@@ -675,7 +709,7 @@ const S2 = {
       }
       S2._readoutEl = readout;
       S2._readoutLang = lang;
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sx1.wrap, sy1.wrap, sx2.wrap, sy2.wrap, perpBtn, readout));
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sx1.wrap, sy1.wrap, sx2.wrap, sy2.wrap, perpBtn, kBtn, readout));
     },
     q(api) {
       const lang = api.lang;
@@ -708,6 +742,8 @@ const S2 = {
     if (id === 'P1') { st.x1 = wx; st.y1 = wy; }
     else if (id === 'P2') { st.x2 = wx; st.y2 = wy; }
     st.moved2pt = true;
+    st.kineticDemo = false;
+    if (typeof S2._syncKineticBtn === 'function') S2._syncKineticBtn();
     if (S2._coordSliders) {
       if (S2._coordSliders.x1?.input?.isConnected) S2._coordSliders.x1.set(st.x1);
       if (S2._coordSliders.y1?.input?.isConnected) S2._coordSliders.y1.set(st.y1);
@@ -775,18 +811,40 @@ const S2 = {
         { t: 'A₁A₂ + B₁B₂ = 0 ⇒ ⊥ ✓', color: PAL.green, size: 13.5, bold: true },
       ];
     }
-    const m1 = st.phase === 'q' ? 0.5 : (st.m1 ?? 0.5);
-    const m2 = st.phase === 'q' ? (st.qChoice === 1 ? 0.5 : st.qChoice === 2 ? -2 : st.qChoice === 3 ? 2 : st.m2) : st.m2;
+    const ds = (opts.demoState && opts.demoState.phase === 'perp' && !opts.demoState.hvPair && st.phase === 'perp' && !st.hvPair)
+      ? opts.demoState
+      : null;
+    const m1 = st.phase === 'q' ? 0.5 : (ds ? ds.m1 : (st.m1 ?? 0.5));
+    const m2 = st.phase === 'q'
+      ? (st.qChoice === 1 ? 0.5 : st.qChoice === 2 ? -2 : st.qChoice === 3 ? 2 : st.m2)
+      : (ds ? ds.m2 : st.m2);
     const c2 = st.phase === 'q' ? (st.qChoice === 1 ? -3 : st.qChoice === 2 ? 4 : 1) : 1;
     const L1 = M.lineGeneralFromSlopeIntercept(m1, 1);
-    const L2 = M.lineGeneralFromSlopeIntercept(m2, c2);
+    const L2 = m2 === null ? M.verticalLine(0) : M.lineGeneralFromSlopeIntercept(m2, c2);
     const cls = M.classifyGeneralLines(L1, L2);
-    const prod = m1 * m2;
+    const prod = m2 === null ? null : m1 * m2;
+    const l2Label = m2 === null
+      ? (lang === 'en' ? 'L₂: x = 0 (m₂ undefined)' : 'L₂：x = 0（斜率無定義）')
+      : (st.phase === 'q' && !st.qChoice ? (lang === 'en' ? 'L₂: Pick an option below' : 'L₂：請揀下方選項') : `L₂: ${M.formatSlopeIntercept(m2, c2)}`);
+    const prodLabel = m2 === null
+      ? (lang === 'en' ? 'A₁A₂ + B₁B₂ = 0 (vertical)' : 'm₁ = 0 ⊥ 垂直線')
+      : `m₁ × m₂ = ${fmtN(m1)} × ${fmtN(m2)} = ${fmtN(prod)}`;
+    const isPerpLive = ds ? ds.isPerp : cls.perpendicular;
+    const atTrapLive = ds ? ds.atTrap : false;
     return [
-      { t: `L₁: ${M.formatSlopeIntercept(m1, 1)}`, color: PAL.cyan, size: 15, bold: true, mono: true },
-      { t: st.phase === 'q' && !st.qChoice ? (lang === 'en' ? 'L₂: Pick an option below' : 'L₂：請揀下方選項') : `L₂: ${M.formatSlopeIntercept(m2, c2)}`, color: PAL.pink, size: 15, bold: true, mono: true },
-      { t: `m₁ × m₂ = ${fmtN(m1)} × ${fmtN(m2)} = ${fmtN(prod)}`, color: cls.perpendicular ? PAL.green : PAL.amber, size: 14, bold: true, mono: true },
-      { t: cls.perpendicular ? (lang === 'en' ? 'Perpendicular (90°) ✓' : '垂直 (90°) ✓') : (lang === 'en' ? 'Need m₁m₂ = −1' : '垂直條件：m₁m₂ = −1'), color: cls.perpendicular ? PAL.green : PAL.dim, size: 13, bold: true },
+      { t: `L₁: ${M.formatSlopeIntercept(m1, 1)}`, color: PAL.gold, size: 15, bold: true, mono: true },
+      { t: l2Label, color: isPerpLive ? PAL.green : atTrapLive ? PAL.pink : PAL.blue, size: 15, bold: true, mono: true },
+      { t: prodLabel, color: isPerpLive ? PAL.green : atTrapLive ? PAL.pink : PAL.amber, size: 14, bold: true, mono: true },
+      {
+        t: isPerpLive
+          ? (lang === 'en' ? 'Perpendicular (90°) ✓' : '垂直 (90°) ✓')
+          : atTrapLive
+            ? (lang === 'en' ? `Trap: m₂ = −m₁ (${fmtN(ds.angleDeg)}° ≠ 90°)` : `陷阱：只加負號 (${fmtN(ds.angleDeg)}° ≠ 90°)`)
+            : (lang === 'en' ? 'Need m₁m₂ = −1' : '垂直條件：m₁m₂ = −1'),
+        color: isPerpLive ? PAL.green : atTrapLive ? PAL.pink : PAL.dim,
+        size: 13,
+        bold: true,
+      },
     ];
   },
   getContentBounds(st) {
@@ -824,21 +882,42 @@ const S2 = {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     this._handles = [];
+    this._lastKineticPose = null;
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
+    const isKinetic =
+      st.kineticDemo !== false &&
+      st.phase !== 'q' &&
+      !opts.reducedMotion &&
+      !opts.teacherMode &&
+      !opts.isUserDraggingMath &&
+      (opts.playing !== false || loopT > 0.001);
+
     if (st.phase === 'mc') {
       const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(10, 8).axes({ xLabel: 'x (GB)', yLabel: 'y ($)', stepX: 2, stepY: 400 });
-      p.dashed((x) => 60 * x + 400, 'rgba(244,114,182,.5)');
-      p.line(st.m, st.c, PAL.cyan, { w: 3 });
+      p.dashed((x) => 60 * x + 400, 'rgba(244,114,182,.48)');
+      const pose = isKinetic ? M.samplePerpKineticPose('mc', { m: st.m, c: st.c }, loopT) : null;
+      if (pose?.valid) this._lastKineticPose = pose;
+      p.line(st.m, st.c, pose?.valid ? PAL.gold : PAL.cyan, { w: 3, glow: pose?.valid ? 8 : 0 });
       const xA = 4, xB = 10, yA = st.m * xA + st.c, yB = st.m * xB + st.c;
-      p.seg(xA, yA, xB, yA, PAL.amber, { dash: [4, 4], w: 1.8 });
-      p.seg(xB, yA, xB, yB, PAL.green, { dash: [4, 4], w: 1.8 });
+      const triP = pose?.valid ? pose.triReveal : 1;
+      if (triP > 0.01) {
+        p.seg(xA, yA, xB, yA, PAL.amber, { dash: [4, 4], w: 1.8, progress: Math.min(1, triP * 1.4) });
+        if (triP > 0.35) {
+          p.seg(xB, yA, xB, yB, PAL.green, { dash: [4, 4], w: 1.8, progress: Math.min(1, (triP - 0.35) / 0.65) });
+        }
+      }
       p.label(`${lang === 'en' ? 'Run' : '橫距'} = 6`, (xA + xB) / 2, yA, { dy: 14, size: 11.5, color: PAL.amber, align: 'center', pill: true });
       p.label(`${lang === 'en' ? 'Rise' : '縱距'} = ${fmtN(yB - yA)}`, xB, (yA + yB) / 2, { dx: 8, size: 11.5, color: PAL.green, pill: true });
-      const lx = Math.max(0, p.x0) + loopT * Math.max(0.1, p.x1 - Math.max(0, p.x0));
-      p.pulseDot(lx, st.m * lx + st.c, PAL.cyan, 4.5, 14);
+      if (pose?.valid) {
+        p.kineticDot(pose.P.x, pose.P.y, { r: 7 });
+        drawConditionPill(c, M.formatSlopeIntercept(st.m, st.c), p.a, { compact });
+      } else {
+        const lx = Math.max(0, p.x0) + loopT * Math.max(0.1, p.x1 - Math.max(0, p.x0));
+        p.pulseDot(lx, st.m * lx + st.c, PAL.cyan, 4.5, 14);
+      }
       p.dot(0, st.c, PAL.amber, 6, { label: `c = ${fmtN(st.c)}`, dx: 10, dy: -12 });
       panelR(c, W, 80, this.getTelemetry(st, lang, opts), { hidden: hideInfo });
       return;
@@ -852,10 +931,18 @@ const S2 = {
       const P2 = { x: st.x2 ?? 4, y: st.y2 ?? 3 };
       const L = M.lineGeneralFromPoints(P1, P2);
       if (L.valid) {
-        p.generalLine(L.A, L.B, L.C, PAL.cyan, { w: 3, label: 'L' });
-        const pxT = P1.x + (P2.x - P1.x) * loopT;
-        const pyT = P1.y + (P2.y - P1.y) * loopT;
-        p.pulseDot(pxT, pyT, 'rgba(34,211,238,.78)', 4.5, 12);
+        const pose = isKinetic ? M.samplePerpKineticPose('twopoint', { P1, P2 }, loopT) : null;
+        if (pose?.valid) this._lastKineticPose = pose;
+        if (pose?.valid) {
+          p.generalLine(L.A, L.B, L.C, 'rgba(255,213,138,.26)', { dash: [6, 6], w: 1.6 });
+          p.seg(P1.x, P1.y, pose.P.x, pose.P.y, PAL.gold, { w: 3.2, glow: 10 });
+          p.kineticDot(pose.P.x, pose.P.y, { r: 7 });
+        } else {
+          p.generalLine(L.A, L.B, L.C, PAL.cyan, { w: 3, label: 'L' });
+          const pxT = P1.x + (P2.x - P1.x) * loopT;
+          const pyT = P1.y + (P2.y - P1.y) * loopT;
+          p.pulseDot(pxT, pyT, 'rgba(34,211,238,.78)', 4.5, 12);
+        }
         if (!L.isVertical && !L.isHorizontal) {
           p.seg(P1.x, P1.y, P2.x, P1.y, PAL.amber, { dash: [4, 4], w: 1.6 });
           p.seg(P2.x, P1.y, P2.x, P2.y, PAL.green, { dash: [4, 4], w: 1.6 });
@@ -865,11 +952,24 @@ const S2 = {
         if (st.showPerp) {
           const perp = M.perpendicularThroughPoint(L, P1);
           if (perp.valid) {
-            p.generalLine(perp.A, perp.B, perp.C, PAL.pink, { dash: [6, 5], w: 2.5, label: 'L⊥' });
-            const n1 = Math.hypot(-L.B, L.A) || 1;
-            const n2 = Math.hypot(-perp.B, perp.A) || 1;
-            p.rightAngle(P1.x, P1.y, { x: -L.B / n1, y: L.A / n1 }, { x: -perp.B / n2, y: perp.A / n2 }, PAL.green, 0.55);
+            if (pose?.valid) {
+              p.longLine(P1.x, P1.y, -perp.B, perp.A, PAL.pink, { dash: [6, 5], w: 2.5, progress: pose.perpReveal, glow: 8 });
+              if (pose.perpLocked) {
+                const n1 = Math.hypot(-L.B, L.A) || 1;
+                const n2 = Math.hypot(-perp.B, perp.A) || 1;
+                p.rightAngle(P1.x, P1.y, { x: -L.B / n1, y: L.A / n1 }, { x: -perp.B / n2, y: perp.A / n2 }, PAL.green, 0.58);
+              }
+            } else {
+              p.generalLine(perp.A, perp.B, perp.C, PAL.pink, { dash: [6, 5], w: 2.5, label: 'L⊥' });
+              const n1 = Math.hypot(-L.B, L.A) || 1;
+              const n2 = Math.hypot(-perp.B, perp.A) || 1;
+              p.rightAngle(P1.x, P1.y, { x: -L.B / n1, y: L.A / n1 }, { x: -perp.B / n2, y: perp.A / n2 }, PAL.green, 0.55);
+            }
           }
+        }
+        if (pose?.valid) {
+          const mTxt = L.isVertical ? (lang === 'en' ? 'm undef.' : '斜率無定義') : `m = ${M.fmtFraction(L.slope)}`;
+          drawConditionPill(c, st.showPerp ? `${mTxt}  |  L ⊥ L⊥ (90°)` : `${mTxt}  |  ${pose.conditionText}`, p.a, { compact });
         }
       } else {
         txt(c, lang === 'en' ? 'P₁ = P₂ (drag points apart)' : '兩點重合（請拉開 P₁ 與 P₂）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 14, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
@@ -885,17 +985,85 @@ const S2 = {
     }
 
     if (st.hvPair) {
-      const L1 = M.lineGeneralFromSlopeIntercept(0, 2);
-      const L2 = M.verticalLine(1);
-      p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 3, label: 'y = 2' });
-      p.generalLine(L2.A, L2.B, L2.C, PAL.pink, { w: 3, label: 'x = 1' });
-      p.dot(1, 2, PAL.green, 5.5);
-      p.rightAngle(1, 2, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.green, 0.55);
+      const pose = isKinetic ? M.samplePerpKineticPose('perp', { hvPair: true }, loopT) : null;
+      if (pose?.valid) this._lastKineticPose = pose;
+      if (pose?.valid) {
+        p.longLine(1, 2, 1, 0, PAL.gold, { w: 3, progress: pose.p1, glow: 10 });
+        p.longLine(1, 2, 0, 1, PAL.blue, { w: 3, progress: pose.p2, glow: 10 });
+        p.label('y = 2', 3.6, 2, { dy: -14, size: 12, color: PAL.gold, align: 'center', pill: true });
+        if (pose.p2 > 0.25) p.label('x = 1', 1, -2.5, { dx: 14, size: 12, color: PAL.blue, align: 'left', pill: true });
+        if (pose.locked) {
+          p.rightAngle(1, 2, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.green, 0.65);
+          p.dot(1, 2, PAL.green, 6, { glow: 16 });
+        }
+        drawConditionPill(c, 'y = 2 ⊥ x = 1 (90° ✓)', p.a, { compact });
+      } else {
+        const L1 = M.lineGeneralFromSlopeIntercept(0, 2);
+        const L2 = M.verticalLine(1);
+        p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 3, label: 'y = 2' });
+        p.generalLine(L2.A, L2.B, L2.C, PAL.pink, { w: 3, label: 'x = 1' });
+        p.dot(1, 2, PAL.green, 5.5);
+        p.rightAngle(1, 2, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.green, 0.55);
+      }
       panelR(c, W, 80, this.getTelemetry(st, lang, opts), { hidden: hideInfo });
       return;
     }
 
     const m1 = st.phase === 'q' ? 0.5 : (st.m1 ?? 0.5);
+    const pose = (isKinetic && st.phase === 'perp')
+      ? M.samplePerpKineticPose('perp', { m1, m2: st.m2, hvPair: false, startAtTrap: st.activePreset === 's2-trap' }, loopT)
+      : null;
+    if (pose?.valid) this._lastKineticPose = pose;
+
+    if (pose?.valid) {
+      const u1 = { x: Math.cos(pose.ang1), y: Math.sin(pose.ang1) };
+      const u2 = { x: Math.cos(pose.ang2), y: Math.sin(pose.ang2) };
+      const uPerp = { x: Math.cos(pose.angPerp), y: Math.sin(pose.angPerp) };
+      // Subtle perpendicular target guide
+      p.longLine(0, 1, uPerp.x, uPerp.y, 'rgba(140,226,176,.22)', { dash: [5, 6], w: 1.5 });
+      // Fixed L1 in warm gold
+      p.longLine(0, 1, u1.x, u1.y, PAL.gold, { w: 3.0, glow: 8 });
+      p.label('L₁', u1.x * 4.6, 1 + u1.y * 4.6, { dy: 16, size: 12.5, color: PAL.gold, align: 'center', pill: true });
+      // Rotating L2 dial needle
+      const l2Col = pose.isPerp ? PAL.green : pose.atTrap ? PAL.pink : PAL.blue;
+      p.longLine(0, 1, u2.x, u2.y, l2Col, { w: pose.isPerp ? 3.2 : 2.8, glow: pose.isPerp ? 14 : 9 });
+      const dialX = u2.x * 3.2;
+      const dialY = 1 + u2.y * 3.2;
+      p.kineticDot(dialX, dialY, { r: 7, label: 'L₂', dx: u2.x >= 0 ? 12 : -12, dy: -12, align: u2.x >= 0 ? 'left' : 'right' });
+
+      if (pose.isPerp) {
+        p.rightAngle(0, 1, u1, u2, PAL.green, 0.72);
+        c.save();
+        c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
+        c.strokeStyle = PAL.green;
+        c.lineWidth = 1.6;
+        c.globalAlpha = 0.55 + 0.25 * Math.sin(_time * 5);
+        c.beginPath();
+        c.arc(p.X(0), p.Y(1), 15 + Math.sin(_time * 5) * 3, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      } else {
+        p.angleArc(0, 1, pose.ang1, pose.ang2, 1.35, pose.atTrap ? PAL.pink : PAL.blue, {
+          fill: pose.atTrap ? 'rgba(255,156,134,.16)' : 'rgba(156,201,255,.13)',
+          label: `${fmtN(pose.angleDeg)}°`,
+          size: 11.5,
+        });
+      }
+      p.dot(0, 1, pose.isPerp ? PAL.green : PAL.cream, 5.5, { glow: 10 });
+      const pillText = pose.isPerp
+        ? (pose.m2 === null
+            ? (lang === 'en' ? 'm₁ = 0 ⊥ vertical (90° ✓)' : 'm₁ = 0 ⊥ 垂直線 (90° ✓)')
+            : (lang === 'en' ? 'm₁ × m₂ = −1 (90° ✓)' : 'm₁ × m₂ = −1（垂直 90° ✓）'))
+        : pose.atTrap
+          ? (lang === 'en'
+              ? `Trap m₂=−m₁: m₁m₂=${fmtN(pose.prod)} (${fmtN(pose.angleDeg)}°)`
+              : `陷阱 m₂=−m₁：m₁m₂=${fmtN(pose.prod)} ≠ −1 (${fmtN(pose.angleDeg)}°)`)
+          : pose.conditionText;
+      drawConditionPill(c, pillText, p.a, { compact, size: compact ? 13 : 16 });
+      panelR(c, W, 80, this.getTelemetry(st, lang, { ...opts, demoState: pose }), { hidden: hideInfo });
+      return;
+    }
+
     const L1 = M.lineGeneralFromSlopeIntercept(m1, 1);
     p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 3, label: 'L₁' });
     const hasLine2 = st.phase !== 'q' || st.qChoice > 0;
@@ -3395,6 +3563,7 @@ const S7 = {
       D: -4, E: -6, F: -4, leadCoeff: 1,
       lineKind: 'slope', lineM: 1, lineB: 3, xVert: 5, showRoots: 1,
       crossKind: 'chord2017', chordAngA: 0.45, chordAngB: 2.35, extUx: 10, extUy: 4,
+      kineticDemo: true,
       activePreset: null,
       mood: 'idle',
     };
@@ -3443,13 +3612,16 @@ const S7 = {
           })
         )
       );
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, mk('D', -10, 4).wrap, mk('E', -10, 12).wrap, mk('F', -10, 30).wrap, leadGroup));
+      const kBtn = makeKineticToggle(S7, 'btn-s7-kinetic', api);
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, mk('D', -10, 4).wrap, mk('E', -10, 12).wrap, mk('F', -10, 30).wrap, leadGroup, kBtn));
     },
     lineCtrl(api) {
       const lang = api.lang;
       const st = api.st;
       const m = st.lineM ?? 1;
+      const stopKinetic = () => { st.kineticDemo = false; S7._syncKineticBtn?.(); };
       const snapBtn = choiceBtn(lang === 'en' ? '✨ Analytic Tangent (Δ=0)' : '✨ 一鍵解析相切 (Δ=0)', () => {
+        stopKinetic();
         if (st.lineKind === 'vertical') {
           const tan = M.solveCircleLineTangent(0, 0, 5, 'vertical', st.xVert, (st.xVert ?? 5) >= 0 ? 1 : -1);
           if (tan.valid) st.xVert = tan.xVert;
@@ -3462,20 +3634,22 @@ const S7 = {
         api.check();
         api.refresh();
       }, { color: 'var(--amber)' });
+      const kBtn = makeKineticToggle(S7, 'btn-s7-kinetic', api);
 
       if (st.lineKind === 'vertical') {
-        const s = sliderCtrl({ label: 'x₀', min: -7, max: 7, step: 0.5, value: st.xVert, onInput: (v) => { st.xVert = v; api.explore(); api.check(); } });
+        const s = sliderCtrl({ label: 'x₀', min: -7, max: 7, step: 0.5, value: st.xVert, onInput: (v) => { st.xVert = v; stopKinetic(); api.explore(); api.check(); } });
         S7._lineSlider = s;
-        return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, s.wrap, snapBtn));
+        return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, s.wrap, snapBtn, kBtn));
       }
-      const sB = sliderCtrl({ label: 'b (截距)', min: -16, max: 16, step: 0.25, value: st.lineB, onInput: (v) => { st.lineB = v; api.explore(); api.check(); } });
-      const sM = sliderCtrl({ label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, onInput: (v) => { st.lineM = v; api.explore(); api.check(); } });
+      const sB = sliderCtrl({ label: 'b (截距)', min: -16, max: 16, step: 0.25, value: st.lineB, onInput: (v) => { st.lineB = v; stopKinetic(); api.explore(); api.check(); } });
+      const sM = sliderCtrl({ label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, onInput: (v) => { st.lineM = v; stopKinetic(); api.explore(); api.check(); } });
       S7._lineSlider = sB;
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sB.wrap, sM.wrap, snapBtn));
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sB.wrap, sM.wrap, snapBtn, kBtn));
     },
     crossCtrl(api) {
       const lang = api.lang;
       const st = api.st;
+      const stopKinetic = () => { st.kineticDemo = false; S7._syncKineticBtn?.(); };
       const kind = st.crossKind === 'tangent2024' ? 'tangent2024' : 'chord2017';
       const switchGroup = el('div', { cls: 'seg-group' }, [
         el('button', {
@@ -3489,34 +3663,36 @@ const S7 = {
           onclick: () => { st.crossKind = 'tangent2024'; st.activePreset = 's7-tangent-2024'; api.explore(); api.refresh(); },
         }),
       ]);
+      const kBtn = makeKineticToggle(S7, 'btn-s7-kinetic', api);
       if (kind === 'chord2017') {
         const sA = sliderCtrl({
           label: 'θ_A', min: 0, max: 6.2, step: 0.05, value: st.chordAngA ?? 0.45,
-          onInput: (v) => { st.chordAngA = v; api.explore(); },
+          onInput: (v) => { st.chordAngA = v; stopKinetic(); api.explore(); },
         });
         const sB = sliderCtrl({
           label: 'θ_B', min: 0, max: 6.2, step: 0.05, value: st.chordAngB ?? 2.35,
-          onInput: (v) => { st.chordAngB = v; api.explore(); },
+          onInput: (v) => { st.chordAngB = v; stopKinetic(); api.explore(); },
         });
         S7._crossSliders = { angA: sA, angB: sB };
-        return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sA.wrap, sB.wrap));
+        return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sA.wrap, sB.wrap, kBtn));
       }
       const sUx = sliderCtrl({
         label: 'U.x', min: -10, max: 14, step: 0.5, value: st.extUx ?? 10,
-        onInput: (v) => { st.extUx = v; api.explore(); },
+        onInput: (v) => { st.extUx = v; stopKinetic(); api.explore(); },
       });
       const sUy = sliderCtrl({
         label: 'U.y', min: -12, max: 10, step: 0.5, value: st.extUy ?? 4,
-        onInput: (v) => { st.extUy = v; api.explore(); },
+        onInput: (v) => { st.extUy = v; stopKinetic(); api.explore(); },
       });
       const resetU = choiceBtn('U(10, 4)', () => {
         st.extUx = 10; st.extUy = 4; st.activePreset = 's7-tangent-2024';
+        stopKinetic();
         if (sUx.input.isConnected) sUx.set(10);
         if (sUy.input.isConnected) sUy.set(4);
         api.explore();
       }, { color: 'var(--amber)' });
       S7._crossSliders = { ux: sUx, uy: sUy };
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sUx.wrap, sUy.wrap, resetU));
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sUx.wrap, sUy.wrap, resetU, kBtn));
     },
   },
   hit(px, py) {
@@ -3531,15 +3707,20 @@ const S7 = {
     }
     if (st.phase !== 'line') return null;
     const wx = p.invX(px), wy = p.invY(py);
-    const m = st.lineM ?? 1;
+    const kp = this._lastKineticPose?.phase === 'line' ? this._lastKineticPose : null;
+    const m = kp ? (kp.lineM ?? 1) : (st.lineM ?? 1);
+    const xRef = kp ? kp.xVert : st.xVert;
+    const bRef = kp ? kp.lineB : st.lineB;
     const dpx = st.lineKind === 'vertical'
-      ? Math.abs(wx - st.xVert) * p.sx
-      : (Math.abs(wy - m * wx - st.lineB) / Math.hypot(1, m)) * p.sx;
+      ? Math.abs(wx - xRef) * p.sx
+      : (Math.abs(wy - m * wx - bRef) / Math.hypot(1, m)) * p.sx;
     return dpx < 30 ? { id: 'line' } : null;
   },
   drag(id, px, py) {
     const p = this._p, st = this._st;
     if (!p || !st) return;
+    st.kineticDemo = false;
+    if (typeof S7._syncKineticBtn === 'function') S7._syncKineticBtn();
     const wx = p.invX(px), wy = p.invY(py);
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
@@ -3580,12 +3761,17 @@ const S7 = {
       if (this._lineSlider && this._lineSlider.input.isConnected) this._lineSlider.set(st.lineB);
     }
   },
-  getTelemetry(st, lang) {
+  getTelemetry(st, lang, opts = {}) {
+    const ds = opts.demoState || null;
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
         const G = { h: 3, k: -5, r: Math.sqrt(65) };
-        const U = { x: st.extUx ?? 10, y: st.extUy ?? 4 };
-        const tan = M.solveExternalTangents(G, U);
+        const U = (ds?.phase === 'cross' && ds.crossKind === 'tangent2024' && ds.valid)
+          ? ds.U
+          : { x: st.extUx ?? 10, y: st.extUy ?? 4 };
+        const tan = (ds?.phase === 'cross' && ds.crossKind === 'tangent2024' && ds.valid)
+          ? ds.tan
+          : M.solveExternalTangents(G, U);
         if (!tan.valid) {
           return [
             { t: 'x² + y² − 6x + 10y − 31 = 0 · G(3, −5)', color: PAL.cyan, size: 13, bold: true, mono: true },
@@ -3598,12 +3784,13 @@ const S7 = {
           { t: lang === 'en' ? `Concyclic UVWG Area = ${fmtN(tan.circumArea)} ${tan.circumArea > 100 ? '> 100 ✓' : '≤ 100'}` : `共圓 UVWG 面積 = ${fmtN(tan.circumArea)} ${tan.circumArea > 100 ? '> 100 ✓' : '≤ 100'}`, color: tan.circumArea > 100 ? PAL.amber : PAL.pink, size: 13, bold: true, mono: true },
         ];
       }
+      const dsCh = (ds?.phase === 'cross' && ds.crossKind === 'chord2017' && ds.valid) ? ds : null;
       const G = { x: 3, y: 2 };
       const r = 10;
       const aA = st.chordAngA ?? 0.45, aB = st.chordAngB ?? 2.35;
-      const A = { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
-      const B = { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
-      const ev = M.evaluateLocus('bisector', G, { A, B });
+      const A = dsCh ? dsCh.A : { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
+      const B = dsCh ? dsCh.B : { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
+      const ev = dsCh ? dsCh.ev : M.evaluateLocus('bisector', G, { A, B });
       return [
         { t: 'x² + y² − 6x − 4y − 87 = 0 · G(3, 2), r = 10', color: PAL.cyan, size: 12.5, bold: true, mono: true },
         { t: `${lang === 'en' ? 'Chord' : '弦長'} AB = ${fmtN(Math.hypot(B.x - A.x, B.y - A.y))} · ⊥: ${ev.line ? ev.line.label : '—'}`, color: PAL.pink, size: 12.5, bold: true, mono: true },
@@ -3629,9 +3816,12 @@ const S7 = {
         { t: statusText, color: col, size: 13.5, bold: true },
       ];
     }
-    const m = st.lineM ?? 1;
-    const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert) : M.lineGeneralFromSlopeIntercept(m, st.lineB);
-    const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+    const dsLn = (ds?.phase === 'line' && ds.valid) ? ds : null;
+    const m = dsLn ? (dsLn.lineM ?? 1) : (st.lineM ?? 1);
+    const xVal = dsLn ? dsLn.xVert : st.xVert;
+    const bVal = dsLn ? dsLn.lineB : st.lineB;
+    const L = dsLn ? dsLn.L : (st.lineKind === 'vertical' ? M.verticalLine(xVal) : M.lineGeneralFromSlopeIntercept(m, bVal));
+    const res = dsLn ? dsLn.res : M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
     const col = res.relation === 'secant' ? PAL.green : res.relation === 'tangent' ? PAL.amber : PAL.pink;
     const relLabel = res.relation === 'secant'
       ? (lang === 'en' ? 'secant' : '割線 / 相交')
@@ -3640,7 +3830,7 @@ const S7 = {
         : (lang === 'en' ? 'external' : '外離 / 不相交');
     return [
       { t: 'x² + y² = 25 (r = 5)', color: PAL.cyan, size: 14, bold: true, mono: true },
-      { t: st.lineKind === 'vertical' ? `L: x = ${fmtN(st.xVert)}` : `L: ${M.formatSlopeIntercept(m, st.lineB)}`, color: PAL.pink, size: 14, bold: true, mono: true },
+      { t: st.lineKind === 'vertical' ? `L: x = ${fmtN(xVal)}` : `L: ${M.formatSlopeIntercept(m, bVal)}`, color: PAL.pink, size: 14, bold: true, mono: true },
       { t: `d = ${fmtN(res.d)} vs r = 5  |  Δ ${res.discriminant > 0 ? '> 0' : res.discriminant === 0 ? '= 0' : '< 0'}`, color: col, size: 13.5, bold: true, mono: true },
       { t: `${res.points.length} ${lang === 'en' ? 'intersections' : '個交點'} (${relLabel})`, color: col, size: 13, bold: true },
     ];
@@ -3697,106 +3887,208 @@ const S7 = {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     this._handles = [];
+    this._lastKineticPose = null;
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
+    const isKinetic =
+      st.kineticDemo !== false &&
+      !opts.reducedMotion &&
+      !opts.teacherMode &&
+      !opts.isUserDraggingMath &&
+      (opts.playing !== false || loopT > 0.001);
+
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
-        const p = (this._p = new Plot(c, W, H, -10, 18, -16, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
+        const p = (this._p = new Plot(c, W, H, -10, 18, -16, 16.5, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
         p.grid(14, 14).axes({ stepX: 4, stepY: 4 });
         const G = { h: 3, k: -5, r: Math.sqrt(65) };
-        const U = { x: st.extUx ?? 10, y: st.extUy ?? 4 };
-        p.arc(G.h, G.k, G.r, PAL.cyan, { w: 2.8 });
-        p.dot(G.h, G.k, PAL.amber, 6, { label: 'G(3,−5)', dx: -10, dy: 16 });
-        const tan = M.solveExternalTangents(G, U);
+        const pose = isKinetic ? M.sampleCircleKineticPose('cross', { crossKind: 'tangent2024', extUx: st.extUx, extUy: st.extUy }, loopT) : null;
+        if (pose?.valid) this._lastKineticPose = pose;
+        const U = (pose?.valid ? pose.U : { x: st.extUx ?? 10, y: st.extUy ?? 4 });
+        const tan = (pose?.valid ? pose.tan : M.solveExternalTangents(G, U));
+        p.arc(G.h, G.k, G.r, PAL.cyan, { w: 2.8, glow: pose?.valid ? 8 : 10 });
+        p.dot(G.h, G.k, PAL.amber, 6, { label: 'G(3,−5)', dx: -10, dy: 16, align: 'right' });
         if (tan.valid) {
-          p.arc(tan.circumCenter.x, tan.circumCenter.y, tan.circumRadius, PAL.amber, { dash: [6, 5], w: 2 });
+          p.arc(tan.circumCenter.x, tan.circumCenter.y, tan.circumRadius, PAL.gold, { dash: [7, 5], w: pose?.valid ? 2.3 : 2, glow: pose?.valid ? 10 : 6 });
           p.seg(G.h, G.k, U.x, U.y, PAL.pink, { dash: [5, 5], w: 1.8 });
-          p.seg(U.x, U.y, tan.V.x, tan.V.y, PAL.green, { w: 2.2 });
-          p.seg(U.x, U.y, tan.W.x, tan.W.y, PAL.green, { w: 2.2 });
-          p.seg(G.h, G.k, tan.V.x, tan.V.y, 'rgba(148,180,220,.65)', { dash: [4, 4], w: 1.5 });
-          p.seg(G.h, G.k, tan.W.x, tan.W.y, 'rgba(148,180,220,.65)', { dash: [4, 4], w: 1.5 });
+          p.seg(U.x, U.y, tan.V.x, tan.V.y, pose?.valid ? PAL.blue : PAL.green, { w: pose?.valid ? 2.7 : 2.2, glow: pose?.valid ? 10 : 0 });
+          p.seg(U.x, U.y, tan.W.x, tan.W.y, pose?.valid ? PAL.blue : PAL.green, { w: pose?.valid ? 2.7 : 2.2, glow: pose?.valid ? 10 : 0 });
+          p.seg(G.h, G.k, tan.V.x, tan.V.y, 'rgba(255,213,138,.52)', { dash: [4, 4], w: 1.5 });
+          p.seg(G.h, G.k, tan.W.x, tan.W.y, 'rgba(255,213,138,.52)', { dash: [4, 4], w: 1.5 });
           const uVec = (dx, dy) => {
             const len = Math.hypot(dx, dy) || 1;
             return { x: dx / len, y: dy / len };
           };
-          p.rightAngle(tan.V.x, tan.V.y, uVec(G.h - tan.V.x, G.k - tan.V.y), uVec(U.x - tan.V.x, U.y - tan.V.y), PAL.amber, 0.9);
-          p.rightAngle(tan.W.x, tan.W.y, uVec(G.h - tan.W.x, G.k - tan.W.y), uVec(U.x - tan.W.x, U.y - tan.W.y), PAL.amber, 0.9);
-          p.tick(U.x, U.y, tan.V.x, tan.V.y, 2, PAL.amber);
-          p.tick(U.x, U.y, tan.W.x, tan.W.y, 2, PAL.amber);
-          p.dot(tan.V.x, tan.V.y, PAL.cyan, 5.5, { label: 'V', dx: -12, dy: -10 });
-          p.dot(tan.W.x, tan.W.y, PAL.cyan, 5.5, { label: 'W', dx: 10, dy: 12 });
+          p.rightAngle(tan.V.x, tan.V.y, uVec(G.h - tan.V.x, G.k - tan.V.y), uVec(U.x - tan.V.x, U.y - tan.V.y), PAL.gold, 0.95);
+          p.rightAngle(tan.W.x, tan.W.y, uVec(G.h - tan.W.x, G.k - tan.W.y), uVec(U.x - tan.W.x, U.y - tan.W.y), PAL.gold, 0.95);
+          p.tick(U.x, U.y, tan.V.x, tan.V.y, 2, PAL.gold);
+          p.tick(U.x, U.y, tan.W.x, tan.W.y, 2, PAL.gold);
+          const vRad = uVec(tan.V.x - G.h, tan.V.y - G.k);
+          const wRad = uVec(tan.W.x - G.h, tan.W.y - G.k);
+          p.dot(tan.V.x, tan.V.y, PAL.cyan, 5.5, {
+            label: 'V',
+            dx: Math.round(vRad.x * 18),
+            dy: Math.round(-vRad.y * 18),
+            align: vRad.x >= 0 ? 'left' : 'right',
+          });
+          p.dot(tan.W.x, tan.W.y, PAL.cyan, 5.5, {
+            label: 'W',
+            dx: Math.round(wRad.x * 18),
+            dy: Math.round(-wRad.y * 18) + (tan.W.y < U.y ? 8 : 0),
+            align: wRad.x >= 0 ? 'left' : 'right',
+          });
         } else {
           txt(c, lang === 'en' ? 'Drag U outside the circle to draw tangents UV & UW' : '將 U 拖到圓外以形成兩條切線 UV 及 UW', p.a.x + p.a.w / 2, Math.max(54, p.a.y - 12), { size: 12, color: PAL.pink, align: 'center', bold: true, pill: true });
         }
-        p.dot(U.x, U.y, tan.valid ? PAL.green : PAL.pink, 7.5, { label: lang === 'en' ? `U(${fmtN(U.x)},${fmtN(U.y)})` : `U(${fmtN(U.x)},${fmtN(U.y)})`, dx: 8, dy: -12, glow: 14 });
+        const uDir = { x: U.x - G.h, y: U.y - G.k };
+        const uAlign = uDir.x >= 0 ? 'left' : 'right';
+        const uDx = uDir.x >= 0 ? 11 : -11;
+        const uDy = uDir.y >= 0 ? -8 : 15;
+        if (pose?.valid) {
+          p.kineticDot(U.x, U.y, { r: 7.5, label: `U(${fmtN(U.x)},${fmtN(U.y)})`, dx: uDx, dy: uDy, align: uAlign });
+          drawConditionPill(c, lang === 'en' ? '∠GVU = ∠GWU = 90° · Concyclic UVWG' : '∠GVU = ∠GWU = 90° · U, V, W, G 共圓', p.a, { compact, size: compact ? 12.5 : 15.5 });
+        } else {
+          p.dot(U.x, U.y, tan.valid ? PAL.green : PAL.pink, 7.5, { label: `U(${fmtN(U.x)},${fmtN(U.y)})`, dx: uDx, dy: uDy, align: uAlign, glow: 14 });
+        }
         this._handles = [{ id: 'U', x: p.X(U.x), y: p.Y(U.y) }];
-        panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+        panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
         return;
       }
 
-      const p = (this._p = new Plot(c, W, H, -9, 15, -10, 14, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
+      const p = (this._p = new Plot(c, W, H, -9, 15, -10, 21, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(12, 12).axes({ stepX: 4, stepY: 4 });
       const G = { x: 3, y: 2 };
       const r = 10;
-      const aA = st.chordAngA ?? 0.45, aB = st.chordAngB ?? 2.35;
-      const A = { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
-      const B = { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
-      const mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
-      const ev = M.evaluateLocus('bisector', G, { A, B });
-      p.arc(G.x, G.y, r, PAL.cyan, { w: 2.8 });
-      p.seg(A.x, A.y, B.x, B.y, PAL.amber, { w: 2.4 });
-      p.tick(A.x, A.y, mid.x, mid.y, 1, PAL.amber);
-      p.tick(B.x, B.y, mid.x, mid.y, 1, PAL.amber);
+      const pose = isKinetic ? M.sampleCircleKineticPose('cross', { crossKind: 'chord2017', chordAngA: st.chordAngA, chordAngB: st.chordAngB }, loopT) : null;
+      if (pose?.valid) this._lastKineticPose = pose;
+      const aA = pose?.valid ? pose.angA : (st.chordAngA ?? 0.45);
+      const aB = pose?.valid ? pose.angB : (st.chordAngB ?? 2.35);
+      const A = pose?.valid ? pose.A : { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
+      const B = pose?.valid ? pose.B : { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
+      const mid = pose?.valid ? pose.mid : { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+      const ev = pose?.valid ? pose.ev : M.evaluateLocus('bisector', G, { A, B });
+      p.arc(G.x, G.y, r, pose?.valid ? PAL.gold : PAL.cyan, { w: 2.8, glow: pose?.valid ? 8 : 10 });
+      p.seg(A.x, A.y, B.x, B.y, pose?.valid ? PAL.blue : PAL.amber, { w: pose?.valid ? 2.6 : 2.4, glow: pose?.valid ? 8 : 0 });
+      p.tick(A.x, A.y, mid.x, mid.y, 1, PAL.gold);
+      p.tick(B.x, B.y, mid.x, mid.y, 1, PAL.gold);
       if (ev.valid && ev.line) {
-        p.generalLine(ev.line.A, ev.line.B, ev.line.C, PAL.pink, { w: 2.4, dash: [6, 5] });
+        p.generalLine(ev.line.A, ev.line.B, ev.line.C, pose?.valid ? PAL.gold : PAL.pink, { w: 2.5, dash: [6, 5], glow: pose?.valid ? 8 : 0 });
+        if (pose?.valid) p.seg(mid.x, mid.y, G.x, G.y, PAL.green, { w: 2.2, glow: 10 });
         const lenAB = Math.hypot(B.x - A.x, B.y - A.y) || 1;
         const lenG = Math.hypot(G.x - mid.x, G.y - mid.y) || 1;
-        p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / lenAB, y: (B.y - A.y) / lenAB }, { x: (G.x - mid.x) / lenG, y: (G.y - mid.y) / lenG }, PAL.pink, 0.9);
+        p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / lenAB, y: (B.y - A.y) / lenAB }, { x: (G.x - mid.x) / lenG, y: (G.y - mid.y) / lenG }, pose?.valid ? PAL.green : PAL.pink, 0.9);
       }
-      p.dot(mid.x, mid.y, PAL.amber, 4.5, { label: 'M', dx: -12, dy: -10 });
-      p.dot(G.x, G.y, PAL.green, 6.5, { label: 'G(3,2)', dx: 8, dy: 14, glow: 12 });
-      p.dot(A.x, A.y, PAL.cyan, 7, { label: 'A', dx: 10, dy: -10, glow: 12 });
-      p.dot(B.x, B.y, PAL.cyan, 7, { label: 'B', dx: -14, dy: -10, glow: 12 });
+      if (pose?.valid) {
+        c.save();
+        c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
+        c.strokeStyle = PAL.green;
+        c.lineWidth = 1.6;
+        c.globalAlpha = 0.65;
+        c.beginPath();
+        c.arc(p.X(G.x), p.Y(G.y), 11 + Math.sin(_time * 4) * 2.8, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      // Push M label away from G so M and G never overlap
+      const gmLen = Math.hypot(mid.x - G.x, mid.y - G.y) || 1;
+      const mOutX = (mid.x - G.x) / gmLen;
+      const mOutY = (mid.y - G.y) / gmLen;
+      p.dot(mid.x, mid.y, PAL.amber, 4.5, {
+        label: 'M',
+        dx: Math.round(mOutX * 16),
+        dy: Math.round(-mOutY * 16),
+        align: mOutX >= 0 ? 'left' : 'right',
+      });
+      p.dot(G.x, G.y, PAL.green, 6.5, {
+        label: 'G(3,2)',
+        dx: Math.round(-mOutX * 14) || 8,
+        dy: Math.round(mOutY * 18) || 14,
+        align: -mOutX >= 0 ? 'left' : 'right',
+        glow: 14,
+      });
+      if (pose?.valid) {
+        p.kineticDot(A.x, A.y, { r: 7, label: 'A', dx: Math.round(Math.cos(aA) * 16), dy: Math.round(-Math.sin(aA) * 16), align: Math.cos(aA) >= 0 ? 'left' : 'right' });
+        p.kineticDot(B.x, B.y, { r: 7, label: 'B', dx: Math.round(Math.cos(aB) * 16), dy: Math.round(-Math.sin(aB) * 16), align: Math.cos(aB) >= 0 ? 'left' : 'right' });
+        drawConditionPill(c, lang === 'en' ? '⊥ Bisector of Chord AB → Centre G(3, 2) ✓' : '弦 AB 垂直平分線必過圓心 G(3, 2) ✓', p.a, { compact, size: compact ? 12.5 : 15.5 });
+      } else {
+        p.dot(A.x, A.y, PAL.cyan, 7, { label: 'A', dx: 10, dy: -10, glow: 12 });
+        p.dot(B.x, B.y, PAL.cyan, 7, { label: 'B', dx: -14, dy: -10, glow: 12 });
+      }
       this._handles = [
         { id: 'A', x: p.X(A.x), y: p.Y(A.y) },
         { id: 'B', x: p.X(B.x), y: p.Y(B.y) },
       ];
-      panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+      panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
       return;
     }
     if (st.phase === 'general') {
       const p = (this._p = new Plot(c, W, H, -8, 12, -8, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(10, 10).axes({ stepX: 2, stepY: 2 });
       const ci = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff);
+      const pose = isKinetic ? M.sampleCircleKineticPose('general', st, loopT) : null;
+      if (pose?.valid) this._lastKineticPose = pose;
       if (ci.status === 'invalid') {
         txt(c, lang === 'en' ? 'k = 0: Linear equation (not a circle)' : 'k = 0：退化為直線（並非圓方程）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       } else if (ci.status === 'real_circle') {
-        p.arc(ci.h, ci.k, ci.r, PAL.cyan, { w: 3 });
-        const ang = loopT * Math.PI * 2;
-        const rx = ci.h + ci.r * Math.cos(ang), ry = ci.k + ci.r * Math.sin(ang);
-        p.seg(ci.h, ci.k, rx, ry, PAL.green, { dash: [5, 5], w: 1.6 });
-        p.pulseDot(rx, ry, 'rgba(52,211,153,.88)', 4.5, 12);
-        p.dot(ci.h, ci.k, PAL.amber, 6, { label: `(${fmtN(ci.h)}, ${fmtN(ci.k)}), r=${fmtN(ci.r)}`, dx: 8, dy: -14 });
+        if (pose?.valid && pose.status === 'real_circle') {
+          p.arc(ci.h, ci.k, ci.r, 'rgba(255,213,138,.26)', { dash: [6, 6], w: 1.6, glow: 0 });
+          p.arc(ci.h, ci.k, ci.r, PAL.gold, { startAngle: 0, sweepAngle: pose.sweepAngle, w: 3.2, glow: 10 });
+          p.seg(ci.h, ci.k, pose.P.x, pose.P.y, PAL.blue, { w: 2.3, glow: 8 });
+          p.kineticDot(pose.P.x, pose.P.y, { r: 7 });
+          p.dot(ci.h, ci.k, PAL.gold, 6, { label: `(${fmtN(ci.h)}, ${fmtN(ci.k)}), r=${fmtN(ci.r)}`, dx: 8, dy: -14 });
+          drawConditionPill(c, pose.conditionText, p.a, { compact });
+        } else {
+          p.arc(ci.h, ci.k, ci.r, PAL.cyan, { w: 3 });
+          const ang = loopT * Math.PI * 2;
+          const rx = ci.h + ci.r * Math.cos(ang), ry = ci.k + ci.r * Math.sin(ang);
+          p.seg(ci.h, ci.k, rx, ry, PAL.green, { dash: [5, 5], w: 1.6 });
+          p.pulseDot(rx, ry, 'rgba(52,211,153,.88)', 4.5, 12);
+          p.dot(ci.h, ci.k, PAL.amber, 6, { label: `(${fmtN(ci.h)}, ${fmtN(ci.k)}), r=${fmtN(ci.r)}`, dx: 8, dy: -14 });
+        }
       } else if (ci.status === 'point_circle') {
+        if (pose?.valid) {
+          c.save();
+          c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
+          c.strokeStyle = PAL.gold;
+          c.lineWidth = 1.6;
+          c.globalAlpha = 0.25 + 0.55 * (pose.pulse ?? 0.5);
+          c.beginPath();
+          c.arc(p.X(ci.h), p.Y(ci.k), 12 + 8 * (pose.pulse ?? 0.5), 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+          drawConditionPill(c, lang === 'en' ? 'r² = 0 · Point Circle' : 'r² = 0 · 點圓（單一點）', p.a, { compact });
+        }
         p.dot(ci.h, ci.k, PAL.amber, 8, { label: lang === 'en' ? `Point Circle (${fmtN(ci.h)}, ${fmtN(ci.k)})` : `點圓 (${fmtN(ci.h)}, ${fmtN(ci.k)})`, dx: 10, dy: -14, glow: 18 });
       } else {
-        txt(c, lang === 'en' ? 'r² < 0: No Real Circle (Empty Locus)' : 'r² < 0：虛圓（沒有實數軌跡）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
+        if (pose?.valid) drawConditionPill(c, lang === 'en' ? 'r² < 0 · No Real Locus' : 'r² < 0 · 虛圓（無實數軌跡）', p.a, { compact });
+        txt(c, lang === 'en' ? 'r² < 0: No Real Circle (Empty Locus)' : 'r² < 0：虛圓（沒有實數軌跡）', p.a.x + p.a.w / 2, p.a.y + (pose?.valid ? 58 : 24), { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       }
-      panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+      panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
       return;
     }
 
     const p = (this._p = new Plot(c, W, H, -8, 8, -8, 8, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(16, 16).axes({ stepX: 2, stepY: 2 });
-    p.arc(0, 0, 5, PAL.cyan, { w: 3 });
-    p.dot(0, 0, PAL.amber, 5, { label: 'O', dx: 8, dy: 12 });
+    p.arc(0, 0, 5, PAL.cyan, { w: 3, glow: 8 });
+    p.dot(0, 0, PAL.amber, 5, { label: 'O', dx: -14, dy: 14, align: 'right' });
+    const pose = isKinetic ? M.sampleCircleKineticPose('line', { lineKind: st.lineKind, lineM: st.lineM, lineB: st.lineB, xVert: st.xVert }, loopT) : null;
+    if (pose?.valid) this._lastKineticPose = pose;
     const m = st.lineM ?? 1;
-    const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert) : M.lineGeneralFromSlopeIntercept(m, st.lineB);
-    p.generalLine(L.A, L.B, L.C, PAL.pink, { w: 2.8 });
-    const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+    const L = pose?.valid ? pose.L : (st.lineKind === 'vertical' ? M.verticalLine(st.xVert) : M.lineGeneralFromSlopeIntercept(m, st.lineB));
+    const res = pose?.valid ? pose.res : M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+    const lCol = res.relation === 'tangent' ? PAL.gold : res.relation === 'secant' ? PAL.blue : PAL.pink;
+    p.generalLine(L.A, L.B, L.C, lCol, { w: res.relation === 'tangent' ? 3.2 : 2.8, glow: res.relation === 'tangent' ? 14 : 8 });
     if (res.foot) {
-      p.seg(0, 0, res.foot.x, res.foot.y, PAL.amber, { dash: [4, 4], w: 1.5 });
+      p.seg(0, 0, res.foot.x, res.foot.y, res.relation === 'tangent' ? PAL.gold : PAL.amber, { dash: [4, 4], w: 1.7 });
+      if (pose?.valid && res.d > 0.6) {
+        const fLen = Math.hypot(res.foot.x, res.foot.y) || 1;
+        p.label(`d=${fmtN(res.d)}`, res.foot.x * 0.5, res.foot.y * 0.5, {
+          dx: Math.round((-res.foot.y / fLen) * 18),
+          dy: Math.round((-res.foot.x / fLen) * 14),
+          size: 11, color: res.relation === 'tangent' ? PAL.gold : PAL.amber, align: 'center', pill: true,
+        });
+      }
       if (res.relation === 'tangent') {
         const lenF = Math.hypot(res.foot.x, res.foot.y) || 1;
         const lenL = Math.hypot(L.A, L.B) || 1;
@@ -3804,18 +4096,36 @@ const S7 = {
           res.foot.x, res.foot.y,
           { x: -res.foot.x / lenF, y: -res.foot.y / lenF },
           { x: -L.B / lenL, y: L.A / lenL },
-          PAL.amber, 0.55
+          PAL.gold, 0.65
         );
       }
     }
     const circAng = loopT * Math.PI * 2;
     p.pulseDot(5 * Math.cos(circAng), 5 * Math.sin(circAng), 'rgba(34,211,238,.55)', 3.5, 10);
     for (const pt of res.points) {
-      p.dot(pt.x, pt.y, res.relation === 'tangent' ? PAL.amber : PAL.green, 7, {
-        label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 8, dy: -12,
-      });
+      if (res.relation === 'tangent' && pose?.valid) {
+        c.save();
+        c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
+        c.strokeStyle = PAL.gold;
+        c.lineWidth = 1.8;
+        c.globalAlpha = 0.6 + 0.3 * Math.sin(_time * 6);
+        c.beginPath();
+        c.arc(p.X(pt.x), p.Y(pt.y), 14 + Math.sin(_time * 6) * 2.5, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+        p.kineticDot(pt.x, pt.y, { r: 7.5, label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 10, dy: -14 });
+      } else if (pose?.valid) {
+        p.kineticDot(pt.x, pt.y, { r: 6.5, label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 8, dy: -12 });
+      } else {
+        p.dot(pt.x, pt.y, res.relation === 'tangent' ? PAL.amber : PAL.green, 7, {
+          label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 8, dy: -12,
+        });
+      }
     }
-    panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+    if (pose?.valid) {
+      drawConditionPill(c, pose.conditionText, p.a, { compact });
+    }
+    panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
   },
 };
 
@@ -3957,6 +4267,7 @@ const S8 = {
       seenO: true, seenI: false, seenG: false, seenH: false,
       p0: false, p1: false, p2: false, p3: false,
       show2019Bisector: false,
+      kineticDemo: true,
       activePreset: 's8-right',
       mood: 'idle',
     };
@@ -3997,10 +4308,11 @@ const S8 = {
     hearts(api) {
       const lang = api.lang;
       const st = api.st;
+      const stopKinetic = () => { st.kineticDemo = false; S8._syncKineticBtn?.(); };
       const sliderMax = (st.show2019Bisector || st.bx > 10 || st.cx > 10 || st.cy > 10) ? 15 : 10;
-      const sCx = sliderCtrl({ label: 'C.x', min: -4, max: sliderMax, step: 0.5, value: st.cx, onInput: (v) => { st.cx = v; api.explore(); api.check(); } });
-      const sCy = sliderCtrl({ label: 'C.y', min: 1, max: sliderMax, step: 0.5, value: st.cy, onInput: (v) => { st.cy = v; api.explore(); api.check(); } });
-      const sBx = sliderCtrl({ label: 'B.x', min: 2, max: sliderMax, step: 0.5, value: st.bx, onInput: (v) => { st.bx = v; api.explore(); api.check(); } });
+      const sCx = sliderCtrl({ label: 'C.x', min: -4, max: sliderMax, step: 0.5, value: st.cx, onInput: (v) => { st.cx = v; stopKinetic(); api.explore(); api.check(); } });
+      const sCy = sliderCtrl({ label: 'C.y', min: 1, max: sliderMax, step: 0.5, value: st.cy, onInput: (v) => { st.cy = v; stopKinetic(); api.explore(); api.check(); } });
+      const sBx = sliderCtrl({ label: 'B.x', min: 2, max: sliderMax, step: 0.5, value: st.bx, onInput: (v) => { st.bx = v; stopKinetic(); api.explore(); api.check(); } });
       S8._vtxSliders = { cx: sCx, cy: sCy, bx: sBx };
 
       if (st.phase === 'construct') {
@@ -4054,6 +4366,7 @@ const S8 = {
         );
       }
 
+      const kBtn = makeKineticToggle(S8, 'btn-s8-kinetic', api);
       if (st.phase === 'constraint') {
         const conds = [
           { k: 'O', t: lang === 'en' ? 'Equidistant to 3 Vertices' : '到三頂點等距' },
@@ -4072,7 +4385,7 @@ const S8 = {
               api.check();
               api.refresh();
             }, { cls: st.active === c.k ? 'on' : '' })
-          ), sCx.wrap, sCy.wrap, sBx.wrap)
+          ), kBtn, sCx.wrap, sCy.wrap, sBx.wrap)
         );
       }
 
@@ -4097,7 +4410,7 @@ const S8 = {
             api.check();
             api.refresh();
           }, { cls: st.active === it.k ? 'on' : '', color: it.c })
-        ), eulerBtn, sCx.wrap, sCy.wrap, sBx.wrap)
+        ), eulerBtn, kBtn, sCx.wrap, sCy.wrap, sBx.wrap)
       );
     },
     match(api) {
@@ -4158,6 +4471,8 @@ const S8 = {
   drag(id, px, py) {
     const p = this._p, st = this._st;
     if (!p || !st) return;
+    st.kineticDemo = false;
+    if (typeof S8._syncKineticBtn === 'function') S8._syncKineticBtn();
     const wide = st.show2019Bisector || Math.max(st.ax, st.bx, st.cx) > 10.5 || Math.max(st.ay, st.by, st.cy) > 10.5;
     const maxCoord = wide ? 15.5 : 10.5;
     const wx = Math.max(-4.5, Math.min(maxCoord, p.invX(px)));
@@ -4174,8 +4489,15 @@ const S8 = {
       }
     }
   },
-  getTelemetry(st, lang) {
-    const t = M.analyzeTriangleCentres({ x: st.ax, y: st.ay }, { x: st.bx, y: st.by }, { x: st.cx, y: st.cy });
+  getTelemetry(st, lang, opts = {}) {
+    const ds = (opts.demoState && opts.demoState.valid && opts.demoState.t) ? opts.demoState : null;
+    const ax = ds ? ds.A.x : st.ax;
+    const ay = ds ? ds.A.y : st.ay;
+    const bx = ds ? ds.B.x : st.bx;
+    const by = ds ? ds.B.y : st.by;
+    const cx = ds ? ds.C.x : st.cx;
+    const cy = ds ? ds.C.y : st.cy;
+    const t = ds ? ds.t : M.analyzeTriangleCentres({ x: ax, y: ay }, { x: bx, y: by }, { x: cx, y: cy });
     if (!t.valid) {
       return [
         { t: lang === 'en' ? 'Collinear points — no triangle!' : '三點共線：無法形成三角形！', color: PAL.pink, size: 15, bold: true },
@@ -4191,10 +4513,10 @@ const S8 = {
       { t: `I(${fmtN(t.I.x)}, ${fmtN(t.I.y)}) · G(${fmtN(t.G.x)}, ${fmtN(t.G.y)})`, color: PAL.green, size: 12.5, mono: true },
     ];
     if (st.show2019Bisector) {
-      const exact2019 = Math.abs(st.ax) < 0.01 && Math.abs(st.ay) < 0.01 && Math.abs(st.bx - 14) < 0.01 && Math.abs(st.by) < 0.01 && Math.abs(st.cx - 9) < 0.01 && Math.abs(st.cy - 12) < 0.01;
+      const exact2019 = Math.abs(ax) < 0.01 && Math.abs(ay) < 0.01 && Math.abs(bx - 14) < 0.01 && Math.abs(by) < 0.01 && Math.abs(cx - 9) < 0.01 && Math.abs(cy - 12) < 0.01;
       const eqLabel = exact2019
         ? '8x − y − 60 = 0'
-        : M.formatLinearGeneral(t.I.y - st.cy, st.cx - t.I.x, t.I.x * st.cy - st.cx * t.I.y);
+        : M.formatLinearGeneral(t.I.y - cy, cx - t.I.x, t.I.x * cy - cx * t.I.y);
       lines.push({
         t: lang === 'en'
           ? `pr=2a: ${fmtN(t.perimeter)}×${fmtN(t.r)}=2×${fmtN(t.area)} · Bisector ${eqLabel}`
@@ -4264,6 +4586,7 @@ const S8 = {
   render(c, W, H, st, time, lang, opts = {}) {
     bg(c, W, H, { time, reducedMotion: opts.reducedMotion });
     this._st = st;
+    this._lastKineticPose = null;
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
@@ -4272,30 +4595,66 @@ const S8 = {
       ? new Plot(c, W, H, -2, 16, -3, 15, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view })
       : new Plot(c, W, H, -5, 11, -5, 11, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(wideView ? 18 : 16, wideView ? 18 : 16).axes({ stepX: 2, stepY: 2 });
+
+    const baseA = { x: st.ax, y: st.ay };
+    const baseB = { x: st.bx, y: st.by };
+    const baseC = { x: st.cx, y: st.cy };
+    const isConstruct = st.phase === 'construct';
+    const isKinetic = isConstruct
+      ? true
+      : (
+          st.kineticDemo !== false &&
+          !opts.reducedMotion &&
+          !opts.teacherMode &&
+          !opts.isUserDraggingMath &&
+          (opts.playing !== false || loopT > 0.001)
+        );
+    const pose = isKinetic
+      ? M.sampleCentresKineticPose(
+          {
+            ...st,
+            paused: opts.playing === false || Boolean(opts.reducedMotion) || Boolean(opts.teacherMode),
+          },
+          loopT
+        )
+      : null;
+    if (pose?.valid) this._lastKineticPose = pose;
+
+    const A = pose?.valid ? pose.A : baseA;
+    const B = pose?.valid ? pose.B : baseB;
+    const C = pose?.valid ? pose.C : baseC;
+    const t = pose?.valid ? pose.t : M.analyzeTriangleCentres(A, B, C);
+
     this._handles = [
-      { id: 'A', x: p.X(st.ax), y: p.Y(st.ay) },
-      { id: 'B', x: p.X(st.bx), y: p.Y(st.by) },
-      { id: 'C', x: p.X(st.cx), y: p.Y(st.cy) },
+      { id: 'A', x: p.X(A.x), y: p.Y(A.y) },
+      { id: 'B', x: p.X(B.x), y: p.Y(B.y) },
+      { id: 'C', x: p.X(C.x), y: p.Y(C.y) },
     ];
-    const A = { x: st.ax, y: st.ay }, B = { x: st.bx, y: st.by }, C = { x: st.cx, y: st.cy };
-    const t = M.analyzeTriangleCentres(A, B, C);
     if (!t.valid) {
-      for (const h of this._handles) p.dot(h.id === 'A' ? st.ax : h.id === 'B' ? st.bx : st.cx, h.id === 'A' ? st.ay : h.id === 'B' ? st.by : st.cy, PAL.white, 6, { label: h.id, dx: -14, dy: -12 });
+      for (const h of this._handles) p.dot(h.id === 'A' ? A.x : h.id === 'B' ? B.x : C.x, h.id === 'A' ? A.y : h.id === 'B' ? B.y : C.y, PAL.white, 6, { label: h.id, dx: -14, dy: -12 });
       txt(c, lang === 'en' ? 'Collinear points: drag apart to form △' : '三點共線：拉開頂點以形成三角形', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
-      panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+      panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
       return;
+    }
+
+    if (pose?.mode === 'swing' && pose.sweepRange) {
+      p.seg(pose.sweepRange.start.x, pose.sweepRange.start.y, pose.sweepRange.end.x, pose.sweepRange.end.y, 'rgba(255,213,138,.22)', { dash: [4, 6], w: 1.5 });
     }
 
     c.save();
     c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
-    neon(c, 'rgba(148,214,255,.92)', 2.4, (k) => {
+    neon(c, pose?.valid ? 'rgba(255,220,165,.92)' : 'rgba(148,214,255,.92)', 2.4, (k) => {
       k.beginPath(); k.moveTo(p.X(A.x), p.Y(A.y)); k.lineTo(p.X(B.x), p.Y(B.y)); k.lineTo(p.X(C.x), p.Y(C.y)); k.closePath();
     }, 8);
     c.restore();
 
-    if (st.phase === 'construct') {
+    if (isConstruct) {
       const s = Math.max(1, Math.min(7, st.constrStep || 1));
+      const stepP = pose?.valid ? pose.stepProgress : 1;
+      const prog = (k) => (s > k ? 1 : s === k ? stepP : 0);
+      const colStep = (k, baseCol) => (s === k && stepP < 0.99 ? PAL.gold : baseCol);
       const cAct = ['O', 'I', 'G', 'H'].includes(st.active) ? st.active : 'O';
+      const stepsArr = (S8_CONSTRUCT_STEPS[cAct] && S8_CONSTRUCT_STEPS[cAct][lang === 'en' ? 'en' : 'zh']) || S8_CONSTRUCT_STEPS.O.zh;
       const unit = (vx, vy) => {
         const len = Math.hypot(vx, vy);
         return len > 1e-6 ? { x: vx / len, y: vy / len } : null;
@@ -4307,20 +4666,31 @@ const S8 = {
         const uBC = unit(C.x - B.x, C.y - B.y);
         if (s >= 2) p.dot(mAB.x, mAB.y, PAL.amber, 5, { label: 'M₁', dx: 6, dy: 12 });
         if (s >= 3) {
-          p.longLine(mAB.x, mAB.y, -(B.y - A.y), B.x - A.x, 'rgba(34,211,238,.6)', { dash: [5, 5], w: 1.8 });
-          if (uAB) p.rightAngle(mAB.x, mAB.y, uAB, { x: -uAB.y, y: uAB.x }, PAL.cyan, 0.4);
+          p.longLine(mAB.x, mAB.y, -(B.y - A.y), B.x - A.x, colStep(3, 'rgba(34,211,238,.65)'), { dash: [5, 5], w: s === 3 ? 2.4 : 1.8, progress: prog(3), glow: s === 3 ? 10 : 0 });
+          if (uAB && prog(3) >= 0.45) p.rightAngle(mAB.x, mAB.y, uAB, { x: -uAB.y, y: uAB.x }, colStep(3, PAL.cyan), 0.42);
         }
         if (s >= 4) {
           p.dot(mBC.x, mBC.y, PAL.amber, 4.5, { label: 'M₂', dx: 6, dy: 12 });
-          p.longLine(mBC.x, mBC.y, -(C.y - B.y), C.x - B.x, 'rgba(34,211,238,.6)', { dash: [5, 5], w: 1.8 });
-          if (uBC) p.rightAngle(mBC.x, mBC.y, uBC, { x: -uBC.y, y: uBC.x }, PAL.cyan, 0.4);
+          p.longLine(mBC.x, mBC.y, -(C.y - B.y), C.x - B.x, colStep(4, 'rgba(34,211,238,.65)'), { dash: [5, 5], w: s === 4 ? 2.4 : 1.8, progress: prog(4), glow: s === 4 ? 10 : 0 });
+          if (uBC && prog(4) >= 0.45) p.rightAngle(mBC.x, mBC.y, uBC, { x: -uBC.y, y: uBC.x }, colStep(4, PAL.cyan), 0.42);
         }
         if (s >= 6) {
-          p.seg(t.O.x, t.O.y, A.x, A.y, PAL.green, { dash: [4, 4], w: 1.5 });
-          p.seg(t.O.x, t.O.y, B.x, B.y, PAL.green, { dash: [4, 4], w: 1.5 });
-          p.seg(t.O.x, t.O.y, C.x, C.y, PAL.green, { dash: [4, 4], w: 1.5 });
+          const p6 = prog(6);
+          const col6 = colStep(6, PAL.green);
+          p.seg(t.O.x, t.O.y, A.x, A.y, col6, { dash: [4, 4], w: 1.7, progress: p6, glow: s === 6 ? 8 : 0 });
+          p.seg(t.O.x, t.O.y, B.x, B.y, col6, { dash: [4, 4], w: 1.7, progress: p6, glow: s === 6 ? 8 : 0 });
+          p.seg(t.O.x, t.O.y, C.x, C.y, col6, { dash: [4, 4], w: 1.7, progress: p6, glow: s === 6 ? 8 : 0 });
         }
-        if (s >= 7) p.arc(t.O.x, t.O.y, t.R, 'rgba(34,211,238,.82)', { w: 2.2, dash: [6, 6] });
+        if (s >= 7) {
+          const p7 = prog(7);
+          const sa = -Math.PI / 2;
+          const sw = p7 * Math.PI * 2;
+          p.arc(t.O.x, t.O.y, t.R, 'rgba(34,211,238,.22)', { dash: [5, 6], w: 1.3, glow: 0 });
+          p.arc(t.O.x, t.O.y, t.R, colStep(7, 'rgba(34,211,238,.88)'), { startAngle: sa, sweepAngle: sw, w: 2.5, glow: 10 });
+          if (s === 7 && p7 < 0.99) {
+            p.kineticDot(t.O.x + t.R * Math.cos(sa + sw), t.O.y + t.R * Math.sin(sa + sw), { r: 6 });
+          }
+        }
         if (s >= 5) {
           const outTag = t.outside.O ? (lang === 'en' ? ' (OUT)' : ' (形外)') : '';
           p.dot(t.O.x, t.O.y, PAL.cyan, 7, { label: `O${outTag}`, dx: 10, dy: -12, glow: 16 });
@@ -4329,79 +4699,100 @@ const S8 = {
         if (s >= 2) {
           p.dot(A.x, A.y, PAL.green, 7.5, { glow: 10 });
           p.dot(B.x, B.y, PAL.green, 7.5, { glow: 10 });
+          p.angleArc(A.x, A.y, Math.atan2(B.y - A.y, B.x - A.x), Math.atan2(C.y - A.y, C.x - A.x), 0.95, colStep(2, PAL.green), { fill: 'rgba(140,226,176,.14)' });
+          p.angleArc(B.x, B.y, Math.atan2(C.y - B.y, C.x - B.x), Math.atan2(A.y - B.y, A.x - B.x), 0.95, colStep(2, PAL.green), { fill: 'rgba(140,226,176,.14)' });
         }
-        if (s >= 3) p.longLine(A.x, A.y, t.I.x - A.x, t.I.y - A.y, 'rgba(52,211,153,.62)', { dash: [5, 5], w: 1.8 });
-        if (s >= 4) p.longLine(B.x, B.y, t.I.x - B.x, t.I.y - B.y, 'rgba(52,211,153,.62)', { dash: [5, 5], w: 1.8 });
+        if (s >= 3) p.longLine(A.x, A.y, t.I.x - A.x, t.I.y - A.y, colStep(3, 'rgba(52,211,153,.66)'), { dash: [5, 5], w: s === 3 ? 2.4 : 1.8, ray: true, progress: prog(3), glow: s === 3 ? 10 : 0 });
+        if (s >= 4) p.longLine(B.x, B.y, t.I.x - B.x, t.I.y - B.y, colStep(4, 'rgba(52,211,153,.66)'), { dash: [5, 5], w: s === 4 ? 2.4 : 1.8, ray: true, progress: prog(4), glow: s === 4 ? 10 : 0 });
         if (s >= 6) {
+          const p6 = prog(6);
+          const col6 = colStep(6, PAL.amber);
           for (const [P1, P2] of [[A, B], [B, C], [C, A]]) {
             const ft = M.footOfPerpendicular(t.I, P1, P2);
             if (ft.valid) {
-              p.seg(t.I.x, t.I.y, ft.x, ft.y, PAL.amber, { dash: [4, 4], w: 1.6 });
-              p.dot(ft.x, ft.y, PAL.amber, 4);
-              const uR = unit(t.I.x - ft.x, t.I.y - ft.y);
-              const uS = unit(P2.x - P1.x, P2.y - P1.y);
-              if (uR && uS) p.rightAngle(ft.x, ft.y, uR, uS, PAL.amber, 0.36);
+              p.seg(t.I.x, t.I.y, ft.x, ft.y, col6, { dash: [4, 4], w: 1.7, progress: p6, glow: s === 6 ? 8 : 0 });
+              if (p6 >= 0.7) {
+                p.dot(ft.x, ft.y, PAL.amber, 4);
+                const uR = unit(t.I.x - ft.x, t.I.y - ft.y);
+                const uS = unit(P2.x - P1.x, P2.y - P1.y);
+                if (uR && uS) p.rightAngle(ft.x, ft.y, uR, uS, col6, 0.36);
+              }
             }
           }
         }
-        if (s >= 7) p.arc(t.I.x, t.I.y, t.r, 'rgba(52,211,153,.82)', { w: 2.2, dash: [6, 6] });
+        if (s >= 7) {
+          const p7 = prog(7);
+          const sa = -Math.PI / 2;
+          const sw = p7 * Math.PI * 2;
+          p.arc(t.I.x, t.I.y, t.r, 'rgba(140,226,176,.22)', { dash: [5, 6], w: 1.3, glow: 0 });
+          p.arc(t.I.x, t.I.y, t.r, colStep(7, 'rgba(52,211,153,.88)'), { startAngle: sa, sweepAngle: sw, w: 2.5, glow: 10 });
+          if (s === 7 && p7 < 0.99) {
+            p.kineticDot(t.I.x + t.r * Math.cos(sa + sw), t.I.y + t.r * Math.sin(sa + sw), { r: 6 });
+          }
+        }
         if (s >= 5) p.dot(t.I.x, t.I.y, PAL.green, 7, { label: 'I', dx: 10, dy: -12, glow: 16 });
       } else if (cAct === 'G') {
         const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
         const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
         const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
         if (s >= 2) p.dot(mBC.x, mBC.y, PAL.amber, 5, { label: 'M_BC', dx: 6, dy: 12 });
-        if (s >= 3) p.seg(A.x, A.y, mBC.x, mBC.y, 'rgba(251,191,36,.7)', { dash: [5, 5], w: 1.9 });
+        if (s >= 3) p.seg(A.x, A.y, mBC.x, mBC.y, colStep(3, 'rgba(251,191,36,.72)'), { dash: [5, 5], w: s === 3 ? 2.5 : 1.9, progress: prog(3), glow: s === 3 ? 10 : 0 });
         if (s >= 4) {
           p.dot(mAC.x, mAC.y, PAL.amber, 5, { label: 'M_AC', dx: 6, dy: -12 });
-          p.seg(B.x, B.y, mAC.x, mAC.y, 'rgba(251,191,36,.7)', { dash: [5, 5], w: 1.9 });
+          p.seg(B.x, B.y, mAC.x, mAC.y, colStep(4, 'rgba(251,191,36,.72)'), { dash: [5, 5], w: s === 4 ? 2.5 : 1.9, progress: prog(4), glow: s === 4 ? 10 : 0 });
         }
         if (s >= 6) {
           p.dot(mAB.x, mAB.y, PAL.amber, 4.5, { label: 'M_AB', dx: 6, dy: 12 });
-          p.seg(C.x, C.y, mAB.x, mAB.y, 'rgba(251,191,36,.55)', { dash: [4, 4], w: 1.6 });
-          p.label('2 : 1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dy: -10, size: 11.5, color: PAL.amber, align: 'center', bold: true, pill: true });
+          p.seg(C.x, C.y, mAB.x, mAB.y, colStep(6, 'rgba(251,191,36,.6)'), { dash: [4, 4], w: 1.8, progress: prog(6), glow: s === 6 ? 8 : 0 });
+          if (prog(6) >= 0.45) p.label('2 : 1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dy: -10, size: 11.5, color: PAL.gold, align: 'center', bold: true, pill: true });
         }
         if (s >= 7) {
-          p.seg(t.G.x, t.G.y, A.x, A.y, PAL.green, { dash: [4, 4], w: 1.4 });
-          p.seg(t.G.x, t.G.y, B.x, B.y, PAL.green, { dash: [4, 4], w: 1.4 });
-          p.seg(t.G.x, t.G.y, C.x, C.y, PAL.green, { dash: [4, 4], w: 1.4 });
+          const p7 = prog(7);
+          const col7 = colStep(7, PAL.green);
+          p.seg(t.G.x, t.G.y, A.x, A.y, col7, { dash: [4, 4], w: 1.6, progress: p7, glow: s === 7 ? 8 : 0 });
+          p.seg(t.G.x, t.G.y, B.x, B.y, col7, { dash: [4, 4], w: 1.6, progress: p7, glow: s === 7 ? 8 : 0 });
+          p.seg(t.G.x, t.G.y, C.x, C.y, col7, { dash: [4, 4], w: 1.6, progress: p7, glow: s === 7 ? 8 : 0 });
         }
         if (s >= 5) p.dot(t.G.x, t.G.y, PAL.amber, 7, { label: 'G', dx: 10, dy: -12, glow: 16 });
       } else {
         const fD = M.footOfPerpendicular(A, B, C);
         const fE = M.footOfPerpendicular(B, A, C);
         const fF = M.footOfPerpendicular(C, A, B);
-        const drawAlt = (V, S1, S2, ft, lbl, showLine, dyOff = 12) => {
+        const drawAlt = (stepNo, V, S1, S2, ft, lbl, showLine, dyOff = 12) => {
           if (!ft.valid) return;
+          const pr = prog(stepNo);
+          const col = colStep(stepNo, PAL.pink);
           if (!ft.onSegment) {
             const anchor = Math.hypot(ft.x - S1.x, ft.y - S1.y) <= Math.hypot(ft.x - S2.x, ft.y - S2.y) ? S1 : S2;
-            p.seg(anchor.x, anchor.y, ft.x, ft.y, 'rgba(148,163,184,.58)', { dash: [4, 4], w: 1.4 });
+            p.seg(anchor.x, anchor.y, ft.x, ft.y, 'rgba(148,163,184,.58)', { dash: [4, 4], w: 1.4, progress: pr });
           }
-          p.seg(V.x, V.y, ft.x, ft.y, PAL.pink, { w: 2 });
+          p.seg(V.x, V.y, ft.x, ft.y, col, { w: s === stepNo ? 2.5 : 2, progress: pr, glow: s === stepNo ? 10 : 0 });
           if (showLine) p.longLine(V.x, V.y, -(S2.y - S1.y), S2.x - S1.x, 'rgba(244,114,182,.45)', { dash: [5, 5], w: 1.4 });
-          p.dot(ft.x, ft.y, PAL.amber, 4.5, { label: lbl, dx: 6, dy: dyOff });
-          const uAlt = unit(V.x - ft.x, V.y - ft.y);
-          const uSide = unit(S2.x - S1.x, S2.y - S1.y);
-          if (uAlt && uSide) p.rightAngle(ft.x, ft.y, uAlt, uSide, PAL.amber, 0.4);
+          if (pr >= 0.72) {
+            p.dot(ft.x, ft.y, PAL.amber, 4.5, { label: lbl, dx: 6, dy: dyOff });
+            const uAlt = unit(V.x - ft.x, V.y - ft.y);
+            const uSide = unit(S2.x - S1.x, S2.y - S1.y);
+            if (uAlt && uSide) p.rightAngle(ft.x, ft.y, uAlt, uSide, colStep(stepNo, PAL.amber), 0.4);
+          }
         };
         if (s >= 2) {
-          p.longLine(B.x, B.y, C.x - B.x, C.y - B.y, 'rgba(148,163,184,.38)', { dash: [5, 6], w: 1.3 });
+          p.longLine(B.x, B.y, C.x - B.x, C.y - B.y, colStep(2, 'rgba(148,163,184,.42)'), { dash: [5, 6], w: 1.4, progress: prog(2) });
           if (fD.valid && !fD.onSegment) {
             const anchor = Math.hypot(fD.x - B.x, fD.y - B.y) <= Math.hypot(fD.x - C.x, fD.y - C.y) ? B : C;
-            p.seg(anchor.x, anchor.y, fD.x, fD.y, 'rgba(251,191,36,.65)', { dash: [4, 4], w: 1.5 });
+            p.seg(anchor.x, anchor.y, fD.x, fD.y, colStep(2, 'rgba(251,191,36,.68)'), { dash: [4, 4], w: 1.6, progress: prog(2) });
           }
         }
-        if (s >= 3) drawAlt(A, B, C, fD, 'D', s >= 5, 12);
-        if (s >= 4) drawAlt(B, A, C, fE, 'E', s >= 5, 12);
+        if (s >= 3) drawAlt(3, A, B, C, fD, 'D', s >= 5, 12);
+        if (s >= 4) drawAlt(4, B, A, C, fE, 'E', s >= 5, 12);
         if (s >= 6) {
           const fDy = (fE.valid && fF.valid && Math.hypot(fF.x - fE.x, fF.y - fE.y) < 0.4) ? -14 : 12;
-          drawAlt(C, A, B, fF, 'F', true, fDy);
+          drawAlt(6, C, A, B, fF, 'F', true, fDy);
         }
         if (s >= 7) {
           p.dot(t.O.x, t.O.y, PAL.cyan, 4.5, { label: 'O', dx: -12, dy: -10 });
           p.dot(t.G.x, t.G.y, PAL.amber, 4.5, { label: 'G', dx: 8, dy: -10 });
           if (t.eulerLineValid) {
-            p.longLine(t.O.x, t.O.y, t.H.x - t.O.x, t.H.y - t.O.y, 'rgba(251,191,36,.72)', { dash: [6, 5], w: 1.7 });
+            p.longLine(t.O.x, t.O.y, t.H.x - t.O.x, t.H.y - t.O.y, PAL.gold, { dash: [6, 5], w: 2.1, progress: prog(7), glow: 10 });
           }
         }
         if (s >= 5) {
@@ -4409,27 +4800,70 @@ const S8 = {
           p.dot(t.H.x, t.H.y, PAL.pink, 7, { label: `H${outTag}`, dx: 10, dy: 14, glow: 16 });
         }
       }
+      drawConditionPill(c, `${cAct} · ${stepsArr[s - 1]}`, p.a, { compact, size: compact ? 13 : 15.5 });
     } else {
       const act = st.active;
       const sides = [[A, B, C], [B, C, A], [C, A, B]];
-      if (act === 'O') {
-        for (const [p1, p2] of sides) p.longLine((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, -(p2.y - p1.y), p2.x - p1.x, 'rgba(34,211,238,.4)', { dash: [5, 6], w: 1.4 });
-        p.arc(t.O.x, t.O.y, t.R, 'rgba(34,211,238,.75)', { w: 2, dash: [6, 6] });
-      } else if (act === 'I') {
-        for (const v of [A, B, C]) p.longLine(v.x, v.y, t.I.x - v.x, t.I.y - v.y, 'rgba(52,211,153,.45)', { dash: [5, 6], w: 1.4 });
-        p.arc(t.I.x, t.I.y, t.r, 'rgba(52,211,153,.7)', { w: 2, dash: [6, 6] });
-        if (st.show2019Bisector) {
-          p.longLine(C.x, C.y, t.I.x - C.x, t.I.y - C.y, PAL.pink, { w: 2.5 });
-          const footAB = M.footOfPerpendicular(t.I, A, B);
-          if (footAB.valid) {
-            p.seg(t.I.x, t.I.y, footAB.x, footAB.y, PAL.amber, { dash: [3, 4], w: 1.8 });
-            p.label(`r = ${fmtN(t.r)}`, t.I.x, (t.I.y + footAB.y) / 2, { dx: 8, size: 11.5, color: PAL.amber, pill: true });
+      if (pose?.mode === 'equilateral') {
+        p.arc(t.O.x, t.O.y, t.R, 'rgba(155,238,255,.22)', { dash: [5, 6], w: 1.4, glow: 0 });
+        p.arc(t.O.x, t.O.y, t.R, PAL.gold, { startAngle: pose.startAngle, sweepAngle: pose.sweepAngle, w: 2.8, glow: 10 });
+        p.arc(t.I.x, t.I.y, t.r, PAL.blue, { w: 2.1, dash: [5, 5], glow: 6 });
+        p.kineticDot(pose.P.x, pose.P.y, { r: 6.5 });
+      } else if (pose?.mode === 'dse2019') {
+        for (const v of [A, B, C]) p.longLine(v.x, v.y, t.I.x - v.x, t.I.y - v.y, 'rgba(52,211,153,.35)', { dash: [5, 6], w: 1.3 });
+        p.longLine(C.x, C.y, t.I.x - C.x, t.I.y - C.y, PAL.pink, { w: 2.6, ray: true, progress: pose.bisectorReveal, glow: 8 });
+        const footAB = M.footOfPerpendicular(t.I, A, B);
+        if (footAB.valid && pose.radiusReveal > 0.01) {
+          p.seg(t.I.x, t.I.y, footAB.x, footAB.y, PAL.gold, { dash: [3, 4], w: 2.0, progress: pose.radiusReveal, glow: 8 });
+          if (pose.radiusReveal >= 0.7) p.label(`r = ${fmtN(t.r)}`, t.I.x, (t.I.y + footAB.y) / 2, { dx: 10, size: 11.5, color: PAL.gold, pill: true });
+        }
+        p.arc(t.I.x, t.I.y, t.r, 'rgba(140,226,176,.22)', { dash: [5, 6], w: 1.3, glow: 0 });
+        if (pose.incircleSweep > 0.01) {
+          p.arc(t.I.x, t.I.y, t.r, PAL.gold, { startAngle: -Math.PI / 2, sweepAngle: pose.incircleSweep, w: 2.6, glow: 10 });
+          if (pose.incircleSweep < Math.PI * 2 - 0.05) {
+            const ang = -Math.PI / 2 + pose.incircleSweep;
+            p.kineticDot(t.I.x + t.r * Math.cos(ang), t.I.y + t.r * Math.sin(ang), { r: 6 });
           }
         }
-      } else if (act === 'G') {
-        for (const [v, p1, p2] of sides) p.seg(v.x, v.y, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2, 'rgba(251,191,36,.55)', { dash: [5, 6], w: 1.5 });
       } else {
-        for (const [v, p1, p2] of sides) p.longLine(v.x, v.y, -(p2.y - p1.y), p2.x - p1.x, 'rgba(244,114,182,.45)', { dash: [5, 6], w: 1.4 });
+        if (act === 'O') {
+          for (const [p1, p2] of sides) p.longLine((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, -(p2.y - p1.y), p2.x - p1.x, 'rgba(34,211,238,.4)', { dash: [5, 6], w: 1.4 });
+          p.arc(t.O.x, t.O.y, t.R, 'rgba(34,211,238,.75)', { w: 2, dash: [6, 6] });
+        } else if (act === 'I') {
+          for (const v of [A, B, C]) p.longLine(v.x, v.y, t.I.x - v.x, t.I.y - v.y, 'rgba(52,211,153,.45)', { dash: [5, 6], w: 1.4 });
+          p.arc(t.I.x, t.I.y, t.r, 'rgba(52,211,153,.7)', { w: 2, dash: [6, 6] });
+          if (st.show2019Bisector) {
+            p.longLine(C.x, C.y, t.I.x - C.x, t.I.y - C.y, PAL.pink, { w: 2.5 });
+            const footAB = M.footOfPerpendicular(t.I, A, B);
+            if (footAB.valid) {
+              p.seg(t.I.x, t.I.y, footAB.x, footAB.y, PAL.amber, { dash: [3, 4], w: 1.8 });
+              p.label(`r = ${fmtN(t.r)}`, t.I.x, (t.I.y + footAB.y) / 2, { dx: 8, size: 11.5, color: PAL.amber, pill: true });
+            }
+          }
+        } else if (act === 'G') {
+          for (const [v, p1, p2] of sides) p.seg(v.x, v.y, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2, 'rgba(251,191,36,.55)', { dash: [5, 6], w: 1.5 });
+        } else {
+          for (const [v, p1, p2] of sides) p.longLine(v.x, v.y, -(p2.y - p1.y), p2.x - p1.x, 'rgba(244,114,182,.45)', { dash: [5, 6], w: 1.4 });
+        }
+      }
+
+      // Highlight right angle or obtuse angle during kinetic swing
+      if (pose?.mode === 'swing') {
+        if (pose.atRight) {
+          const abL = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+          const acL = Math.hypot(C.x - A.x, C.y - A.y) || 1;
+          p.rightAngle(A.x, A.y, { x: (B.x - A.x) / abL, y: (B.y - A.y) / abL }, { x: (C.x - A.x) / acL, y: (C.y - A.y) / acL }, PAL.gold, 0.62);
+        } else if (t.triangleType === 'obtuse') {
+          for (const [V, P1, P2] of [[A, B, C], [B, A, C], [C, A, B]]) {
+            const dotV = (P1.x - V.x) * (P2.x - V.x) + (P1.y - V.y) * (P2.y - V.y);
+            if (dotV < 0) {
+              p.angleArc(V.x, V.y, Math.atan2(P1.y - V.y, P1.x - V.x), Math.atan2(P2.y - V.y, P2.x - V.x), 1.3, PAL.pink, {
+                fill: 'rgba(255,156,134,.18)',
+              });
+              break;
+            }
+          }
+        }
       }
 
       if (st.euler && t.eulerLineValid) {
@@ -4439,17 +4873,17 @@ const S8 = {
         p.pulseDot(ex, ey, 'rgba(251,191,36,.8)', 3.8, 10);
       }
 
-      const showC = (k, pt, col, dx, dy, align = 'left') => {
+      const showC = (k, pt, col, dx, dy, align = 'left', forceHalo = false) => {
         if (!st.showAll && st.active !== k) return;
         const outTag = t.outside[k] ? (lang === 'en' ? ' (OUT)' : ' (形外)') : '';
         p.dot(pt.x, pt.y, col, st.active === k ? 7 : 5.5, { label: `${k}${outTag}`, dx, dy, align, glow: 14 });
-        if (st.active === k && p.isInside(pt.x, pt.y, 16)) {
+        if ((st.active === k || forceHalo) && p.isInside(pt.x, pt.y, 16)) {
           c.save();
           c.beginPath();
           c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4);
           c.clip();
           c.strokeStyle = col;
-          c.lineWidth = 1.3;
+          c.lineWidth = forceHalo ? 1.5 : 1.3;
           c.globalAlpha = 0.65;
           c.beginPath();
           c.arc(p.X(pt.x), p.Y(pt.y), 11 + Math.sin(time * 4) * 2.5, 0, Math.PI * 2);
@@ -4459,30 +4893,52 @@ const S8 = {
       };
       if (t.isEquilateral) {
         p.dot(t.G.x, t.G.y, PAL.amber, 7, { label: 'O = I = G = H', dx: 10, dy: -12, align: 'left', glow: 14 });
+        if (pose?.mode === 'equilateral' && p.isInside(t.G.x, t.G.y, 16)) {
+          c.save();
+          c.beginPath(); c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4); c.clip();
+          c.strokeStyle = PAL.gold;
+          c.lineWidth = 1.6;
+          c.globalAlpha = 0.65;
+          c.beginPath();
+          c.arc(p.X(t.G.x), p.Y(t.G.y), 12 + Math.sin(time * 4) * 3, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
       } else {
         const iLeftOfG = t.I.x <= t.G.x;
-        showC('O', t.O, PAL.cyan, 8, -14, 'left');
-        showC('I', t.I, PAL.green, iLeftOfG ? -10 : 10, 10, iLeftOfG ? 'right' : 'left');
-        showC('G', t.G, PAL.amber, iLeftOfG ? 10 : -10, -10, iLeftOfG ? 'left' : 'right');
-        showC('H', t.H, PAL.pink, 8, 16, 'left');
+        const obtHalo = Boolean(pose?.mode === 'swing' && t.triangleType === 'obtuse');
+        showC('O', t.O, PAL.cyan, 8, -14, 'left', obtHalo);
+        showC('I', t.I, PAL.green, iLeftOfG ? -10 : 10, 10, iLeftOfG ? 'right' : 'left', false);
+        showC('G', t.G, PAL.amber, iLeftOfG ? 10 : -10, -10, iLeftOfG ? 'left' : 'right', false);
+        showC('H', t.H, PAL.pink, 10, 16, 'left', obtHalo);
+      }
+
+      let pillText = '';
+      if (t.triangleType === 'obtuse') {
+        pillText = lang === 'en' ? 'Obtuse △: BOTH O & H lie outside!' : '鈍角 △：外心 O 同垂心 H 一齊喺形外！';
+      } else if (t.isEquilateral) {
+        pillText = lang === 'en' ? 'Equilateral △: O = I = G = H coincide' : '等邊 △：四心重合，歐拉線不唯一';
+      } else if (pose?.mode === 'swing' && pose.atRight) {
+        pillText = lang === 'en' ? 'Right △ (90°): O on hypotenuse mid, H at vertex' : '直角 △ (90°)：O 喺斜邊中點，H 喺直角頂點';
+      } else if (pose?.mode === 'swing') {
+        pillText = lang === 'en' ? 'Acute △: O, I, G, H all inside △' : '銳角 △：四心全部喺三角形內';
+      } else if (pose?.mode === 'dse2019') {
+        pillText = lang === 'en' ? 'pr = 2a · 8x − y − 60 = 0' : 'pr = 2a · 角平分線 8x − y − 60 = 0';
+      }
+      if (pillText) {
+        drawConditionPill(c, pillText, p.a, { compact, size: compact ? 13 : 16 });
       }
     }
 
     for (const h of this._handles) {
       const v = h.id === 'A' ? A : h.id === 'B' ? B : C;
-      p.dot(v.x, v.y, PAL.white, 6, { label: h.id, dx: -14, dy: -12, glow: 8 });
+      if (h.id === 'C' && pose?.mode === 'swing') {
+        p.kineticDot(v.x, v.y, { r: 7.5, label: 'C', dx: 12, dy: -12, align: 'left' });
+      } else {
+        p.dot(v.x, v.y, PAL.white, 6, { label: h.id, dx: -14, dy: -12, glow: 8 });
+      }
     }
-    const bannerY = Math.max(52, p.a.y - 13);
-    if (t.triangleType === 'obtuse') {
-      txt(c, lang === 'en' ? 'Obtuse △: BOTH O & H lie outside!' : '鈍角 △：外心 O 同垂心 H 一齊喺形外！', p.a.x + p.a.w / 2, bannerY, {
-        size: compact ? 11.5 : 13, color: PAL.pink, align: 'center', bold: true, pill: true, pillBorder: 'rgba(244,114,182,.55)',
-      });
-    } else if (t.isEquilateral) {
-      txt(c, lang === 'en' ? 'Equilateral △: O = I = G = H coincide' : '等邊 △：四心重合，歐拉線不唯一', p.a.x + p.a.w / 2, bannerY, {
-        size: compact ? 11.5 : 13, color: PAL.amber, align: 'center', bold: true, pill: true, pillBorder: 'rgba(251,191,36,.55)',
-      });
-    }
-    panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
+    panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
   },
 };
 
