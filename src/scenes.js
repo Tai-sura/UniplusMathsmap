@@ -35,42 +35,144 @@ function el(tag, attrs, ...kids) {
   return e;
 }
 
+function niceExpandBound(val, step, span, isMax, hardMin, hardMax) {
+  const safeStep = Number.isFinite(step) && step > 0 ? step : 0.5;
+  const grid = Math.max(safeStep, 0.5);
+  const pad = span <= 10 ? Math.max(1, safeStep * 2) : Math.max(2, safeStep * 4);
+  if (isMax) {
+    let next = Math.ceil((val + pad * 0.5) / grid) * grid;
+    if (next < val) next = Math.ceil(val / safeStep) * safeStep;
+    if (Number.isFinite(hardMax)) next = Math.min(hardMax, Math.max(next, Math.min(hardMax, val)));
+    return Math.round(next * 1000) / 1000;
+  }
+  let next = Math.floor((val - pad * 0.5) / grid) * grid;
+  if (next > val) next = Math.floor(val / safeStep) * safeStep;
+  if (Number.isFinite(hardMin)) next = Math.max(hardMin, Math.min(next, Math.max(hardMin, val)));
+  return Math.round(next * 1000) / 1000;
+}
+
 function sliderCtrl(o) {
   const fmt = o.fmt || ((v) => M.fmtNum(v, { dp: 2 }));
+  const stepNum = Number(o.step);
+  const hardMin = o.hardMin !== undefined ? Number(o.hardMin) : -1000;
+  const hardMax = o.hardMax !== undefined ? Number(o.hardMax) : 1000;
   const lbl = el('span', { cls: 'slabel', text: o.label });
   const out = el('span', { cls: 'sval' });
   const head = el('div', { cls: 'slider-head' }, lbl, out);
+  const initMin = Math.min(Number(o.min), Number.isFinite(Number(o.value)) ? Number(o.value) : Number(o.min));
+  const initMax = Math.max(Number(o.max), Number.isFinite(Number(o.value)) ? Number(o.value) : Number(o.max));
   const input = el('input', {
     type: 'range',
-    min: o.min,
-    max: o.max,
+    min: initMin,
+    max: initMax,
     step: o.step,
     value: o.value,
     'aria-label': o.ariaLabel || o.label,
   });
+  let userInteracting = false;
+  let lastLiveVal = NaN;
+  let lastLiveText = '';
   const syncPct = (v) => {
-    const span = Math.max(1e-9, Number(o.max) - Number(o.min));
-    const pct = Math.max(0, Math.min(100, ((Number(v) - Number(o.min)) / span) * 100));
+    const mn = Number(input.min);
+    const mx = Number(input.max);
+    const span = Math.max(1e-9, mx - mn);
+    const pct = Math.max(0, Math.min(100, ((Number(v) - mn) / span) * 100));
     input.style.setProperty('--pct', `${pct}%`);
   };
+  const endInteract = () => { userInteracting = false; };
+  input.addEventListener('pointerdown', () => { userInteracting = true; });
+  input.addEventListener('pointerup', endInteract);
+  input.addEventListener('pointercancel', endInteract);
+  input.addEventListener('change', endInteract);
   input.addEventListener('input', () => {
     const v = parseFloat(input.value);
     out.textContent = fmt(v);
     syncPct(v);
+    lastLiveVal = v;
+    lastLiveText = '';
     o.onInput(v);
   });
   const initV = parseFloat(input.value);
   out.textContent = fmt(initV);
   syncPct(initV);
   const wrap = el('label', { cls: 'slider' }, head, input);
+
+  const expandFor = (v) => {
+    let mn = Number(input.min);
+    let mx = Number(input.max);
+    const span = Math.max(1, mx - mn);
+    if (v < mn) {
+      mn = niceExpandBound(v, stepNum, span, false, hardMin, hardMax);
+      input.min = String(mn);
+    }
+    if (v > mx) {
+      mx = niceExpandBound(v, stepNum, span, true, hardMin, hardMax);
+      input.max = String(mx);
+    }
+    return { mn, mx };
+  };
+
   return {
     wrap,
     input,
     out,
-    set(v) {
-      input.value = v;
-      out.textContent = fmt(v);
-      syncPct(v);
+    setBounds(min, max, opts = {}) {
+      const nextMin = Number(min);
+      const nextMax = Number(max);
+      input.min = String(nextMin);
+      input.max = String(nextMax);
+      let cur = opts.value !== undefined ? Number(opts.value) : parseFloat(input.value);
+      if (!Number.isFinite(cur)) cur = nextMin;
+      if (opts.clamp) cur = Math.max(nextMin, Math.min(nextMax, cur));
+      input.value = String(cur);
+      out.textContent = fmt(cur);
+      syncPct(cur);
+      lastLiveVal = cur;
+      lastLiveText = '';
+      return cur;
+    },
+    set(v, opts = {}) {
+      const num = Number(v);
+      if (!Number.isFinite(num)) return;
+      if (opts.expand) expandFor(num);
+      input.value = String(num);
+      out.textContent = fmt(num);
+      syncPct(num);
+      lastLiveVal = num;
+      lastLiveText = '';
+    },
+    setKineticLive(active, v, opts = {}) {
+      const isLive = Boolean(active);
+      const wasLive = wrap.classList.contains('kinetic-live');
+      if (wasLive !== isLive) wrap.classList.toggle('kinetic-live', isLive);
+      if (!isLive) {
+        lastLiveVal = NaN;
+        lastLiveText = '';
+        return;
+      }
+      if (userInteracting) return;
+      const num = Number(v);
+      if (!Number.isFinite(num)) {
+        if (opts.displayText && opts.displayText !== lastLiveText) {
+          out.textContent = opts.displayText;
+          lastLiveText = opts.displayText;
+        }
+        return;
+      }
+      if (wasLive && Math.abs(num - lastLiveVal) < 1e-4 && (opts.displayText || '') === lastLiveText) return;
+      let mn = Number(input.min);
+      let mx = Number(input.max);
+      if (opts.expand) {
+        const b = expandFor(num);
+        mn = b.mn;
+        mx = b.mx;
+      }
+      const displayVal = opts.clampDisplay ? Math.max(mn, Math.min(mx, num)) : num;
+      input.value = String(displayVal);
+      out.textContent = opts.displayText !== undefined ? opts.displayText : fmt(num);
+      syncPct(displayVal);
+      lastLiveVal = num;
+      lastLiveText = opts.displayText || '';
     },
   };
 }
@@ -95,6 +197,7 @@ function makeKineticToggle(sceneObj, btnId, api) {
     () => {
       st.kineticDemo = !(st.kineticDemo !== false);
       if (st.kineticDemo && typeof api.replayLoop === 'function') api.replayLoop();
+      else if (!st.kineticDemo && typeof sceneObj._clearKineticSliderLive === 'function') sceneObj._clearKineticSliderLive(st);
       api.refresh();
     },
     { cls: kineticOn ? 'on' : '', color: 'var(--amber)' }
@@ -104,11 +207,13 @@ function makeKineticToggle(sceneObj, btnId, api) {
   sceneObj._syncKineticBtn = () => {
     const ref = sceneObj._kineticBtn;
     if (!ref?.btn?.isConnected) return;
-    const on = (sceneObj._st ? sceneObj._st.kineticDemo : st.kineticDemo) !== false;
+    const curSt = sceneObj._st || st;
+    const on = curSt.kineticDemo !== false;
     ref.btn.classList.toggle('on', on);
     ref.btn.textContent = on
       ? (ref.lang === 'en' ? 'Kinetic Demo: ON' : '動態示範：開')
       : (ref.lang === 'en' ? 'Kinetic Demo: OFF' : '動態示範：關');
+    if (!on && typeof sceneObj._clearKineticSliderLive === 'function') sceneObj._clearKineticSliderLive(null);
   };
   return kineticBtn;
 }
@@ -228,28 +333,36 @@ const S0 = {
       };
       const sX = sliderCtrl({
         label: lang === 'en' ? 'Usage x (GB)' : '用量 x (GB)',
-        min: 0, max: 20, step: 0.25, value: st.x,
+        min: 0, max: 20, step: 0.25, value: st.x, hardMin: 0, hardMax: 80,
         fmt: (v) => `${fmtN(v)} GB`,
         onInput: (v) => { api.set('x', v); upd(); api.explore(); api.check(); },
       });
+      const syncUsageXRange = () => {
+        const res = M.solvePlans(st.rateA, st.baseB, st.rateB, st.x);
+        const ix = res.intersection.classification === 'valid_practical' ? res.intersection.x : 10;
+        const targetMax = Math.max(20, Math.min(80, Math.ceil(Math.max(st.x ?? 0, ix * 1.25) / 5) * 5));
+        const clampedX = sX.setBounds(0, targetMax, { value: st.x, clamp: true });
+        if (clampedX !== st.x) st.x = clampedX;
+      };
       const sRateA = sliderCtrl({
         label: lang === 'en' ? 'Plan A $/GB' : 'Plan A 每 GB',
         min: 20, max: 160, step: 10, value: st.rateA,
         fmt: (v) => `$${fmtN(v)}`,
-        onInput: (v) => { api.set('rateA', v); upd(); api.explore(); api.check(); },
+        onInput: (v) => { api.set('rateA', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
       });
       const sBase = sliderCtrl({
         label: lang === 'en' ? 'Plan B Base' : 'Plan B 月費',
         min: 0, max: 700, step: 50, value: st.baseB,
         fmt: (v) => `$${fmtN(v)}`,
-        onInput: (v) => { api.set('baseB', v); upd(); api.explore(); api.check(); },
+        onInput: (v) => { api.set('baseB', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
       });
       const sRateB = sliderCtrl({
         label: lang === 'en' ? 'Plan B $/GB' : 'Plan B 每 GB',
         min: 20, max: 140, step: 10, value: st.rateB,
         fmt: (v) => `$${fmtN(v)}`,
-        onInput: (v) => { api.set('rateB', v); upd(); api.explore(); api.check(); },
+        onInput: (v) => { api.set('rateB', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
       });
+      syncUsageXRange();
       upd();
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sX.wrap, sRateA.wrap, sBase.wrap, sRateB.wrap, info));
     },
@@ -636,6 +749,9 @@ const S2 = {
   ctrls: {
     mc(api) {
       const lang = api.lang;
+      S2._m2Slider = null;
+      S2._syncKineticSliders = null;
+      S2._clearKineticSliderLive = null;
       const ms = sliderCtrl({
         label: lang === 'en' ? 'm (slope)' : 'm (斜率)',
         min: 20, max: 120, step: 5, value: api.st.m,
@@ -660,9 +776,33 @@ const S2 = {
       });
       const s2 = sliderCtrl({
         label: lang === 'en' ? 'L₂ slope m₂' : 'L₂ 斜率 m₂',
-        min: -4, max: 4, step: 0.25, value: st.m2,
-        onInput: (v) => { st.hvPair = false; st.m2 = v; st.kineticDemo = false; S2._syncKineticBtn?.(); api.explore(); api.check(); },
+        min: -4, max: 4, step: 0.05, value: st.m2,
+        onInput: (v) => {
+          st.hvPair = false;
+          st.m2 = v;
+          st.kineticDemo = false;
+          S2._syncKineticBtn?.();
+          S2._clearKineticSliderLive?.(null);
+          api.explore();
+          api.check();
+        },
       });
+      S2._m2Slider = s2;
+      S2._clearKineticSliderLive = (restoreSt) => {
+        s2.setKineticLive(false);
+        if (restoreSt && s2.input.isConnected && Number.isFinite(restoreSt.m2)) {
+          s2.set(Math.max(-4, Math.min(4, restoreSt.m2)));
+        }
+      };
+      S2._syncKineticSliders = (pose, curSt) => {
+        const active = Boolean(curSt && curSt.kineticDemo !== false && curSt.phase === 'perp' && !curSt.hvPair && pose?.valid && pose.phase === 'perp');
+        if (active && s2.input.isConnected) {
+          if (pose.m2 === null) s2.setKineticLive(true, NaN, { displayText: '∞' });
+          else s2.setKineticLive(true, pose.m2, { clampDisplay: true });
+        } else {
+          s2.setKineticLive(false);
+        }
+      };
       const hvBtn = choiceBtn(
         lang === 'en' ? 'Horiz ⊥ Vert Pair' : '水平⊥垂直特例',
         () => {
@@ -681,11 +821,24 @@ const S2 = {
       if (api.st.phase === 'perp') return S2.ctrls.m2(api);
       const lang = api.lang;
       const st = api.st;
+      S2._m2Slider = null;
+      S2._syncKineticSliders = null;
+      S2._clearKineticSliderLive = null;
       const stopKinetic = () => { st.kineticDemo = false; S2._syncKineticBtn?.(); };
-      const sx1 = sliderCtrl({ label: 'P₁ x₁', min: -5, max: 5, step: 0.5, value: st.x1, onInput: (v) => { st.x1 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
-      const sy1 = sliderCtrl({ label: 'P₁ y₁', min: -5, max: 5, step: 0.5, value: st.y1, onInput: (v) => { st.y1 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
-      const sx2 = sliderCtrl({ label: 'P₂ x₂', min: -5, max: 5, step: 0.5, value: st.x2, onInput: (v) => { st.x2 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
-      const sy2 = sliderCtrl({ label: 'P₂ y₂', min: -5, max: 5, step: 0.5, value: st.y2, onInput: (v) => { st.y2 = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); } });
+      const mkPtSlider = (lbl, key) => {
+        const cur = st[key] ?? 0;
+        return sliderCtrl({
+          label: lbl,
+          min: Math.min(-5, Math.floor(cur - 1)),
+          max: Math.max(5, Math.ceil(cur + 1)),
+          step: 0.5, value: cur, hardMin: -30, hardMax: 30,
+          onInput: (v) => { st[key] = v; st.moved2pt = true; stopKinetic(); syncR(); api.explore(); api.check(); },
+        });
+      };
+      const sx1 = mkPtSlider('P₁ x₁', 'x1');
+      const sy1 = mkPtSlider('P₁ y₁', 'y1');
+      const sx2 = mkPtSlider('P₂ x₂', 'x2');
+      const sy2 = mkPtSlider('P₂ y₂', 'y2');
       S2._coordSliders = { x1: sx1, y1: sy1, x2: sx2, y2: sy2 };
       const perpBtn = choiceBtn(
         st.showPerp
@@ -737,18 +890,22 @@ const S2 = {
   drag(id, px, py) {
     const p = this._p, st = this._st;
     if (!p || !st || st.phase !== 'twopoint') return;
-    const wx = Math.max(-5, Math.min(5, Math.round(p.invX(px) * 2) / 2));
-    const wy = Math.max(-5, Math.min(5, Math.round(p.invY(py) * 2) / 2));
+    const minX = Math.min(-5, Math.ceil((p.x0 + 0.3) * 2) / 2);
+    const maxX = Math.max(5, Math.floor((p.x1 - 0.3) * 2) / 2);
+    const minY = Math.min(-5, Math.ceil((p.y0 + 0.3) * 2) / 2);
+    const maxY = Math.max(5, Math.floor((p.y1 - 0.3) * 2) / 2);
+    const wx = Math.max(minX, Math.min(maxX, Math.round(p.invX(px) * 2) / 2));
+    const wy = Math.max(minY, Math.min(maxY, Math.round(p.invY(py) * 2) / 2));
     if (id === 'P1') { st.x1 = wx; st.y1 = wy; }
     else if (id === 'P2') { st.x2 = wx; st.y2 = wy; }
     st.moved2pt = true;
     st.kineticDemo = false;
     if (typeof S2._syncKineticBtn === 'function') S2._syncKineticBtn();
     if (S2._coordSliders) {
-      if (S2._coordSliders.x1?.input?.isConnected) S2._coordSliders.x1.set(st.x1);
-      if (S2._coordSliders.y1?.input?.isConnected) S2._coordSliders.y1.set(st.y1);
-      if (S2._coordSliders.x2?.input?.isConnected) S2._coordSliders.x2.set(st.x2);
-      if (S2._coordSliders.y2?.input?.isConnected) S2._coordSliders.y2.set(st.y2);
+      if (S2._coordSliders.x1?.input?.isConnected) S2._coordSliders.x1.set(st.x1, { expand: true });
+      if (S2._coordSliders.y1?.input?.isConnected) S2._coordSliders.y1.set(st.y1, { expand: true });
+      if (S2._coordSliders.x2?.input?.isConnected) S2._coordSliders.x2.set(st.x2, { expand: true });
+      if (S2._coordSliders.y2?.input?.isConnected) S2._coordSliders.y2.set(st.y2, { expand: true });
     }
     if (S2._readoutEl && S2._readoutEl.isConnected) {
       const l = S2._readoutLang || 'zh';
@@ -1005,6 +1162,7 @@ const S2 = {
         p.dot(1, 2, PAL.green, 5.5);
         p.rightAngle(1, 2, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.green, 0.55);
       }
+      this._syncKineticSliders?.(null, st);
       panelR(c, W, 80, this.getTelemetry(st, lang, opts), { hidden: hideInfo });
       return;
     }
@@ -1060,6 +1218,7 @@ const S2 = {
               : `陷阱 m₂=−m₁：m₁m₂=${fmtN(pose.prod)} ≠ −1 (${fmtN(pose.angleDeg)}°)`)
           : pose.conditionText;
       drawConditionPill(c, pillText, p.a, { compact, size: compact ? 13 : 16 });
+      this._syncKineticSliders?.(pose, st);
       panelR(c, W, 80, this.getTelemetry(st, lang, { ...opts, demoState: pose }), { hidden: hideInfo });
       return;
     }
@@ -1081,6 +1240,7 @@ const S2 = {
         }
       }
     }
+    this._syncKineticSliders?.(null, st);
     panelR(c, W, 80, this.getTelemetry(st, lang, opts), { hidden: hideInfo });
   },
 };
@@ -1213,7 +1373,8 @@ const S3 = {
         onInput: (v) => {
           st.fenceLen = v;
           st.trace = [];
-          sX.input.max = Math.max(13, Math.ceil(v / 2) + 2);
+          const nextMaxX = Math.max(13, Math.ceil(v / 2) + 2);
+          st.x = sX.setBounds(-1, nextMaxX, { value: st.x, clamp: true });
           upd();
           api.explore();
           api.check();
@@ -1554,7 +1715,14 @@ const S4 = {
       const b = sliderCtrl({ label: lang === 'en' ? 'b (horiz)' : 'b (1/b)', min: -2, max: 2, step: 0.5, value: st.b, onInput: (v) => { st.b = v; api.explore(); api.check(); } });
       const h = sliderCtrl({ label: 'h (x)', min: -4, max: 4, step: 0.5, value: st.h, onInput: (v) => { st.h = v; api.explore(); api.check(); } });
       const k = sliderCtrl({ label: 'k (y)', min: -4, max: 4, step: 0.5, value: st.k, onInput: (v) => { st.k = v; api.explore(); api.check(); } });
-      const sRef = sliderCtrl({ label: lang === 'en' ? 'Point P.x' : '取樣點 P.x', min: -5, max: 5, step: 0.5, value: st.refX ?? 4, onInput: (v) => { st.refX = v; api.explore(); api.check(); } });
+      const curRef = st.refX ?? 4;
+      const sRef = sliderCtrl({
+        label: lang === 'en' ? 'Point P.x' : '取樣點 P.x',
+        min: Math.min(-5, Math.floor(curRef - 1)),
+        max: Math.max(5, Math.ceil(curRef + 1)),
+        step: 0.5, value: curRef, hardMin: -30, hardMax: 30,
+        onInput: (v) => { st.refX = v; api.explore(); api.check(); },
+      });
       S4._refSlider = sRef;
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, famGroup, a.wrap, b.wrap, h.wrap, k.wrap, sRef.wrap));
     },
@@ -1596,8 +1764,10 @@ const S4 = {
   drag(_id, px, _py) {
     const p = this._p, st = this._st;
     if (!p || !st || st.phase === 'order') return;
-    st.refX = Math.max(-5, Math.min(5, Math.round(p.invX(px) * 2) / 2));
-    if (S4._refSlider?.input?.isConnected) S4._refSlider.set(st.refX);
+    const minX = Math.min(-5, Math.ceil((p.x0 + 0.3) * 2) / 2);
+    const maxX = Math.max(5, Math.floor((p.x1 - 0.3) * 2) / 2);
+    st.refX = Math.max(minX, Math.min(maxX, Math.round(p.invX(px) * 2) / 2));
+    if (S4._refSlider?.input?.isConnected) S4._refSlider.set(st.refX, { expand: true });
   },
   getTelemetry(st, lang, opts = {}) {
     if (st.phase === 'order') {
@@ -2152,7 +2322,7 @@ const S6 = {
   ints: {
     bisector: {
       goal: (st) => st.trail.length >= 3,
-      hint: { zh: '自由拖動綠色點 P，搵到 3 個 PA ≈ PB 嘅位置（可開 Snap 協助）', en: 'Drag P freely on the plane to collect 3 points where PA ≈ PB' },
+      hint: { zh: '自由拖動點 P，搵到 3 個 PA ≈ PB 嘅位置（可開 Snap 協助）', en: 'Drag P freely on the plane to collect 3 points where PA ≈ PB' },
       doneSay: { zh: '成功！所有 PA = PB 嘅點連成 AB 嘅垂直平分線。', en: 'Found! Every point with PA = PB lies on the perpendicular bisector of AB.' },
       doneDur: 4.0,
     },
@@ -2216,9 +2386,35 @@ const S6 = {
       );
 
       if (st.mode === 'bisector' || st.mode === 'diameter') {
+        const curBx = st.locusBx ?? 6;
         const sBx = sliderCtrl({
-          label: 'B.x', min: 0, max: 8, step: 0.5, value: st.locusBx ?? 6,
-          onInput: (v) => { st.locusBx = v; st.trail = []; api.explore(); api.check(); },
+          label: 'B.x',
+          min: Math.min(-4, Math.floor(curBx - 1)),
+          max: Math.max(10, Math.ceil(curBx + 1)),
+          step: 0.5,
+          value: curBx,
+          hardMin: -40,
+          hardMax: 40,
+          onInput: (v) => {
+            const ax = st.locusAx ?? 0;
+            const ay = st.locusAy ?? 0;
+            const by = st.locusBy ?? 0;
+            let nextBx = v;
+            if (Math.hypot(nextBx - ax, by - ay) < 0.5) {
+              const prevBx = st.locusBx ?? 6;
+              const dir = prevBx >= ax ? 1 : -1;
+              const mn = Number(sBx.input.min);
+              const mx = Number(sBx.input.max);
+              let cand = ax + dir * 0.5;
+              if (cand > mx || cand < mn) cand = ax - dir * 0.5;
+              nextBx = cand;
+              sBx.set(nextBx, { expand: true });
+            }
+            st.locusBx = nextBx;
+            st.trail = [];
+            api.explore();
+            api.check();
+          },
         });
         refSliders.bx = sBx;
         extraCtrls.push(sBx.wrap);
@@ -2241,19 +2437,26 @@ const S6 = {
         refSliders.ratio = sK;
         extraCtrls.push(sK.wrap);
       } else if (st.mode === 'circle') {
+        const curR = st.locusR ?? 3;
         const sR = sliderCtrl({
-          label: lang === 'en' ? 'Radius r' : '半徑 r', min: 1, max: 6, step: 0.5, value: st.locusR ?? 3,
+          label: lang === 'en' ? 'Radius r' : '半徑 r',
+          min: 1, max: Math.max(6, Math.ceil(curR + 1)), step: 0.5, value: curR,
+          hardMin: 0.5, hardMax: 20,
           onInput: (v) => { st.locusR = v; st.trail = []; api.explore(); api.check(); },
         });
         refSliders.r = sR;
         extraCtrls.push(sR.wrap);
       } else if (st.mode === 'parallel') {
+        const curRefK = st.locusRefK ?? 2;
         const sD = sliderCtrl({
           label: lang === 'en' ? 'Dist d' : '距離 d', min: 0.5, max: 4, step: 0.5, value: st.locusD ?? 2,
           onInput: (v) => { st.locusD = v; st.trail = []; api.explore(); api.check(); },
         });
         const sK = sliderCtrl({
-          label: lang === 'en' ? 'Line c' : '定線截距 c', min: -1, max: 5, step: 0.5, value: st.locusRefK ?? 2,
+          label: lang === 'en' ? 'Line c' : '定線截距 c',
+          min: Math.min(-2, Math.floor(curRefK - 1)),
+          max: Math.max(6, Math.ceil(curRefK + 1)),
+          step: 0.5, value: curRefK, hardMin: -30, hardMax: 30,
           onInput: (v) => { st.locusRefK = v; st.trail = []; api.explore(); api.check(); },
         });
         const sM = sliderCtrl({
@@ -2263,17 +2466,35 @@ const S6 = {
         refSliders.d = sD; refSliders.refK = sK; refSliders.m = sM;
         extraCtrls.push(sD.wrap, sK.wrap, sM.wrap);
       } else if (st.mode === 'midline') {
+        const curC1 = st.locusC1 ?? 5;
+        const curC2 = st.locusC2 ?? -1;
         const sM = sliderCtrl({
           label: lang === 'en' ? 'Slope m' : '斜率 m', min: -1.5, max: 1.5, step: 0.25, value: st.locusM ?? 0.5,
           onInput: (v) => { st.locusM = v; st.trail = []; api.explore(); api.check(); },
         });
         const sC1 = sliderCtrl({
-          label: 'c₁', min: 1, max: 7, step: 0.5, value: st.locusC1 ?? 5,
-          onInput: (v) => { st.locusC1 = Math.max(v, (st.locusC2 ?? -1) + 0.5); st.trail = []; api.explore(); api.check(); },
+          label: 'c₁',
+          min: Math.min(1, Math.floor(curC1 - 1)),
+          max: Math.max(7, Math.ceil(curC1 + 1)),
+          step: 0.5, value: curC1, hardMin: -30, hardMax: 30,
+          onInput: (v) => {
+            const guarded = Math.max(v, (st.locusC2 ?? -1) + 0.5);
+            st.locusC1 = guarded;
+            if (guarded !== v) sC1.set(guarded, { expand: true });
+            st.trail = []; api.explore(); api.check();
+          },
         });
         const sC2 = sliderCtrl({
-          label: 'c₂', min: -3, max: 3, step: 0.5, value: st.locusC2 ?? -1,
-          onInput: (v) => { st.locusC2 = Math.min(v, (st.locusC1 ?? 5) - 0.5); st.trail = []; api.explore(); api.check(); },
+          label: 'c₂',
+          min: Math.min(-3, Math.floor(curC2 - 1)),
+          max: Math.max(3, Math.ceil(curC2 + 1)),
+          step: 0.5, value: curC2, hardMin: -30, hardMax: 30,
+          onInput: (v) => {
+            const guarded = Math.min(v, (st.locusC1 ?? 5) - 0.5);
+            st.locusC2 = guarded;
+            if (guarded !== v) sC2.set(guarded, { expand: true });
+            st.trail = []; api.explore(); api.check();
+          },
         });
         refSliders.m = sM; refSliders.c1 = sC1; refSliders.c2 = sC2;
         extraCtrls.push(sM.wrap, sC1.wrap, sC2.wrap);
@@ -2286,21 +2507,33 @@ const S6 = {
         refSliders.ang = sAng;
         extraCtrls.push(sAng.wrap);
       } else if (st.mode === 'parabola') {
+        const curFy = st.locusFocusY ?? 4;
+        const curDir = st.locusDirK ?? 0;
         const sFy = sliderCtrl({
-          label: 'A.y', min: -3, max: 7, step: 0.5, value: st.locusFocusY ?? 4,
+          label: 'A.y',
+          min: Math.min(-3, Math.floor(curFy - 1)),
+          max: Math.max(7, Math.ceil(curFy + 1)),
+          step: 0.5, value: curFy, hardMin: -30, hardMax: 30,
           onInput: (v) => {
             const dk = st.locusDirK ?? 0;
-            st.locusFocusY = Math.abs(v - dk) < 1 ? (v >= dk ? dk + 1 : dk - 1) : v;
+            const guarded = Math.abs(v - dk) < 1 ? (v >= dk ? dk + 1 : dk - 1) : v;
+            st.locusFocusY = guarded;
+            if (guarded !== v) sFy.set(guarded, { expand: true });
             st.trail = [];
             api.explore();
             api.check();
           },
         });
         const sDir = sliderCtrl({
-          label: 'L: y=', min: -3, max: 6, step: 0.5, value: st.locusDirK ?? 0,
+          label: 'L: y=',
+          min: Math.min(-3, Math.floor(curDir - 1)),
+          max: Math.max(6, Math.ceil(curDir + 1)),
+          step: 0.5, value: curDir, hardMin: -30, hardMax: 30,
           onInput: (v) => {
             const fy = st.locusFocusY ?? 4;
-            st.locusDirK = Math.abs(fy - v) < 1 ? (v <= fy ? fy - 1 : fy + 1) : v;
+            const guarded = Math.abs(fy - v) < 1 ? (v <= fy ? fy - 1 : fy + 1) : v;
+            st.locusDirK = guarded;
+            if (guarded !== v) sDir.set(guarded, { expand: true });
             st.trail = [];
             api.explore();
             api.check();
@@ -2312,32 +2545,76 @@ const S6 = {
 
       const isApollonius = st.mode === 'apollonius';
       const isCircle = st.mode === 'circle';
-      const pxMin = isWideParabola ? -2 : isApollonius ? -3 : isCircle ? -7 : -2.5;
-      const pxMax = isWideParabola ? 18 : isApollonius ? 7 : isCircle ? 7 : 9.5;
-      const pyMin = isWideParabola ? -4 : isApollonius ? -1 : isCircle ? -7 : -3.5;
-      const pyMax = isWideParabola ? 16 : isApollonius ? 11 : isCircle ? 7 : 8.5;
-      const sPx = sliderCtrl({
-        label: 'P.x', min: pxMin, max: pxMax, step: 0.25, value: Math.max(pxMin, Math.min(pxMax, st.px)),
+      const basePxMin = isWideParabola ? -2 : isApollonius ? -3 : isCircle ? -7 : -2.5;
+      const basePxMax = isWideParabola ? 18 : isApollonius ? 7 : isCircle ? 7 : 9.5;
+      const basePyMin = isWideParabola ? -4 : isApollonius ? -1 : isCircle ? -7 : -3.5;
+      const basePyMax = isWideParabola ? 16 : isApollonius ? 11 : isCircle ? 7 : 8.5;
+      const pxMin = Math.min(basePxMin, Math.floor((st.px ?? 0) - 1));
+      const pxMax = Math.max(basePxMax, Math.ceil((st.px ?? 0) + 1));
+      const pyMin = Math.min(basePyMin, Math.floor((st.py ?? 0) - 1));
+      const pyMax = Math.max(basePyMax, Math.ceil((st.py ?? 0) + 1));
+      let sPx, sPy;
+      const lockKineticSibling = (lockX, lockY) => {
+        const kp = S6._lastKineticP;
+        if (st.kineticDemo !== false && kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
+          if (lockX) {
+            st.px = Math.round(kp.x * 20) / 20;
+            if (sPx?.input?.isConnected) sPx.set(st.px, { expand: true });
+          }
+          if (lockY) {
+            st.py = Math.round(kp.y * 20) / 20;
+            if (sPy?.input?.isConnected) sPy.set(st.py, { expand: true });
+          }
+        }
+      };
+      sPx = sliderCtrl({
+        label: 'P.x', min: pxMin, max: pxMax, step: 0.05, value: st.px, hardMin: -40, hardMax: 40,
         onInput: (v) => {
+          lockKineticSibling(false, true);
           st.px = v;
           st.kineticDemo = false;
           if (typeof S6._syncKineticBtn === 'function') S6._syncKineticBtn();
+          S6._clearKineticSliderLive?.(null);
           api.explore();
           api.check();
         },
       });
-      const sPy = sliderCtrl({
-        label: 'P.y', min: pyMin, max: pyMax, step: 0.25, value: Math.max(pyMin, Math.min(pyMax, st.py)),
+      sPy = sliderCtrl({
+        label: 'P.y', min: pyMin, max: pyMax, step: 0.05, value: st.py, hardMin: -40, hardMax: 40,
         onInput: (v) => {
+          lockKineticSibling(true, false);
           st.py = v;
           st.kineticDemo = false;
           if (typeof S6._syncKineticBtn === 'function') S6._syncKineticBtn();
+          S6._clearKineticSliderLive?.(null);
           api.explore();
           api.check();
         },
       });
       S6._pSliders = { px: sPx, py: sPy };
       S6._refSliders = refSliders;
+      S6._clearKineticSliderLive = (restoreSt) => {
+        const sl = S6._pSliders;
+        if (!sl) return;
+        sl.px?.setKineticLive(false);
+        sl.py?.setKineticLive(false);
+        if (restoreSt) {
+          if (sl.px?.input?.isConnected) sl.px.set(restoreSt.px, { expand: true });
+          if (sl.py?.input?.isConnected) sl.py.set(restoreSt.py, { expand: true });
+        }
+      };
+      S6._syncKineticSliders = (pose, curSt) => {
+        const sl = S6._pSliders;
+        if (!sl) return;
+        const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.P && Number.isFinite(pose.P.x) && Number.isFinite(pose.P.y));
+        if (active) {
+          if (sl.px?.input?.isConnected) sl.px.setKineticLive(true, pose.P.x, { expand: true });
+          if (sl.py?.input?.isConnected) sl.py.setKineticLive(true, pose.P.y, { expand: true });
+        } else {
+          sl.px?.setKineticLive(false);
+          sl.py?.setKineticLive(false);
+        }
+      };
 
       const subPresetDefs = {
         bisector: [
@@ -2425,6 +2702,7 @@ const S6 = {
             if (typeof api.replayLoop === 'function') api.replayLoop();
             api.refresh();
           } else {
+            S6._clearKineticSliderLive?.(st);
             api.refresh();
           }
         },
@@ -2440,6 +2718,7 @@ const S6 = {
         ref.btn.textContent = on
           ? (ref.lang === 'en' ? 'Kinetic Demo: ON' : '動態示範：開')
           : (ref.lang === 'en' ? 'Kinetic Demo: OFF' : '動態示範：關');
+        if (!on) S6._clearKineticSliderLive?.(null);
       };
 
       const snapBtn = choiceBtn(
@@ -2488,9 +2767,14 @@ const S6 = {
     const snap05 = (v) => Math.round(v * 2) / 2;
 
     if (id === 'A') {
-      st.locusAx = snap05(wx);
-      st.locusAy = snap05(wy);
-      st.trail = [];
+      const ax = snap05(wx);
+      const ay = snap05(wy);
+      const needsPair = st.mode === 'bisector' || st.mode === 'diameter' || st.mode === 'apollonius';
+      if (!needsPair || Math.hypot(ax - (st.locusBx ?? 6), ay - (st.locusBy ?? 0)) >= 1) {
+        st.locusAx = ax;
+        st.locusAy = ay;
+        st.trail = [];
+      }
       return;
     }
     if (id === 'B') {
@@ -2500,7 +2784,7 @@ const S6 = {
         st.locusBx = bx;
         st.locusBy = by;
         st.trail = [];
-        if (S6._refSliders?.bx?.input?.isConnected) S6._refSliders.bx.set(bx);
+        if (S6._refSliders?.bx?.input?.isConnected) S6._refSliders.bx.set(bx, { expand: true });
       }
       return;
     }
@@ -2539,23 +2823,23 @@ const S6 = {
       st.locusFocusX = fx;
       st.locusFocusY = fy;
       st.trail = [];
-      if (S6._refSliders?.fy?.input?.isConnected) S6._refSliders.fy.set(fy);
+      if (S6._refSliders?.fy?.input?.isConnected) S6._refSliders.fy.set(fy, { expand: true });
       return;
     }
     if (id === 'L') {
       if (st.mode === 'parallel') {
         const m = st.locusM ?? 0;
-        const rk = Math.max(-1.5, Math.min(5.5, snap05(wy - m * wx)));
+        const rk = Math.max(-30, Math.min(30, snap05(wy - m * wx)));
         st.locusRefK = rk;
         st.trail = [];
-        if (S6._refSliders?.refK?.input?.isConnected) S6._refSliders.refK.set(rk);
+        if (S6._refSliders?.refK?.input?.isConnected) S6._refSliders.refK.set(rk, { expand: true });
       } else if (st.mode === 'parabola') {
-        let dk = Math.max(-3, Math.min(6, snap05(wy)));
+        let dk = Math.max(-30, Math.min(30, snap05(wy)));
         const fy = st.locusFocusY ?? 4;
         if (Math.abs(fy - dk) < 1) dk = dk <= fy ? fy - 1 : fy + 1;
         st.locusDirK = dk;
         st.trail = [];
-        if (S6._refSliders?.dirK?.input?.isConnected) S6._refSliders.dirK.set(dk);
+        if (S6._refSliders?.dirK?.input?.isConnected) S6._refSliders.dirK.set(dk, { expand: true });
       }
       return;
     }
@@ -2565,11 +2849,11 @@ const S6 = {
       if (id === 'H1') {
         const c2 = st.locusC2 ?? -1;
         st.locusC1 = Math.max(cVal, c2 + 0.5);
-        if (S6._refSliders?.c1?.input?.isConnected) S6._refSliders.c1.set(st.locusC1);
+        if (S6._refSliders?.c1?.input?.isConnected) S6._refSliders.c1.set(st.locusC1, { expand: true });
       } else {
         const c1 = st.locusC1 ?? 5;
         st.locusC2 = Math.min(cVal, c1 - 0.5);
-        if (S6._refSliders?.c2?.input?.isConnected) S6._refSliders.c2.set(st.locusC2);
+        if (S6._refSliders?.c2?.input?.isConnected) S6._refSliders.c2.set(st.locusC2, { expand: true });
       }
       st.trail = [];
       return;
@@ -2577,6 +2861,7 @@ const S6 = {
 
     st.kineticDemo = false;
     if (typeof S6._syncKineticBtn === 'function') S6._syncKineticBtn();
+    S6._clearKineticSliderLive?.(null);
     const mode = st.mode || 'bisector';
     const cfg = resolveS6Config(st);
     const projectOntoLocus = (x0, y0, ev0) => {
@@ -2653,8 +2938,8 @@ const S6 = {
     st.px = wx;
     st.py = wy;
     if (S6._pSliders) {
-      if (S6._pSliders.px?.input?.isConnected) S6._pSliders.px.set(wx);
-      if (S6._pSliders.py?.input?.isConnected) S6._pSliders.py.set(wy);
+      if (S6._pSliders.px?.input?.isConnected) S6._pSliders.px.set(wx, { expand: true });
+      if (S6._pSliders.py?.input?.isConnected) S6._pSliders.py.set(wy, { expand: true });
     }
     const post = M.evaluateLocus(mode, { x: wx, y: wy }, cfg);
     if (post.valid && post.onLocus) {
@@ -2730,6 +3015,13 @@ const S6 = {
 
     if (mode === 'circle') {
       const r = cfg.r;
+      if (!ev.valid) {
+        return [
+          { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA = ${ev.PA != null ? fmtN(ev.PA) : '—'}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
+          { t: lang === 'en' ? '⚠ Invalid radius r' : '⚠ 半徑 r 無效', color: PAL.pink, size: 12.5, bold: true },
+          maskEq ? hiddenLine : { t: lang === 'en' ? 'Locus: —' : '軌跡方程：—', color: PAL.pink, size: 12.8, bold: true, mono: true },
+        ];
+      }
       const eqStr = useDist
         ? `√((x−${fmtN(cfg.A.x)})²+(y−${fmtN(cfg.A.y)})²)=${fmtN(r)} ⇒ ${ev.stdEq}`
         : `${ev.stdEq}`;
@@ -2740,11 +3032,18 @@ const S6 = {
           color: ev.onLocus ? PAL.green : PAL.amber, size: 13, bold: true,
         },
         maskEq ? hiddenLine : { t: eqStr, color: PAL.pink, size: 12.8, bold: true, mono: true },
-        maskEq ? hiddenLine : { t: ev.generalEq, color: PAL.dim, size: 11.8, mono: true },
+        maskEq ? hiddenLine : { t: ev.generalEq || '', color: PAL.dim, size: 11.8, mono: true },
       ];
     }
 
     if (mode === 'diameter') {
+      if (!ev.valid || !ev.center) {
+        return [
+          { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | ∠APB = —`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
+          { t: lang === 'en' ? '⚠ A = B (coincident — no diameter!)' : '⚠ A、B 重合（無法形成直徑！）', color: PAL.pink, size: 12.5, bold: true },
+          maskEq ? hiddenLine : { t: lang === 'en' ? 'Locus: —' : '軌跡方程：—', color: PAL.pink, size: 12.2, bold: true, mono: true },
+        ];
+      }
       const angTxt = ev.angleDeg != null ? `${fmtN(ev.angleDeg)}°` : '—';
       const dpTxt = ev.isExcludedEndpoint ? '—' : fmtN(ev.dotProduct);
       const statusTxt = ev.isExcludedEndpoint
@@ -2766,32 +3065,35 @@ const S6 = {
     if (mode === 'parallel') {
       const d = cfg.d;
       const m = st.locusM ?? 0;
-      const labels = ev.lines ? ev.lines.map((l) => l.label).join(' & ') : '';
+      const labels = ev.lines ? ev.lines.map((l) => l.label).join(' & ') : '—';
       const brName = ev.closerBranch === 0 ? 'Γ₁' : 'Γ₂';
+      const distTxt = ev.dist != null ? fmtN(ev.dist) : '—';
+      const sepTxt = ev.lineSeparation != null ? fmtN(ev.lineSeparation) : '—';
+      const voTxt = ev.verticalOffset != null ? fmtN(ev.verticalOffset) : '—';
       return [
-        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | d(P, L) = ${fmtN(ev.dist)}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
-        { t: lang === 'en' ? `Near ${brName} | 2d = ${fmtN(ev.lineSeparation)}` : `靠近 ${brName}｜兩軌跡間距 2d = ${fmtN(ev.lineSeparation)}`, color: PAL.amber, size: 12.2, bold: true, mono: true },
+        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | d(P, L) = ${distTxt}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
+        { t: lang === 'en' ? `Near ${brName} | 2d = ${sepTxt}` : `靠近 ${brName}｜兩軌跡間距 2d = ${sepTxt}`, color: PAL.amber, size: 12.2, bold: true, mono: true },
         maskEq ? hiddenLine : {
-          t: `${labels} (${useDist ? 'd=±' + fmtN(d) : (m === 0 ? '2 parallel lines!' : `Δc=±${fmtN(ev.verticalOffset)}`)})`,
+          t: `${labels} (${useDist ? 'd=±' + fmtN(d) : (m === 0 ? '2 parallel lines!' : `Δc=±${voTxt}`)})`,
           color: PAL.pink, size: 12.5, bold: true, mono: true,
         },
         {
-          t: ev.onLocus ? (lang === 'en' ? `d ≈ ${fmtN(d)} ✓ (On Parallel Locus)` : `距離 d ≈ ${fmtN(d)} ✓（位於兩平行軌跡上）`) : `|d − ${fmtN(d)}| = ${fmtN(ev.diff)}`,
+          t: ev.onLocus ? (lang === 'en' ? `d ≈ ${fmtN(d)} ✓ (On Parallel Locus)` : `距離 d ≈ ${fmtN(d)} ✓（位於兩平行軌跡上）`) : `|d − ${fmtN(d)}| = ${ev.diff != null ? fmtN(ev.diff) : '—'}`,
           color: ev.onLocus ? PAL.green : PAL.amber, size: 12.5, bold: true,
         },
       ];
     }
 
     if (mode === 'midline') {
-      const eqStr = !ev.valid
+      const eqStr = !ev.valid || !ev.line
         ? '—'
         : useDist
           ? `d₁=d₂ (×${fmtN(ev.alignScale)}) ⇒ ${ev.line.label}`
           : `${ev.line.label} (${ev.line.slopeLabel})`;
       return [
-        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | d₁=${fmtN(ev.d1)}, d₂=${fmtN(ev.d2)}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
+        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | d₁=${ev.d1 != null ? fmtN(ev.d1) : '—'}, d₂=${ev.d2 != null ? fmtN(ev.d2) : '—'}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
         {
-          t: ev.onLocus ? (lang === 'en' ? 'd₁ ≈ d₂ ✓ (Midline between L₁ & L₂)' : 'd₁ ≈ d₂ ✓（兩平行線正中線）') : `|d₁ − d₂| = ${fmtN(ev.diff)}`,
+          t: ev.onLocus ? (lang === 'en' ? 'd₁ ≈ d₂ ✓ (Midline between L₁ & L₂)' : 'd₁ ≈ d₂ ✓（兩平行線正中線）') : `|d₁ − d₂| = ${ev.diff != null ? fmtN(ev.diff) : '—'}`,
           color: ev.onLocus ? PAL.green : PAL.amber, size: 13, bold: true,
         },
         maskEq ? hiddenLine : { t: lang === 'en' ? `Midline: ${eqStr}` : `中線方程：${eqStr}`, color: PAL.pink, size: 13, bold: true, mono: true },
@@ -2802,18 +3104,20 @@ const S6 = {
       const dirLabel = ev.opens === 'up'
         ? (lang === 'en' ? 'Opens Up' : '開口向上')
         : (lang === 'en' ? 'Opens Down' : '開口向下');
-      const eqStr = !ev.valid
+      const eqStr = !ev.valid || !ev.focus || !ev.vertex
         ? '—'
         : useDist
           ? `√((x−${fmtN(ev.focus.x)})²+(y−${fmtN(ev.focus.y)})²)=|y−${fmtN(ev.dirK)}|`
           : `${ev.vertexEq} · V(${fmtN(ev.vertex.x)},${fmtN(ev.vertex.y)})`;
       return [
-        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PN=${fmtN(ev.dL)}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
+        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${ev.PA != null ? fmtN(ev.PA) : '—'}, PN=${ev.dL != null ? fmtN(ev.dL) : '—'}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
         {
-          t: ev.onLocus
-            ? (lang === 'en' ? `PA ≈ PN ✓ (${dirLabel})` : `PA ≈ PN ✓（${dirLabel}）`)
-            : `|PA − PN| = ${fmtN(ev.diff)} · ${dirLabel}`,
-          color: ev.onLocus ? PAL.green : PAL.amber, size: 12.5, bold: true,
+          t: !ev.valid
+            ? (lang === 'en' ? '⚠ Focus lies on directrix!' : '⚠ 焦點與準線重合！')
+            : ev.onLocus
+              ? (lang === 'en' ? `PA ≈ PN ✓ (${dirLabel})` : `PA ≈ PN ✓（${dirLabel}）`)
+              : `|PA − PN| = ${ev.diff != null ? fmtN(ev.diff) : '—'} · ${dirLabel}`,
+          color: !ev.valid ? PAL.pink : (ev.onLocus ? PAL.green : PAL.amber), size: 12.5, bold: true,
         },
         maskEq ? hiddenLine : { t: eqStr, color: PAL.pink, size: 12.2, bold: true, mono: true },
         maskEq ? hiddenLine : { t: ev.standardEq || '', color: PAL.dim, size: 11.8, mono: true },
@@ -2836,16 +3140,16 @@ const S6 = {
           maskEq ? hiddenLine : { t: ev.line ? ev.line.label : '—', color: PAL.pink, size: 12.8, bold: true, mono: true },
         ];
       }
-      const rDiff = ev.ratioDiff ?? Math.abs(ev.PA - kVal * ev.PB);
+      const rDiff = ev.ratioDiff ?? (ev.PA != null && ev.PB != null ? Math.abs(ev.PA - kVal * ev.PB) : null);
       return [
-        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PB=${fmtN(ev.PB)} | PA/PB=${ratioTxt}`, color: PAL.cyan, size: 12.6, bold: true, mono: true },
-        ev.valid
+        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${ev.PA != null ? fmtN(ev.PA) : '—'}, PB=${ev.PB != null ? fmtN(ev.PB) : '—'} | PA/PB=${ratioTxt}`, color: PAL.cyan, size: 12.6, bold: true, mono: true },
+        ev.valid && ev.centerFrac
           ? { t: `C(${ev.centerFrac.x}, ${ev.centerFrac.y}) · r = ${fmtN(ev.r)} (k = ${fmtN(kVal)})`, color: PAL.gold, size: 12.2, bold: true, mono: true }
           : { t: lang === 'en' ? 'Invalid A, B or k' : 'A、B 或 k 無效', color: PAL.pink, size: 12.2, bold: true },
         {
           t: ev.onLocus
             ? (lang === 'en' ? `PA = ${fmtN(kVal)}·PB ✓ (On Apollonius Circle)` : `PA = ${fmtN(kVal)}·PB ✓（位於 Apollonius 圓）`)
-            : (lang === 'en' ? `|PA − ${fmtN(kVal)}·PB| = ${fmtN(rDiff)}` : `|PA − ${fmtN(kVal)}·PB| = ${fmtN(rDiff)}`),
+            : (lang === 'en' ? `|PA − ${fmtN(kVal)}·PB| = ${rDiff != null ? fmtN(rDiff) : '—'}` : `|PA − ${fmtN(kVal)}·PB| = ${rDiff != null ? fmtN(rDiff) : '—'}`),
           color: ev.onLocus ? PAL.green : PAL.amber, size: 12.2, bold: true,
         },
         maskEq ? hiddenLine : { t: ev.valid ? ev.stdFracEq : '—', color: PAL.pink, size: 12.2, bold: true, mono: true },
@@ -2856,7 +3160,7 @@ const S6 = {
     const brTxt = ev.closerBranch === 0 ? 'Γ₁' : 'Γ₂';
     const acuteTxt = ev.acuteAngleDeg != null ? `${fmtN(ev.acuteAngleDeg)}°` : '—';
     return [
-      { t: lang === 'en' ? `d₁=${fmtN(ev.d1)}, d₂=${fmtN(ev.d2)} | ∠=${acuteTxt} (${brTxt})` : `d₁=${fmtN(ev.d1)}，d₂=${fmtN(ev.d2)}｜夾角 ${acuteTxt}（${brTxt}）`, color: PAL.cyan, size: 13, bold: true, mono: true },
+      { t: lang === 'en' ? `d₁=${ev.d1 != null ? fmtN(ev.d1) : '—'}, d₂=${ev.d2 != null ? fmtN(ev.d2) : '—'} | ∠=${acuteTxt} (${brTxt})` : `d₁=${ev.d1 != null ? fmtN(ev.d1) : '—'}，d₂=${ev.d2 != null ? fmtN(ev.d2) : '—'}｜夾角 ${acuteTxt}（${brTxt}）`, color: PAL.cyan, size: 13, bold: true, mono: true },
       maskEq ? hiddenLine : { t: `${labels} (2 ⊥ lines!)`, color: PAL.pink, size: 12.5, bold: true, mono: true },
       { t: ev.onLocus ? (lang === 'en' ? 'Equidistant to both lines ✓' : '與兩相交線等距 ✓') : (lang === 'en' ? 'Drag onto either bisector' : '拖至任一角平分線體驗等距'), color: ev.onLocus ? PAL.green : PAL.amber, size: 12.5, bold: true },
     ];
@@ -3154,8 +3458,8 @@ const S6 = {
     } else if (mode === 'diameter') {
       const A = cfg.A, B = cfg.B;
       p.seg(A.x, A.y, B.x, B.y, kOn ? 'rgba(255,225,175,.85)' : 'rgba(226,232,240,.5)', { w: kOn ? 2.3 : 2 });
-      if (revealLocus && drawEv.valid) {
-        if (kOn) {
+      if (revealLocus && drawEv.valid && drawEv.center) {
+        if (kOn && pose?.center && Number.isFinite(pose.r)) {
           p.arc(pose.center.x, pose.center.y, pose.r, guideGold, { dash: [6, 6], w: 1.5, glow: 0 });
           p.arc(pose.center.x, pose.center.y, pose.r, PAL.gold, { startAngle: pose.startAngle, sweepAngle: pose.sweepAngle, w: 3.2, glow: 10 });
           p.dot(drawEv.center.x, drawEv.center.y, PAL.cream, 3.8, { label: `M(${fmtN(drawEv.center.x)},${fmtN(drawEv.center.y)})`, dx: 0, dy: 16, align: 'center', size: 11, pill: true });
@@ -3169,7 +3473,7 @@ const S6 = {
       if (kOn) {
         p.seg(drawP.x, drawP.y, A.x, A.y, PAL.blue, { w: 2.4, glow: 8 });
         p.seg(drawP.x, drawP.y, B.x, B.y, PAL.blue, { w: 2.4, glow: 8 });
-        if (!pose.nearEndpoint && drawEv.valid && drawEv.PA > 0.25 && drawEv.PB > 0.25) {
+        if (!pose?.nearEndpoint && drawEv.valid && drawEv.PA > 0.25 && drawEv.PB > 0.25) {
           p.rightAngle(
             drawP.x, drawP.y,
             { x: (A.x - drawP.x) / drawEv.PA, y: (A.y - drawP.y) / drawEv.PA },
@@ -3206,7 +3510,7 @@ const S6 = {
           p.label(lbl, pt.x, pt.y, { dx: pt === A ? -8 : 8, dy: 15, size: 11.5, color: PAL.pink, align: pt === A ? 'right' : 'left' });
         }
       }
-      if ((!kOn && drawEv.isExcludedEndpoint) || (kOn && pose.nearEndpoint)) {
+      if ((!kOn && drawEv.isExcludedEndpoint) || (kOn && pose?.nearEndpoint)) {
         txt(
           c,
           lang === 'en' ? '⚠ Exclude endpoints A & B (∠APB undefined)' : '⚠ 剔除端點 A、B（∠APB 無定義）',
@@ -3507,6 +3811,7 @@ const S6 = {
         { size: 13.5 }
       );
     }
+    this._syncKineticSliders?.(kOn ? pose : null, st);
     panelR(c, W, 80, this.getTelemetry(st, lang, { teacherMode: opts.teacherMode, demoPoint: kOn ? drawP : null }), { hidden: hideInfo });
   },
 };
@@ -3601,6 +3906,11 @@ const S7 = {
   ctrls: {
     def(api) {
       const st = api.st;
+      S7._lineSlider = null;
+      S7._lineSliders = null;
+      S7._crossSliders = null;
+      S7._syncKineticSliders = null;
+      S7._clearKineticSliderLive = null;
       const mk = (k, min, max) => sliderCtrl({ label: k, min, max, step: 1, value: st[k], onInput: (v) => { st[k] = v; api.explore(); api.check(); } });
       const leadGroup = el(
         'div', { cls: 'seg-group' },
@@ -3619,7 +3929,11 @@ const S7 = {
       const lang = api.lang;
       const st = api.st;
       const m = st.lineM ?? 1;
-      const stopKinetic = () => { st.kineticDemo = false; S7._syncKineticBtn?.(); };
+      const stopKinetic = () => {
+        st.kineticDemo = false;
+        S7._syncKineticBtn?.();
+        S7._clearKineticSliderLive?.(null);
+      };
       const snapBtn = choiceBtn(lang === 'en' ? '✨ Analytic Tangent (Δ=0)' : '✨ 一鍵解析相切 (Δ=0)', () => {
         stopKinetic();
         if (st.lineKind === 'vertical') {
@@ -3637,19 +3951,71 @@ const S7 = {
       const kBtn = makeKineticToggle(S7, 'btn-s7-kinetic', api);
 
       if (st.lineKind === 'vertical') {
-        const s = sliderCtrl({ label: 'x₀', min: -7, max: 7, step: 0.5, value: st.xVert, onInput: (v) => { st.xVert = v; stopKinetic(); api.explore(); api.check(); } });
+        const s = sliderCtrl({
+          label: 'x₀', min: -7.5, max: 7.5, step: 0.05, value: st.xVert, hardMin: -30, hardMax: 30,
+          onInput: (v) => { st.xVert = v; stopKinetic(); api.explore(); api.check(); },
+        });
         S7._lineSlider = s;
+        S7._lineSliders = { xVert: s };
+        S7._crossSliders = null;
+        S7._clearKineticSliderLive = (restoreSt) => {
+          s.setKineticLive(false);
+          if (restoreSt && s.input.isConnected) s.set(restoreSt.xVert, { expand: true });
+        };
+        S7._syncKineticSliders = (pose, curSt) => {
+          const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.valid && pose.phase === 'line' && Number.isFinite(pose.xVert));
+          if (active && s.input.isConnected) s.setKineticLive(true, pose.xVert, { expand: true });
+          else s.setKineticLive(false);
+        };
         return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, s.wrap, snapBtn, kBtn));
       }
-      const sB = sliderCtrl({ label: 'b (截距)', min: -16, max: 16, step: 0.25, value: st.lineB, onInput: (v) => { st.lineB = v; stopKinetic(); api.explore(); api.check(); } });
-      const sM = sliderCtrl({ label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, onInput: (v) => { st.lineM = v; stopKinetic(); api.explore(); api.check(); } });
+      const bLim = Math.max(16, Math.ceil(5 * Math.hypot(1, m) + 2));
+      const sB = sliderCtrl({
+        label: 'b (截距)', min: -bLim, max: bLim, step: 0.05, value: st.lineB, hardMin: -40, hardMax: 40,
+        onInput: (v) => { st.lineB = v; stopKinetic(); api.explore(); api.check(); },
+      });
+      const sM = sliderCtrl({
+        label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, hardMin: -10, hardMax: 10,
+        onInput: (v) => {
+          const pose = S7._lastKineticPose;
+          if (st.kineticDemo !== false && pose?.phase === 'line' && Number.isFinite(pose.lineB)) {
+            st.lineB = Math.round(pose.lineB * 100) / 100;
+            if (sB.input.isConnected) sB.set(st.lineB, { expand: true });
+          }
+          const nextLim = Math.max(16, Math.ceil(5 * Math.hypot(1, v) + 2));
+          sB.setBounds(
+            Math.min(Number(sB.input.min), -nextLim),
+            Math.max(Number(sB.input.max), nextLim),
+            { value: st.lineB }
+          );
+          st.lineM = v;
+          stopKinetic();
+          api.explore();
+          api.check();
+        },
+      });
       S7._lineSlider = sB;
+      S7._lineSliders = { b: sB, m: sM };
+      S7._crossSliders = null;
+      S7._clearKineticSliderLive = (restoreSt) => {
+        sB.setKineticLive(false);
+        if (restoreSt && sB.input.isConnected) sB.set(restoreSt.lineB, { expand: true });
+      };
+      S7._syncKineticSliders = (pose, curSt) => {
+        const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.valid && pose.phase === 'line' && Number.isFinite(pose.lineB));
+        if (active && sB.input.isConnected) sB.setKineticLive(true, pose.lineB, { expand: true });
+        else sB.setKineticLive(false);
+      };
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sB.wrap, sM.wrap, snapBtn, kBtn));
     },
     crossCtrl(api) {
       const lang = api.lang;
       const st = api.st;
-      const stopKinetic = () => { st.kineticDemo = false; S7._syncKineticBtn?.(); };
+      const stopKinetic = () => {
+        st.kineticDemo = false;
+        S7._syncKineticBtn?.();
+        S7._clearKineticSliderLive?.(null);
+      };
       const kind = st.crossKind === 'tangent2024' ? 'tangent2024' : 'chord2017';
       const switchGroup = el('div', { cls: 'seg-group' }, [
         el('button', {
@@ -3664,34 +4030,125 @@ const S7 = {
         }),
       ]);
       const kBtn = makeKineticToggle(S7, 'btn-s7-kinetic', api);
+      S7._lineSlider = null;
+      S7._lineSliders = null;
       if (kind === 'chord2017') {
-        const sA = sliderCtrl({
-          label: 'θ_A', min: 0, max: 6.2, step: 0.05, value: st.chordAngA ?? 0.45,
-          onInput: (v) => { st.chordAngA = v; stopKinetic(); api.explore(); },
+        const norm2pi = (a) => Math.min(6.28, Math.round((((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 20) / 20);
+        const guardChordAng = (v, other) => {
+          const rawDiff = Math.abs(v - other) % (Math.PI * 2);
+          const circDiff = Math.min(rawDiff, Math.PI * 2 - rawDiff);
+          if (circDiff >= 0.15) return v;
+          const up = v + 0.15;
+          const dn = v - 0.15;
+          return up <= 6.28 ? Math.round(up * 100) / 100 : Math.max(0, Math.round(dn * 100) / 100);
+        };
+        let sA, sB;
+        sA = sliderCtrl({
+          label: 'θ_A', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngA ?? 0.45),
+          onInput: (v) => {
+            const pose = S7._lastKineticPose;
+            if (st.kineticDemo !== false && pose?.valid && Number.isFinite(pose.angB)) {
+              st.chordAngB = norm2pi(pose.angB);
+              if (sB.input.isConnected) sB.set(st.chordAngB);
+            }
+            const nextA = guardChordAng(v, st.chordAngB ?? 2.35);
+            st.chordAngA = nextA;
+            if (nextA !== v && sA.input.isConnected) sA.set(nextA);
+            stopKinetic();
+            api.explore();
+          },
         });
-        const sB = sliderCtrl({
-          label: 'θ_B', min: 0, max: 6.2, step: 0.05, value: st.chordAngB ?? 2.35,
-          onInput: (v) => { st.chordAngB = v; stopKinetic(); api.explore(); },
+        sB = sliderCtrl({
+          label: 'θ_B', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngB ?? 2.35),
+          onInput: (v) => {
+            const pose = S7._lastKineticPose;
+            if (st.kineticDemo !== false && pose?.valid && Number.isFinite(pose.angA)) {
+              st.chordAngA = norm2pi(pose.angA);
+              if (sA.input.isConnected) sA.set(st.chordAngA);
+            }
+            const nextB = guardChordAng(v, st.chordAngA ?? 0.45);
+            st.chordAngB = nextB;
+            if (nextB !== v && sB.input.isConnected) sB.set(nextB);
+            stopKinetic();
+            api.explore();
+          },
         });
         S7._crossSliders = { angA: sA, angB: sB };
+        S7._clearKineticSliderLive = (restoreSt) => {
+          sA.setKineticLive(false);
+          sB.setKineticLive(false);
+          if (restoreSt) {
+            if (sA.input.isConnected) sA.set(Math.min(6.28, restoreSt.chordAngA ?? 0.45));
+            if (sB.input.isConnected) sB.set(Math.min(6.28, restoreSt.chordAngB ?? 2.35));
+          }
+        };
+        S7._syncKineticSliders = (pose, curSt) => {
+          const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.valid && Number.isFinite(pose.angA) && Number.isFinite(pose.angB));
+          if (active) {
+            const nA = Math.min(6.28, ((pose.angA % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
+            const nB = Math.min(6.28, ((pose.angB % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
+            if (sA.input.isConnected) sA.setKineticLive(true, nA);
+            if (sB.input.isConnected) sB.setKineticLive(true, nB);
+          } else {
+            sA.setKineticLive(false);
+            sB.setKineticLive(false);
+          }
+        };
         return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sA.wrap, sB.wrap, kBtn));
       }
-      const sUx = sliderCtrl({
-        label: 'U.x', min: -10, max: 14, step: 0.5, value: st.extUx ?? 10,
-        onInput: (v) => { st.extUx = v; stopKinetic(); api.explore(); },
+      let sUx, sUy;
+      sUx = sliderCtrl({
+        label: 'U.x', min: -10, max: 14, step: 0.1, value: st.extUx ?? 10, hardMin: -40, hardMax: 40,
+        onInput: (v) => {
+          const pose = S7._lastKineticPose;
+          if (st.kineticDemo !== false && pose?.valid && pose.U && Number.isFinite(pose.U.y)) {
+            st.extUy = Math.round(pose.U.y * 10) / 10;
+            if (sUy.input.isConnected) sUy.set(st.extUy, { expand: true });
+          }
+          st.extUx = v;
+          stopKinetic();
+          api.explore();
+        },
       });
-      const sUy = sliderCtrl({
-        label: 'U.y', min: -12, max: 10, step: 0.5, value: st.extUy ?? 4,
-        onInput: (v) => { st.extUy = v; stopKinetic(); api.explore(); },
+      sUy = sliderCtrl({
+        label: 'U.y', min: -12, max: 10, step: 0.1, value: st.extUy ?? 4, hardMin: -40, hardMax: 40,
+        onInput: (v) => {
+          const pose = S7._lastKineticPose;
+          if (st.kineticDemo !== false && pose?.valid && pose.U && Number.isFinite(pose.U.x)) {
+            st.extUx = Math.round(pose.U.x * 10) / 10;
+            if (sUx.input.isConnected) sUx.set(st.extUx, { expand: true });
+          }
+          st.extUy = v;
+          stopKinetic();
+          api.explore();
+        },
       });
       const resetU = choiceBtn('U(10, 4)', () => {
         st.extUx = 10; st.extUy = 4; st.activePreset = 's7-tangent-2024';
         stopKinetic();
-        if (sUx.input.isConnected) sUx.set(10);
-        if (sUy.input.isConnected) sUy.set(4);
+        if (sUx.input.isConnected) sUx.set(10, { expand: true });
+        if (sUy.input.isConnected) sUy.set(4, { expand: true });
         api.explore();
       }, { color: 'var(--amber)' });
       S7._crossSliders = { ux: sUx, uy: sUy };
+      S7._clearKineticSliderLive = (restoreSt) => {
+        sUx.setKineticLive(false);
+        sUy.setKineticLive(false);
+        if (restoreSt) {
+          if (sUx.input.isConnected) sUx.set(restoreSt.extUx ?? 10, { expand: true });
+          if (sUy.input.isConnected) sUy.set(restoreSt.extUy ?? 4, { expand: true });
+        }
+      };
+      S7._syncKineticSliders = (pose, curSt) => {
+        const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.valid && pose.U && Number.isFinite(pose.U.x) && Number.isFinite(pose.U.y));
+        if (active) {
+          if (sUx.input.isConnected) sUx.setKineticLive(true, pose.U.x, { expand: true });
+          if (sUy.input.isConnected) sUy.setKineticLive(true, pose.U.y, { expand: true });
+        } else {
+          sUx.setKineticLive(false);
+          sUy.setKineticLive(false);
+        }
+      };
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, switchGroup, sUx.wrap, sUy.wrap, resetU, kBtn));
     },
   },
@@ -3721,21 +4178,29 @@ const S7 = {
     if (!p || !st) return;
     st.kineticDemo = false;
     if (typeof S7._syncKineticBtn === 'function') S7._syncKineticBtn();
+    S7._clearKineticSliderLive?.(null);
     const wx = p.invX(px), wy = p.invY(py);
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
-        const ux = Math.max(-10, Math.min(14, Math.round(wx * 2) / 2));
-        const uy = Math.max(-12, Math.min(10, Math.round(wy * 2) / 2));
+        const minX = Math.min(-10, p.x0 + 0.4);
+        const maxX = Math.max(14, p.x1 - 0.4);
+        const minY = Math.min(-12, p.y0 + 0.4);
+        const maxY = Math.max(10, p.y1 - 0.4);
+        const ux = Math.max(minX, Math.min(maxX, Math.round(wx * 2) / 2));
+        const uy = Math.max(minY, Math.min(maxY, Math.round(wy * 2) / 2));
         st.extUx = ux;
         st.extUy = uy;
-        if (S7._crossSliders?.ux?.input?.isConnected) S7._crossSliders.ux.set(ux);
-        if (S7._crossSliders?.uy?.input?.isConnected) S7._crossSliders.uy.set(uy);
+        if (S7._crossSliders?.ux?.input?.isConnected) S7._crossSliders.ux.set(ux, { expand: true });
+        if (S7._crossSliders?.uy?.input?.isConnected) S7._crossSliders.uy.set(uy, { expand: true });
       } else {
         let ang = Math.atan2(wy - 2, wx - 3);
         if (ang < 0) ang += Math.PI * 2;
-        const snapped = Math.round(ang * 20) / 20;
+        let snapped = Math.round(ang * 20) / 20;
+        if (snapped >= 6.28) snapped = 0;
         const other = id === 'A' ? (st.chordAngB ?? 2.35) : (st.chordAngA ?? 0.45);
-        if (Math.abs(snapped - other) > 0.15) {
+        const rawDiff = Math.abs(snapped - other) % (Math.PI * 2);
+        const circDiff = Math.min(rawDiff, Math.PI * 2 - rawDiff);
+        if (circDiff > 0.15) {
           if (id === 'A') {
             st.chordAngA = snapped;
             if (S7._crossSliders?.angA?.input?.isConnected) S7._crossSliders.angA.set(snapped);
@@ -3749,16 +4214,20 @@ const S7 = {
     }
     const m = st.lineM ?? 1;
     if (st.lineKind === 'vertical') {
-      let x0 = Math.max(-7.5, Math.min(7.5, wx));
+      const minV = Math.min(-7.5, p.x0 + 0.3);
+      const maxV = Math.max(7.5, p.x1 - 0.3);
+      let x0 = Math.max(minV, Math.min(maxV, wx));
       if (Math.abs(Math.abs(x0) - 5) < 0.25) x0 = x0 >= 0 ? 5 : -5;
       st.xVert = Math.round(x0 * 100) / 100;
-      if (this._lineSlider && this._lineSlider.input.isConnected) this._lineSlider.set(st.xVert);
+      if (this._lineSlider && this._lineSlider.input.isConnected) this._lineSlider.set(st.xVert, { expand: true });
     } else {
-      let b = Math.max(-10, Math.min(10, wy - m * wx));
+      const bLim = Math.max(16, Math.ceil(5 * Math.hypot(1, m) + 2));
+      const viewBLim = Math.max(bLim, Math.ceil(Math.max(Math.abs(p.y0), Math.abs(p.y1)) + Math.abs(m) * Math.max(Math.abs(p.x0), Math.abs(p.x1))));
+      let b = Math.max(-Math.min(40, viewBLim), Math.min(Math.min(40, viewBLim), wy - m * wx));
       const bTan = 5 * Math.hypot(1, m);
       if (Math.abs(Math.abs(b) - bTan) < 0.35) b = (b >= 0 ? 1 : -1) * bTan;
       st.lineB = Math.round(b * 1000) / 1000;
-      if (this._lineSlider && this._lineSlider.input.isConnected) this._lineSlider.set(st.lineB);
+      if (this._lineSlider && this._lineSlider.input.isConnected) this._lineSlider.set(st.lineB, { expand: true });
     }
   },
   getTelemetry(st, lang, opts = {}) {
@@ -3952,6 +4421,7 @@ const S7 = {
           p.dot(U.x, U.y, tan.valid ? PAL.green : PAL.pink, 7.5, { label: `U(${fmtN(U.x)},${fmtN(U.y)})`, dx: uDx, dy: uDy, align: uAlign, glow: 14 });
         }
         this._handles = [{ id: 'U', x: p.X(U.x), y: p.Y(U.y) }];
+        this._syncKineticSliders?.(pose, st);
         panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
         return;
       }
@@ -4019,6 +4489,7 @@ const S7 = {
         { id: 'A', x: p.X(A.x), y: p.Y(A.y) },
         { id: 'B', x: p.X(B.x), y: p.Y(B.y) },
       ];
+      this._syncKineticSliders?.(pose, st);
       panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
       return;
     }
@@ -4125,6 +4596,7 @@ const S7 = {
     if (pose?.valid) {
       drawConditionPill(c, pose.conditionText, p.a, { compact });
     }
+    this._syncKineticSliders?.(pose, st);
     panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
   },
 };
@@ -4248,10 +4720,10 @@ const S8 = {
     },
   ],
   presets: [
-    { id: 's8-right', pedagogy: 'P1', label: { zh: '直角 △ (3-4-5)', en: 'Right △ (3-4-5)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, show2019Bisector: false } },
-    { id: 's8-acute', pedagogy: 'P2', label: { zh: '銳角 △', en: 'Acute △' }, vals: { ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, show2019Bisector: false } },
-    { id: 's8-obtuse', pedagogy: 'P3', label: { zh: '★ 鈍角 △ (O&H 出界)', en: '★ Obtuse △ (O&H Outside)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, show2019Bisector: false } },
-    { id: 's8-equil', pedagogy: 'P4', label: { zh: '★ 等邊 △ (四心重合)', en: '★ Equilateral (Coincide)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), show2019Bisector: false } },
+    { id: 's8-right', pedagogy: 'P1', label: { zh: '直角 △ (3-4-5)', en: 'Right △ (3-4-5)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: 1, show2019Bisector: false } },
+    { id: 's8-acute', pedagogy: 'P2', label: { zh: '銳角 △', en: 'Acute △' }, vals: { ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, showAll: 1, show2019Bisector: false } },
+    { id: 's8-obtuse', pedagogy: 'P3', label: { zh: '★ 鈍角 △ (O&H 出界)', en: '★ Obtuse △ (O&H Outside)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: 1, show2019Bisector: false } },
+    { id: 's8-equil', pedagogy: 'P4', label: { zh: '★ 等邊 △ (四心重合)', en: '★ Equilateral (Coincide)' }, vals: { ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: 1, show2019Bisector: false } },
     { id: 's8-2019-incentre', pedagogy: 'P6', label: { zh: '2019 內心角平分線', en: '2019 Incentre Bisector' }, vals: { phase: 'free', active: 'I', showAll: 0, seenI: true, ax: 0, ay: 0, bx: 14, by: 0, cx: 9, cy: 12, show2019Bisector: true } },
   ],
   init() {
@@ -4308,12 +4780,71 @@ const S8 = {
     hearts(api) {
       const lang = api.lang;
       const st = api.st;
-      const stopKinetic = () => { st.kineticDemo = false; S8._syncKineticBtn?.(); };
-      const sliderMax = (st.show2019Bisector || st.bx > 10 || st.cx > 10 || st.cy > 10) ? 15 : 10;
-      const sCx = sliderCtrl({ label: 'C.x', min: -4, max: sliderMax, step: 0.5, value: st.cx, onInput: (v) => { st.cx = v; stopKinetic(); api.explore(); api.check(); } });
-      const sCy = sliderCtrl({ label: 'C.y', min: 1, max: sliderMax, step: 0.5, value: st.cy, onInput: (v) => { st.cy = v; stopKinetic(); api.explore(); api.check(); } });
-      const sBx = sliderCtrl({ label: 'B.x', min: 2, max: sliderMax, step: 0.5, value: st.bx, onInput: (v) => { st.bx = v; stopKinetic(); api.explore(); api.check(); } });
+      const stopKinetic = () => {
+        st.kineticDemo = false;
+        S8._syncKineticBtn?.();
+        S8._clearKineticSliderLive?.(null);
+      };
+      const sliderMax = Math.max(
+        (st.show2019Bisector || st.bx > 10 || st.cx > 10 || st.cy > 10) ? 15 : 10,
+        Math.ceil(Math.max(st.bx ?? 6, st.cx ?? 0, st.cy ?? 8) + 1)
+      );
+      const cxMin = Math.min(-4, Math.floor((st.cx ?? 0) - 1));
+      const cyMin = Math.min(1, Math.floor((st.cy ?? 8) - 1));
+      const bxMin = Math.min(2, Math.floor((st.bx ?? 6) - 1));
+      let sCx, sCy, sBx;
+      const lockKineticC = (lockX, lockY) => {
+        const pose = S8._lastKineticPose;
+        if (st.kineticDemo !== false && pose?.mode === 'swing' && pose.C && Number.isFinite(pose.C.x) && Number.isFinite(pose.C.y)) {
+          if (lockX) {
+            st.cx = Math.round(pose.C.x * 20) / 20;
+            if (sCx?.input?.isConnected) sCx.set(st.cx, { expand: true });
+          }
+          if (lockY) {
+            st.cy = Math.round(pose.C.y * 20) / 20;
+            if (sCy?.input?.isConnected) sCy.set(st.cy, { expand: true });
+          }
+        }
+      };
+      sCx = sliderCtrl({
+        label: 'C.x', min: cxMin, max: sliderMax, step: 0.05, value: st.cx, hardMin: -30, hardMax: 30,
+        onInput: (v) => { lockKineticC(false, true); st.cx = v; stopKinetic(); api.explore(); api.check(); },
+      });
+      sCy = sliderCtrl({
+        label: 'C.y', min: cyMin, max: sliderMax, step: 0.05, value: st.cy, hardMin: -30, hardMax: 30,
+        onInput: (v) => { lockKineticC(true, false); st.cy = v; stopKinetic(); api.explore(); api.check(); },
+      });
+      sBx = sliderCtrl({
+        label: 'B.x', min: bxMin, max: sliderMax, step: 0.05, value: st.bx, hardMin: -30, hardMax: 30,
+        onInput: (v) => { lockKineticC(true, true); st.bx = v; stopKinetic(); api.explore(); api.check(); },
+      });
       S8._vtxSliders = { cx: sCx, cy: sCy, bx: sBx };
+      S8._clearKineticSliderLive = (restoreSt) => {
+        const sl = S8._vtxSliders;
+        if (!sl) return;
+        sl.cx?.setKineticLive(false);
+        sl.cy?.setKineticLive(false);
+        sl.bx?.setKineticLive(false);
+        if (restoreSt) {
+          if (sl.cx?.input?.isConnected) sl.cx.set(restoreSt.cx, { expand: true });
+          if (sl.cy?.input?.isConnected) sl.cy.set(restoreSt.cy, { expand: true });
+          if (sl.bx?.input?.isConnected) sl.bx.set(restoreSt.bx, { expand: true });
+        }
+      };
+      S8._syncKineticSliders = (pose, curSt) => {
+        const sl = S8._vtxSliders;
+        if (!sl) return;
+        const active = Boolean(curSt && curSt.kineticDemo !== false && pose?.valid && pose.mode === 'swing' && pose.C);
+        if (active) {
+          if (sl.cx?.input?.isConnected) sl.cx.setKineticLive(true, pose.C.x, { expand: true });
+          if (sl.cy?.input?.isConnected) sl.cy.setKineticLive(true, pose.C.y, { expand: true });
+          sl.bx?.setKineticLive(false);
+        } else {
+          sl.cx?.setKineticLive(false);
+          sl.cy?.setKineticLive(false);
+          sl.bx?.setKineticLive(false);
+        }
+      };
 
       if (st.phase === 'construct') {
         const cAct = ['O', 'I', 'G', 'H'].includes(st.active) ? st.active : 'O';
@@ -4475,17 +5006,21 @@ const S8 = {
     if (typeof S8._syncKineticBtn === 'function') S8._syncKineticBtn();
     const wide = st.show2019Bisector || Math.max(st.ax, st.bx, st.cx) > 10.5 || Math.max(st.ay, st.by, st.cy) > 10.5;
     const maxCoord = wide ? 15.5 : 10.5;
-    const wx = Math.max(-4.5, Math.min(maxCoord, p.invX(px)));
-    const wy = Math.max(-4.5, Math.min(maxCoord, p.invY(py)));
+    const minX = Math.min(-4.5, p.x0 + 0.4);
+    const maxX = Math.max(maxCoord, p.x1 - 0.4);
+    const minY = Math.min(-4.5, p.y0 + 0.4);
+    const maxY = Math.max(maxCoord, p.y1 - 0.4);
+    const wx = Math.round(Math.max(minX, Math.min(maxX, p.invX(px))) * 20) / 20;
+    const wy = Math.round(Math.max(minY, Math.min(maxY, p.invY(py))) * 20) / 20;
     if (id === 'A') { st.ax = wx; st.ay = wy; }
     else if (id === 'B') { st.bx = wx; st.by = wy; }
     else if (id === 'C') { st.cx = wx; st.cy = wy; }
     if (S8._vtxSliders) {
       if (id === 'C') {
-        if (S8._vtxSliders.cx?.input?.isConnected) S8._vtxSliders.cx.set(wx);
-        if (S8._vtxSliders.cy?.input?.isConnected) S8._vtxSliders.cy.set(wy);
+        if (S8._vtxSliders.cx?.input?.isConnected) S8._vtxSliders.cx.set(wx, { expand: true });
+        if (S8._vtxSliders.cy?.input?.isConnected) S8._vtxSliders.cy.set(wy, { expand: true });
       } else if (id === 'B') {
-        if (S8._vtxSliders.bx?.input?.isConnected) S8._vtxSliders.bx.set(wx);
+        if (S8._vtxSliders.bx?.input?.isConnected) S8._vtxSliders.bx.set(wx, { expand: true });
       }
     }
   },
@@ -4633,6 +5168,7 @@ const S8 = {
     if (!t.valid) {
       for (const h of this._handles) p.dot(h.id === 'A' ? A.x : h.id === 'B' ? B.x : C.x, h.id === 'A' ? A.y : h.id === 'B' ? B.y : C.y, PAL.white, 6, { label: h.id, dx: -14, dy: -12 });
       txt(c, lang === 'en' ? 'Collinear points: drag apart to form △' : '三點共線：拉開頂點以形成三角形', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
+      this._syncKineticSliders?.(pose, st);
       panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
       return;
     }
@@ -4938,6 +5474,7 @@ const S8 = {
         p.dot(v.x, v.y, PAL.white, 6, { label: h.id, dx: -14, dy: -12, glow: 8 });
       }
     }
+    this._syncKineticSliders?.(pose, st);
     panelR(c, W, 80, this.getTelemetry(st, lang, { demoState: pose }), { hidden: hideInfo });
   },
 };

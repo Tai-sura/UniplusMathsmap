@@ -2133,6 +2133,172 @@ def main():
                 s8_con_k = page.evaluate("() => window.__sim.getKineticState().pose")
                 assert s8_con_k and s8_con_k["mode"] == "construct" and 0 < s8_con_k["stepProgress"] < 1, f"[{browser_name}] S8 construct stroke-reveal fail: {s8_con_k}"
 
+                # V4.1 (A + B + C1): Diameter crash guard, #err auto-clear, dynamic slider bounds, and C1 live tracking
+                page.set_viewport_size({"width": 1440, "height": 900})
+
+                # (1) S6 s6-diameter: sliding B.x onto A.x=0 never crashes and guards coincidence
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-diameter']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("""() => {
+                    const inp = document.querySelector("#controls input[aria-label='B.x']");
+                    inp.value = '0';
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                }""")
+                page.wait_for_timeout(100)
+                diam_res = page.evaluate("""() => {
+                    const st = window.__sim.getState().st;
+                    const err = document.querySelector('#err');
+                    const bxInp = document.querySelector("#controls input[aria-label='B.x']");
+                    return {
+                        bx: st.locusBx,
+                        ax: st.locusAx,
+                        bxVal: Number(bxInp.value),
+                        errVisible: err ? getComputedStyle(err).display !== 'none' : false,
+                    };
+                }""")
+                assert abs(diam_res["bx"] - diam_res["ax"]) >= 0.49, f"[{browser_name}] V4.1 S6 B.x coincided with A: {diam_res}"
+                assert abs(diam_res["bxVal"] - diam_res["bx"]) < 1e-6, f"[{browser_name}] V4.1 S6 B.x slider desync: {diam_res}"
+                assert diam_res["errVisible"] is False, f"[{browser_name}] V4.1 S6 #err visible after B.x=0: {diam_res}"
+
+                # (2) Error banner auto-recovery on valid redraw
+                page.evaluate("""() => {
+                    const err = document.querySelector('#err');
+                    err.textContent = 'simulated error';
+                    err.style.display = 'block';
+                    window.__sim.setLoopFrac(0.22);
+                }""")
+                page.wait_for_timeout(100)
+                err_after = page.evaluate("() => getComputedStyle(document.querySelector('#err')).display")
+                assert err_after == "none", f"[{browser_name}] V4.1 #err did not auto-clear after valid draw: {err_after}"
+
+                # (8) C1 kinetic slider tracking + seamless handoff on S6 s6-diameter
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-diameter']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLoopFrac(0.35)")
+                page.wait_for_timeout(140)
+                k_track = page.evaluate("""() => {
+                    const pxInp = document.querySelector("#controls input[aria-label='P.x']");
+                    const pyInp = document.querySelector("#controls input[aria-label='P.y']");
+                    const kp = window.__sim.getS6KineticState().pose?.P;
+                    return {
+                        pxLive: pxInp.closest('.slider').classList.contains('kinetic-live'),
+                        pyLive: pyInp.closest('.slider').classList.contains('kinetic-live'),
+                        pxVal: Number(pxInp.value),
+                        pyVal: Number(pyInp.value),
+                        kp,
+                    };
+                }""")
+                assert k_track["pxLive"] is True and k_track["pyLive"] is True, f"[{browser_name}] V4.1 C1 .kinetic-live missing: {k_track}"
+                assert k_track["kp"] and abs(k_track["pxVal"] - k_track["kp"]["x"]) < 0.15 and abs(k_track["pyVal"] - k_track["kp"]["y"]) < 0.15, f"[{browser_name}] V4.1 C1 slider not tracking kinetic P: {k_track}"
+                assert_layout_clean(page, f"{browser_name}-v41-s6-kinetic-sliders")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "75_v41_desktop_s6_kinetic_sliders.png"))
+
+                # Touch P.x only -> kineticDemo turns OFF, .kinetic-live clears, st.py locks atomically to live kp.y (not old preset py=5)
+                handoff = page.evaluate("""() => {
+                    const liveP = window.__sim.getS6KineticState().pose?.P;
+                    const expectedPy = liveP ? liveP.y : null;
+                    const pxInp = document.querySelector("#controls input[aria-label='P.x']");
+                    pxInp.value = '4.2';
+                    pxInp.dispatchEvent(new Event('input', { bubbles: true }));
+                    const st = window.__sim.getState().st;
+                    const pyInp = document.querySelector("#controls input[aria-label='P.y']");
+                    return {
+                        expectedPy,
+                        kd: st.kineticDemo,
+                        py: st.py,
+                        pxLive: pxInp.closest('.slider').classList.contains('kinetic-live'),
+                        pyLive: pyInp.closest('.slider').classList.contains('kinetic-live'),
+                    };
+                }""")
+                assert handoff["kd"] is False and handoff["pxLive"] is False and handoff["pyLive"] is False, f"[{browser_name}] V4.1 C1 handoff failed: {handoff}"
+                assert handoff["expectedPy"] is not None and abs(handoff["py"] - handoff["expectedPy"]) < 0.06, f"[{browser_name}] V4.1 C1 sibling P.y jumped instead of locking to live kp.y: {handoff}"
+
+                # (5) S6 widescreen P drag beyond old max 9.5 expands P.x slider max dynamically
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-diameter']").click()
+                page.wait_for_timeout(100)
+                px_exp = page.evaluate("""() => {
+                    window.__sim.dragPointWorld('P', 12.0, 5.0);
+                    const inp = document.querySelector("#controls input[aria-label='P.x']");
+                    return { max: Number(inp.max), val: Number(inp.value), stPx: window.__sim.getState().st.px };
+                }""")
+                assert px_exp["max"] >= 11 and abs(px_exp["val"] - px_exp["stPx"]) < 0.1, f"[{browser_name}] V4.1 S6 P.x drag did not expand slider: {px_exp}"
+
+                # (3) S3 Fence P 24 -> 40 -> x=18 -> Fence P 12 clamps st.x & syncs --pct
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='3']").click()
+                page.wait_for_timeout(100)
+                s3_dyn = page.evaluate("""() => {
+                    const sF = document.querySelector("#controls input[aria-label*='總圍欄 P']");
+                    const sX = document.querySelector("#controls input[aria-label*='闊度 x']");
+                    sF.value = '40'; sF.dispatchEvent(new Event('input', { bubbles: true }));
+                    const max40 = Number(sX.max);
+                    sX.value = '18'; sX.dispatchEvent(new Event('input', { bubbles: true }));
+                    sF.value = '12'; sF.dispatchEvent(new Event('input', { bubbles: true }));
+                    return {
+                        max40,
+                        max12: Number(sX.max),
+                        val12: Number(sX.value),
+                        stX: window.__sim.getState().st.x,
+                        pct: sX.style.getPropertyValue('--pct'),
+                    };
+                }""")
+                assert s3_dyn["max40"] >= 22 and s3_dyn["max12"] == 13 and s3_dyn["stX"] == 13 and s3_dyn["val12"] == 13 and s3_dyn["pct"] == "100%", f"[{browser_name}] V4.1 S3 Fence P sync fail: {s3_dyn}"
+
+                # (4) S0 dynamic Usage x max when break-even exceeds 20 GB
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='0']").click()
+                page.wait_for_timeout(100)
+                s0_max = page.evaluate("""() => {
+                    const sA = document.querySelector("#controls input[aria-label*='Plan A']");
+                    const sBase = document.querySelector("#controls input[aria-label*='月費']");
+                    const sB = document.querySelector("#controls input[aria-label*='Plan B 每']");
+                    const sX = document.querySelector("#controls input[aria-label*='用量 x']");
+                    sA.value = '80'; sA.dispatchEvent(new Event('input', { bubbles: true }));
+                    sBase.value = '700'; sBase.dispatchEvent(new Event('input', { bubbles: true }));
+                    sB.value = '60'; sB.dispatchEvent(new Event('input', { bubbles: true }));
+                    return Number(sX.max);
+                }""")
+                assert s0_max >= 35, f"[{browser_name}] V4.1 S0 Usage x max did not expand for 35 GB break-even: {s0_max}"
+
+                # (6) S7 line mode m=3 analytic tangent + drag near tangency + chord2017 max 6.28
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='7']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(100)
+                s7_tan = page.evaluate("""() => {
+                    const sM = document.querySelector("#controls input[aria-label='m (斜率)']");
+                    sM.value = '3'; sM.dispatchEvent(new Event('input', { bubbles: true }));
+                    const btns = [...document.querySelectorAll('#controls button')];
+                    const snap = btns.find(b => b.textContent.includes('Δ=0'));
+                    if (snap) snap.click();
+                    const afterSnapB = window.__sim.getState().st.lineB;
+                    window.__sim.dragPointWorld('line', 0, 15.8);
+                    const sB = document.querySelector("#controls input[aria-label='b (截距)']");
+                    return { bMax: Number(sB.max), afterSnapB, afterDragB: window.__sim.getState().st.lineB };
+                }""")
+                assert s7_tan["bMax"] >= 16 and s7_tan["afterSnapB"] > 15 and s7_tan["afterDragB"] > 15, f"[{browser_name}] V4.1 S7 m=3 tangent/drag fail: {s7_tan}"
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s7-chord-2017']").click()
+                page.wait_for_timeout(80)
+                ch_max = page.evaluate("() => Number(document.querySelector(\"#controls input[aria-label='θ_A']\").max)")
+                assert ch_max == 6.28, f"[{browser_name}] V4.1 S7 chord2017 θ_A max expected 6.28, got {ch_max}"
+
+                # (7) S8 drag C below y=0 expands C.y slider min + s8-2019-incentre -> s8-right restores showAll === 1
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s8-2019-incentre']").click()
+                page.wait_for_timeout(80)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s8-right']").click()
+                page.wait_for_timeout(80)
+                s8_res = page.evaluate("""() => {
+                    const showAll = window.__sim.getState().st.showAll;
+                    window.__sim.dragPointWorld('C', 3, -2);
+                    const sCy = document.querySelector("#controls input[aria-label='C.y']");
+                    return { showAll, cyMin: Number(sCy.min), cyVal: Number(sCy.value), stCy: window.__sim.getState().st.cy };
+                }""")
+                assert s8_res["showAll"] == 1, f"[{browser_name}] V4.1 S8 showAll did not restore to 1: {s8_res}"
+                assert s8_res["cyMin"] <= -2 and abs(s8_res["cyVal"] - s8_res["stCy"]) < 0.1, f"[{browser_name}] V4.1 S8 C.y drag did not expand min: {s8_res}"
+
                 # Mobile 390x844 S7 tangent2024 kinetic
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.locator("#dock-pills-1 .dock-pill[data-scene-idx='7']").click()
