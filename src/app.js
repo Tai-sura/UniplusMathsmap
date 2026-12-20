@@ -39,6 +39,7 @@ export function initApp() {
   const subEl = $('subtitle');
   const filmProgressEl = $('film-progress');
   const filmFillEl = $('film-pfill');
+  const filmThumbEl = $('film-pthumb');
   const filmTicksEl = $('film-pticks');
   const teacherCueBarEl = $('teacher-cue-bar');
   const kickEl = $('kicker');
@@ -128,6 +129,7 @@ export function initApp() {
     loopFrac: 0,
     loopCount: 0,
     _scrubbing: false,
+    activeSlider: null,
     _explicitBeatQuiz: false,
     _useBeatSubtitle: false,
     _audioBlocked: false,
@@ -341,10 +343,39 @@ export function initApp() {
     renderSubtitleText(subEl, s, immediate ? null : 0);
   }
 
+  function getEffectiveActiveSlider() {
+    if (!E.activeSlider || !E.sc || E.activeSlider.sceneId !== E.sc.id) return null;
+    if (E.playing && E.clock > E.activeSlider.until) {
+      E.activeSlider = null;
+      return null;
+    }
+    return E.activeSlider;
+  }
+
+  function syncActiveSliderHighlight() {
+    if (!controlsEl) return;
+    const active = getEffectiveActiveSlider();
+    const activeKey = active ? active.key : null;
+    controlsEl.querySelectorAll('.slider[data-slider-key]').forEach((el) => {
+      el.classList.toggle('slider-narrating', Boolean(activeKey && el.dataset.sliderKey === activeKey));
+    });
+  }
+
   function syncLabSubtitle({ force = false } = {}) {
     if (!E.sc || !E.st) return;
-    if (E._useBeatSubtitle) return;
-    const next = resolveLabSubtitle(E.sc.id, E.st, E.lang, { teacherMode: E.teacherMode });
+    if (E._useBeatSubtitle) {
+      syncActiveSliderHighlight();
+      return;
+    }
+    const activeSlider = getEffectiveActiveSlider();
+    syncActiveSliderHighlight();
+    const next = resolveLabSubtitle(E.sc.id, E.st, E.lang, {
+      teacherMode: E.teacherMode,
+      loopFrac: E.loopFrac,
+      kineticPose: E.sc._lastKineticPose || null,
+      activeSlider,
+      isScrubbing: E._scrubbing,
+    });
     if (!force && next === E.subFull) return;
     setSubtitle(next, { instant: true });
   }
@@ -558,6 +589,10 @@ export function initApp() {
       speedBtn.setAttribute('aria-label', tUi('speedLabel'));
     }
     if (loopScrub) loopScrub.setAttribute('aria-label', tUi('loopScrubLabel'));
+    if (filmProgressEl) {
+      filmProgressEl.title = tUi('filmScrubTip');
+      filmProgressEl.setAttribute('aria-label', tUi('filmScrubTip'));
+    }
     syncLoopUI();
     updatePlayBtn();
     const replayEl = $('btn-replay');
@@ -655,6 +690,7 @@ export function initApp() {
     E.loopTime = 0;
     E.loopFrac = 0;
     E.loopCount = 0;
+    E.activeSlider = null;
     tutor.resetScene({ autoFlyIn: true });
     E.playing = !E.teacherMode;
     if (!resetMastery) {
@@ -708,26 +744,36 @@ export function initApp() {
     clearFeedback();
   }
 
+  function getTourFrac() {
+    if (!E.sc) return 0;
+    const beats = Array.isArray(E.sc.beats) ? E.sc.beats : [];
+    if (!beats.length) return 0;
+    if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour') {
+      const sync = audioEngine.getTourSyncSnapshot();
+      if (sync.active) return Math.max(0, Math.min(1, sync.frac));
+    }
+    const b = beats[E.beatIdx];
+    const dur = E.durOverride || (b && b.dur) || 4;
+    const p = Math.min(1, Math.max(0, E.t / Math.max(0.2, Math.min(dur, 60))));
+    const ws = getTourBeatWeights(E.sc);
+    const total = ws.reduce((acc, v) => acc + v, 0) || 1;
+    let done = 0;
+    for (let i = 0; i < Math.min(E.beatIdx, ws.length); i++) done += ws[i];
+    return Math.max(0, Math.min(1, (done + (ws[E.beatIdx] || 1) * p) / total));
+  }
+
   function updateProgressBar() {
     if (!E.sc) return;
     const beats = Array.isArray(E.sc.beats) ? E.sc.beats : [];
     const b = beats[E.beatIdx];
     const dur = E.durOverride || (b && b.dur) || 4;
-    const p = Math.min(1, E.t / Math.max(0.2, Math.min(dur, 60)));
+    const p = Math.min(1, Math.max(0, E.t / Math.max(0.2, Math.min(dur, 60))));
     if (E.curFill) E.curFill.style.transform = 'scaleX(' + p + ')';
-    if (filmFillEl) {
-      let pct = 0;
-      if (E.tourMode && beats.length > 0) {
-        const ws = getTourBeatWeights(E.sc);
-        const total = ws.reduce((acc, v) => acc + v, 0) || 1;
-        let done = 0;
-        for (let i = 0; i < Math.min(E.beatIdx, ws.length); i++) done += ws[i];
-        pct = Math.max(0, Math.min(100, ((done + (ws[E.beatIdx] || 1) * p) / total) * 100));
-      } else {
-        pct = Math.max(0, Math.min(100, (E.loopFrac || 0) * 100));
-      }
-      filmFillEl.style.width = `${pct.toFixed(2)}%`;
-    }
+    const frac = (E.tourMode && beats.length > 0) ? getTourFrac() : Math.max(0, Math.min(1, E.loopFrac || 0));
+    const pct = Math.max(0, Math.min(100, frac * 100));
+    if (filmFillEl) filmFillEl.style.width = `${pct.toFixed(2)}%`;
+    if (filmThumbEl) filmThumbEl.style.setProperty('--pct', `${pct.toFixed(2)}%`);
+    if (filmProgressEl) filmProgressEl.setAttribute('aria-valuenow', String(Math.round(pct)));
     if (filmTicksEl) {
       const ticks = filmTicksEl.children;
       for (let i = 0; i < ticks.length; i++) {
@@ -832,6 +878,7 @@ export function initApp() {
         return;
       }
       if (E.teacherMode) return;
+      if (E._scrubbing) return;
       if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour') {
         const sync = audioEngine.getTourSyncSnapshot();
         if (sync.loading) return;
@@ -851,6 +898,7 @@ export function initApp() {
             const bDur = (bCur && bCur.dur) || 4;
             E.t = Math.max(0, Math.min(bDur, ((sync.frac - bStart) / bSpan) * bDur));
           }
+          syncLoopUI();
           return;
         }
       }
@@ -858,6 +906,7 @@ export function initApp() {
       const dur = E.durOverride || (b && b.dur) || 4;
       E.t += rawDt * sp;
       if (E.t >= dur) advance();
+      syncLoopUI();
       return;
     }
 
@@ -1177,6 +1226,7 @@ export function initApp() {
           if (!E.st) return;
           clearErr();
           E.st.activePreset = null;
+          E.activeSlider = null;
           if (E.tourMode && E.waiting) {
             E.waiting = false;
             clearFeedback();
@@ -1276,7 +1326,7 @@ export function initApp() {
       const sayStr = typeof b.say === 'string' ? b.say : (b.say && (b.say[E.lang] || b.say.zh)) || '';
       seg.title = sayStr.slice(0, 42);
       seg.setAttribute('aria-label', `${E.lang === 'en' ? 'Step' : '第'} ${i + 1}`);
-      seg.onclick = () => jumpToBeat(i);
+      seg.onclick = () => { if (!E._scrubbing) jumpToBeat(i); };
       seg.append(inner);
       if (i === E.beatIdx) E.curFill = inner;
       timelineEl.append(seg);
@@ -1416,22 +1466,79 @@ export function initApp() {
   }
 
   function syncLoopUI() {
-    const pct = Math.round(Math.max(0, Math.min(1, E.loopFrac)) * 100);
+    const beats = (E.sc && Array.isArray(E.sc.beats)) ? E.sc.beats : [];
+    const inTour = Boolean(E.tourMode && beats.length > 0);
+    const frac = inTour ? getTourFrac() : Math.max(0, Math.min(1, E.loopFrac || 0));
+    const pctFloat = frac * 100;
+    const pctRound = Math.round(pctFloat);
     if (loopScrub) {
-      loopScrub.value = String(pct);
-      loopScrub.style.setProperty('--pct', `${pct}%`);
+      loopScrub.value = pctFloat.toFixed(1);
+      loopScrub.style.setProperty('--pct', `${pctFloat.toFixed(1)}%`);
     }
     if (loopBadge) {
-      loopBadge.textContent = E.lang === 'en'
-        ? `${tUi('loopPrefix')} · #${E.loopCount + 1} · ${pct}%`
-        : `${tUi('loopPrefix')} · 第 ${E.loopCount + 1} 輪 · ${pct}%`;
+      if (inTour) {
+        loopBadge.textContent = E.lang === 'en'
+          ? `${tUi('tourLoopPrefix')} · ${E.beatIdx + 1}/${beats.length} · ${pctRound}%`
+          : `${tUi('tourLoopPrefix')} · 第 ${E.beatIdx + 1}/${beats.length} 步 · ${pctRound}%`;
+      } else {
+        loopBadge.textContent = E.lang === 'en'
+          ? `${tUi('loopPrefix')} · #${E.loopCount + 1} · ${pctRound}%`
+          : `${tUi('loopPrefix')} · 第 ${E.loopCount + 1} 輪 · ${pctRound}%`;
+      }
     }
   }
 
-  function setLoopFrac(f) {
-    const clean = Math.max(0, Math.min(1, Number(f) || 0));
+  function scrubToFrac(frac, { fromUser = true } = {}) {
+    const clean = Math.max(0, Math.min(1, Number(frac) || 0));
+    if (!E.sc) return;
+    if (E.tourMode && Array.isArray(E.sc.beats) && E.sc.beats.length > 0) {
+      const beats = E.sc.beats;
+      let targetBeat = 0;
+      for (let i = 1; i < beats.length; i++) {
+        if (clean >= beatStartFrac(E.sc, i)) targetBeat = i;
+      }
+      const bStart = beatStartFrac(E.sc, targetBeat);
+      const bEnd = targetBeat < beats.length - 1 ? beatStartFrac(E.sc, targetBeat + 1) : 1;
+      const localFrac = Math.max(0, Math.min(1, (clean - bStart) / Math.max(0.01, bEnd - bStart)));
+      const bCur = beats[targetBeat];
+      const bDur = (bCur && bCur.dur) || 4;
+      E._explicitBeatQuiz = false;
+      E._useBeatSubtitle = true;
+      if (targetBeat !== E.beatIdx) {
+        if (!E.snapshots[targetBeat]) {
+          E.st = E.sc.init();
+          E.snapshots = [];
+          E.tweens = [];
+          for (let k = 0; k < targetBeat; k++) applySets(beats[k].set || {}, null);
+          E.snapshots[targetBeat] = clone(E.st);
+        }
+        enterBeat(targetBeat);
+      }
+      E.tweens = [];
+      E.t = localFrac * bDur;
+      E.subT = 99;
+      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+        audioEngine.seekToFraction(clean);
+      }
+      syncLoopUI();
+      updateProgressBar();
+      draw();
+      return;
+    }
+
     E.loopFrac = clean;
     E.loopTime = clean * E.loopDuration;
+    if (fromUser) {
+      E.activeSlider = null;
+      E._useBeatSubtitle = false;
+      if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id) && E.st && !(E.sc.id === 's2' && E.st.phase === 'q') && E.st.kineticDemo === false) {
+        E.st.kineticDemo = true;
+        E.sc._syncKineticBtn?.();
+      }
+      if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct') {
+        E.st.stepLocked = false;
+      }
+    }
     if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct' && !E.st.stepLocked) {
       const nextStep = 1 + Math.min(6, Math.floor(clean * 7));
       if (E.st.constrStep !== nextStep) {
@@ -1442,7 +1549,16 @@ export function initApp() {
       }
     }
     syncLoopUI();
+    updateProgressBar();
     draw();
+    if (!E._useBeatSubtitle) {
+      syncLabSubtitle({ force: true });
+      syncCanvasA11y({ immediate: false });
+    }
+  }
+
+  function setLoopFrac(f) {
+    scrubToFrac(f, { fromUser: false });
   }
 
   function setViewFilter(next) {
@@ -1488,6 +1604,7 @@ export function initApp() {
         voiceOn: E.voiceOn,
       });
       E.tourMode = true;
+      E.activeSlider = null;
       E._explicitBeatQuiz = false;
       E._useBeatSubtitle = true;
       if (tourBarEl) tourBarEl.hidden = false;
@@ -1508,6 +1625,7 @@ export function initApp() {
       return;
     }
     E.tourMode = false;
+    E.activeSlider = null;
     E._explicitBeatQuiz = false;
     E._useBeatSubtitle = false;
     if (tourBarEl) tourBarEl.hidden = true;
@@ -3188,8 +3306,10 @@ export function initApp() {
         playing: E.playing,
         isUserDraggingMath: Boolean(E.drag),
         reducedMotion: reducedMotion(),
+        isScrubbing: E._scrubbing,
         view: E.view,
       });
+      if (!E._useBeatSubtitle && !E.tourMode) syncLabSubtitle();
       if (errEl && errEl.style.display !== 'none') clearErr();
     } catch (err) {
       showErr(err);
@@ -3336,6 +3456,7 @@ export function initApp() {
     }
     E.loopTime = 0;
     E.loopFrac = 0;
+    E.activeSlider = null;
     if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct') {
       E.st.stepLocked = false;
       E.st.constrStep = 1;
@@ -3359,14 +3480,71 @@ export function initApp() {
       btn.addEventListener('click', () => setViewFilter(btn.dataset.view));
     });
   }
+  let _activeScrubEl = null;
+  const endActiveScrub = () => {
+    E._scrubbing = false;
+    if (_activeScrubEl) {
+      _activeScrubEl.classList.remove('scrubbing');
+      _activeScrubEl = null;
+    }
+    window.removeEventListener('pointerup', endActiveScrub);
+    window.removeEventListener('pointercancel', endActiveScrub);
+    window.removeEventListener('blur', endActiveScrub);
+  };
+  const startActiveScrub = (el) => {
+    E._scrubbing = true;
+    if (_activeScrubEl && _activeScrubEl !== el) _activeScrubEl.classList.remove('scrubbing');
+    _activeScrubEl = el;
+    if (el) el.classList.add('scrubbing');
+    window.addEventListener('pointerup', endActiveScrub, { once: true });
+    window.addEventListener('pointercancel', endActiveScrub, { once: true });
+    window.addEventListener('blur', endActiveScrub, { once: true });
+  };
+
+  if (controlsEl) {
+    controlsEl.addEventListener('mathsmap:slider', (ev) => {
+      if (!E.sc || !ev || !ev.detail || !ev.detail.key) return;
+      E.activeSlider = {
+        key: ev.detail.key,
+        sceneId: E.sc.id,
+        value: ev.detail.value,
+        until: E.clock + 5.5,
+      };
+      E._useBeatSubtitle = false;
+      syncActiveSliderHighlight();
+      syncLabSubtitle({ force: true });
+      syncCanvasA11y({ immediate: false });
+    });
+  }
+
   if (loopScrub) {
-    loopScrub.addEventListener('pointerdown', () => { E._scrubbing = true; });
-    loopScrub.addEventListener('pointerup', () => { E._scrubbing = false; });
-    loopScrub.addEventListener('pointercancel', () => { E._scrubbing = false; });
+    loopScrub.addEventListener('pointerdown', () => startActiveScrub(loopScrub));
+    loopScrub.addEventListener('change', endActiveScrub);
     loopScrub.addEventListener('input', () => {
       const f = Math.max(0, Math.min(1, Number(loopScrub.value) / 100));
-      setLoopFrac(f);
+      scrubToFrac(f, { fromUser: true });
     });
+  }
+
+  if (timelineEl) {
+    const scrubTimelineAt = (clientX) => {
+      const rect = timelineEl.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      scrubToFrac(frac, { fromUser: true });
+    };
+    timelineEl.addEventListener('pointerdown', (ev) => {
+      if (ev.button && ev.button !== 0) return;
+      ev.preventDefault();
+      startActiveScrub(timelineEl);
+      try { timelineEl.setPointerCapture(ev.pointerId); } catch (_) {}
+      scrubTimelineAt(ev.clientX);
+    });
+    timelineEl.addEventListener('pointermove', (ev) => {
+      if (_activeScrubEl !== timelineEl || !E._scrubbing) return;
+      scrubTimelineAt(ev.clientX);
+    });
+    timelineEl.addEventListener('pointerup', endActiveScrub);
+    timelineEl.addEventListener('pointercancel', endActiveScrub);
   }
 
   if (voiceBtn) voiceBtn.addEventListener('click', () => toggleVoice());
@@ -3383,23 +3561,32 @@ export function initApp() {
   if ($('btn-notes')) $('btn-notes').addEventListener('click', () => openNotesModal());
   if ($('btn-notes-close')) $('btn-notes-close').addEventListener('click', () => closeNotesModal());
   if (filmProgressEl) {
-    filmProgressEl.addEventListener('click', (ev) => {
+    const scrubFilmAt = (clientX) => {
       if (!E.sc) return;
       const rect = filmProgressEl.getBoundingClientRect();
-      const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
-      if (E.tourMode && Array.isArray(E.sc.beats) && E.sc.beats.length > 0) {
-        let targetBeat = 0;
-        for (let i = 0; i < E.sc.beats.length; i++) {
-          if (frac >= beatStartFrac(E.sc, i)) targetBeat = i;
-        }
-        jumpToBeat(targetBeat);
-      } else {
-        E.loopFrac = frac;
-        E.loopTime = frac * (E.loopDuration || 8.0);
-        syncLoopUI();
-        updateProgressBar();
-        draw();
-      }
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      scrubToFrac(frac, { fromUser: true });
+    };
+    filmProgressEl.addEventListener('pointerdown', (ev) => {
+      if (ev.button && ev.button !== 0) return;
+      ev.preventDefault();
+      startActiveScrub(filmProgressEl);
+      try { filmProgressEl.setPointerCapture(ev.pointerId); } catch (_) {}
+      scrubFilmAt(ev.clientX);
+    });
+    filmProgressEl.addEventListener('pointermove', (ev) => {
+      if (_activeScrubEl !== filmProgressEl || !E._scrubbing) return;
+      scrubFilmAt(ev.clientX);
+    });
+    filmProgressEl.addEventListener('pointerup', endActiveScrub);
+    filmProgressEl.addEventListener('pointercancel', endActiveScrub);
+    filmProgressEl.addEventListener('keydown', (ev) => {
+      if (!E.sc) return;
+      const cur = E.tourMode ? getTourFrac() : (E.loopFrac || 0);
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); scrubToFrac(Math.min(1, cur + 0.05), { fromUser: true }); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); scrubToFrac(Math.max(0, cur - 0.05), { fromUser: true }); }
+      else if (ev.key === 'Home') { ev.preventDefault(); scrubToFrac(0, { fromUser: true }); }
+      else if (ev.key === 'End') { ev.preventDefault(); scrubToFrac(1, { fromUser: true }); }
     });
   }
   if (notesModal) notesModal.addEventListener('click', (e) => { if (e.target === notesModal) closeNotesModal(); });
@@ -3695,6 +3882,9 @@ export function initApp() {
     setViewFilter: (f) => setViewFilter(f),
     toggleInfo: (on) => toggleInfo(on),
     setLoopFrac: (f) => setLoopFrac(f),
+    scrubToFrac: (f, fromUser = true) => scrubToFrac(f, { fromUser }),
+    getActiveSlider: () => getEffectiveActiveSlider(),
+    isScrubbing: () => Boolean(E._scrubbing),
     playTutorVoice: () => playTutorVoice(),
     toggleTutor: (on) => toggleTutor(on),
     clickTutor: () => {
@@ -3743,6 +3933,7 @@ export function initApp() {
       }
       Object.assign(E.st, pr.vals);
       E.st.activePreset = id;
+      E.activeSlider = null;
       if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
         E.loopTime = 0;
         E.loopFrac = 0;

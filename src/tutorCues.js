@@ -3,7 +3,7 @@
  * All focal coordinates, DSE trap detections, and hints derive strictly from `mathEngine.js`.
  */
 import * as M from './mathEngine.js';
-import { ROUTES } from './mathmapBridge.js';
+import { ROUTES, S8_CONSTRUCT_STEPS } from './mathmapBridge.js';
 
 function mapTarget(plot, wt) {
   if (!plot || !wt || !Number.isFinite(wt.x) || !Number.isFinite(wt.y)) return null;
@@ -884,13 +884,506 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
   return out;
 }
 
-export function resolveLabSubtitle(sceneId, st = {}, lang = 'zh', { teacherMode = false } = {}) {
+export const SLIDER_NARRATION_KEYS = {
+  s0: ['x', 'rateA', 'baseB', 'rateB'],
+  s1: ['c1', 'x0', 'm2', 'c2'],
+  s2: ['m', 'c', 'm1', 'm2', 'x1', 'y1', 'x2', 'y2'],
+  s3: ['x', 'fenceLen', 'a', 'h', 'k', 'L', 'deltaA', 'deltaK'],
+  s4: ['a', 'b', 'h', 'k', 'refX'],
+  s5: ['expK', 'expA', 'powerK', 'powerN'],
+  s6: ['locusBx', 'locusRatio', 'locusR', 'locusD', 'locusRefK', 'locusM', 'locusC1', 'locusC2', 'locusAngleDeg', 'locusFocusY', 'locusDirK', 'px', 'py'],
+  s7: ['D', 'E', 'F', 'xVert', 'lineB', 'lineM', 'chordAngA', 'chordAngB', 'extUx', 'extUy'],
+  s8: ['cx', 'cy', 'bx', 'constrStep'],
+};
+
+function fmtRatioPair(A, B, C) {
+  return `${M.fmtNum(A)}x ${B >= 0 ? '+' : '−'} ${M.fmtNum(Math.abs(B))}y ${C >= 0 ? '+' : '−'} ${M.fmtNum(Math.abs(C))} = 0`;
+}
+
+export function resolveSliderNarration(sceneId, sliderKey, st = {}, lang = 'zh') {
   const l = lang === 'en' ? 'en' : 'zh';
-  const cue = resolveTutorCue(sceneId, st, l, null);
-  if (teacherMode) {
-    return (cue.teacherQuestion && (cue.teacherQuestion[l] || cue.teacherQuestion.zh)) || '';
+  const k = sliderKey || '';
+
+  if (sceneId === 's0') {
+    const rA = st.rateA ?? 100, bB = st.baseB ?? 400, rB = st.rateB ?? 60, x = st.x ?? 0;
+    const res = M.solvePlans(rA, bB, rB, x);
+    const inter = res.intersection;
+    const interTxt = inter.classification === 'valid_practical'
+      ? (l === 'en' ? `tie at (${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)})` : `打和點 (${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)})`)
+      : inter.classification === 'negative_algebraic_only'
+        ? (l === 'en' ? `algebraic x = ${M.fmtNum(inter.x)} < 0 (no tie for x ≥ 0)` : `代數交點 x = ${M.fmtNum(inter.x)} < 0（x ≥ 0 無打和）`)
+        : inter.classification === 'coincident'
+          ? (l === 'en' ? 'always identical (∞ ties)' : '完全重合（恆等價）')
+          : (l === 'en' ? 'parallel (never ties)' : '平行無交點（永不打和）');
+    if (k === 'x') {
+      const winner = Math.abs(res.diff) < 1e-6 ? (l === 'en' ? 'exact tie!' : '剛剛好打和！') : (res.yA < res.yB ? (l === 'en' ? 'Plan A cheaper' : 'Plan A 較平') : (l === 'en' ? 'Plan B cheaper' : 'Plan B 較平'));
+      return l === 'en'
+        ? `Usage x = ${M.fmtNum(x)} GB: A = \$${M.fmtNum(res.yA)}, B = \$${M.fmtNum(res.yB)} (${winner}).`
+        : `用量 x = ${M.fmtNum(x)} GB：Plan A = \$${M.fmtNum(res.yA)}，Plan B = \$${M.fmtNum(res.yB)}（${winner}）。`;
+    }
+    if (k === 'rateA') {
+      return l === 'en'
+        ? `Plan A rate = \$${M.fmtNum(rA)}/GB (slope m₁): ${interTxt}.`
+        : `Plan A 每 GB 收費 \$${M.fmtNum(rA)}（斜率 m₁）：${interTxt}。`;
+    }
+    if (k === 'baseB') {
+      return l === 'en'
+        ? `Plan B base fee = \$${M.fmtNum(bB)} (y-intercept c₂): ${interTxt}.`
+        : `Plan B 基本月費 \$${M.fmtNum(bB)}（y-截距 c₂）：${interTxt}。`;
+    }
+    return l === 'en'
+      ? `Plan B rate = \$${M.fmtNum(rB)}/GB (slope m₂): ${interTxt}.`
+      : `Plan B 每 GB 收費 \$${M.fmtNum(rB)}（斜率 m₂）：${interTxt}。`;
   }
 
+  if (sceneId === 's1') {
+    const c1 = st.c1 ?? 2, x0 = st.x0 ?? 3, m2 = st.m2 ?? -1, c2 = st.c2 ?? 4;
+    const L1 = M.lineGeneralFromSlopeIntercept(1, c1);
+    const L2 = st.lineKind === 'vertical' ? M.verticalLine(x0) : M.lineGeneralFromSlopeIntercept(m2, c2);
+    const cls = M.classifyGeneralLines(L1, L2);
+    const outcome = cls.classification === 'unique'
+      ? (l === 'en' ? `unique intersection (${M.fmtNum(cls.intersection.x)}, ${M.fmtNum(cls.intersection.y)})` : `唯一交點 (${M.fmtNum(cls.intersection.x)}, ${M.fmtNum(cls.intersection.y)})`)
+      : cls.classification === 'parallel'
+        ? (l === 'en' ? 'parallel: 0 solutions' : '兩線平行：無解')
+        : (l === 'en' ? 'coincident: ∞ solutions' : '兩線重合：無限多解');
+    if (k === 'c1') return l === 'en' ? `Shift L₁ intercept c₁ = ${M.fmtNum(c1)} (x − y + ${M.fmtNum(c1)} = 0) → ${outcome}.` : `調整 L₁ 截距 c₁ = ${M.fmtNum(c1)} ⇒ ${outcome}。`;
+    if (k === 'x0') return l === 'en' ? `Vertical line L₂: x = ${M.fmtNum(x0)} (general form A=1, B=0) → ${outcome}.` : `垂直線 L₂：x = ${M.fmtNum(x0)}（一般式 A=1, B=0）⇒ ${outcome}。`;
+    if (k === 'm2') return l === 'en' ? `L₂ slope m₂ = ${M.fmtNum(m2)} vs L₁ slope 1 → ${outcome}.` : `調整 L₂ 斜率 m₂ = ${M.fmtNum(m2)}（對照 L₁ 斜率 1）⇒ ${outcome}。`;
+    return l === 'en' ? `L₂ intercept c₂ = ${M.fmtNum(c2)} → ${outcome}.` : `調整 L₂ 截距 c₂ = ${M.fmtNum(c2)} ⇒ ${outcome}。`;
+  }
+
+  if (sceneId === 's2') {
+    if (k === 'm' || k === 'c') {
+      const m = st.m ?? 40, c = st.c ?? 500;
+      return k === 'm'
+        ? (l === 'en' ? `Slope m = ${M.fmtNum(m)}: each +1 GB adds \$${M.fmtNum(m)} (y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}).` : `斜率 m = ${M.fmtNum(m)}：每多 1 GB 加 \$${M.fmtNum(m)}（y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}）。`)
+        : (l === 'en' ? `y-intercept c = ${M.fmtNum(c)}: baseline cost at x = 0 shifts vertically (y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}).` : `y-截距 c = ${M.fmtNum(c)}：x = 0 起點垂直平移（y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}）。`);
+    }
+    if (k === 'm1' || k === 'm2') {
+      const m1 = st.m1 ?? 0.5, m2 = st.m2 ?? -0.5;
+      const prod = m1 * m2;
+      const perp = Math.abs(prod + 1) < 1e-4;
+      const targetM2 = Math.abs(m1) < 1e-6 ? 'undefined' : M.fmtNum(-1 / m1);
+      return l === 'en'
+        ? `m₁ = ${M.fmtNum(m1)}, m₂ = ${M.fmtNum(m2)} → m₁·m₂ = ${M.fmtNum(prod, { dp: 2 })}${perp ? ' = −1 ✓ (90°)' : ` (need m₂ = ${targetM2} for ⊥)`}.`
+        : `m₁ = ${M.fmtNum(m1)}、m₂ = ${M.fmtNum(m2)} ⇒ m₁·m₂ = ${M.fmtNum(prod, { dp: 2 })}${perp ? ' = −1 ✓ 垂直 90°' : `（垂直需 m₂ = ${targetM2}）`}。`;
+    }
+    const P1 = { x: st.x1 ?? 0, y: st.y1 ?? 1 };
+    const P2 = { x: st.x2 ?? 4, y: st.y2 ?? 3 };
+    const L = M.lineGeneralFromPoints(P1, P2);
+    if (!L.valid) return l === 'en' ? 'P₁ and P₂ coincide — drag them apart to define a unique line!' : 'P₁ 與 P₂ 重合，無法定出唯一斜率或直線，請拉開兩點！';
+    const slopeTxt = L.isVertical ? (l === 'en' ? 'undefined (vertical)' : '未定義（垂直線）') : (M.formatFractionSlope(P2.y - P1.y, P2.x - P1.x) || M.fmtNum(L.slope));
+    return l === 'en'
+      ? `Move ${k.toUpperCase()}: P₁(${M.fmtNum(P1.x)},${M.fmtNum(P1.y)}), P₂(${M.fmtNum(P2.x)},${M.fmtNum(P2.y)}) → m = ${slopeTxt}, ${fmtRatioPair(L.A, L.B, L.C)}.`
+      : `移動 ${k.toUpperCase()}：P₁(${M.fmtNum(P1.x)},${M.fmtNum(P1.y)})、P₂(${M.fmtNum(P2.x)},${M.fmtNum(P2.y)}) ⇒ m = ${slopeTxt}，${fmtRatioPair(L.A, L.B, L.C)}。`;
+  }
+
+  if (sceneId === 's3') {
+    if (k === 'x' || k === 'fenceLen') {
+      const P = st.fenceLen ?? 24, x = st.x ?? 3;
+      const g = M.analyzeGarden(P, x);
+      const optX = P / 4, maxA = (P * P) / 8;
+      return g.domainStatus === 'out_of_domain'
+        ? (l === 'en' ? `x = ${M.fmtNum(x)} m exceeds domain 0 < x < ${M.fmtNum(P / 2)} m (length ${M.fmtNum(P - 2 * x)} ≤ 0)!` : `闊度 x = ${M.fmtNum(x)} m 超出定義域 0 < x < ${M.fmtNum(P / 2)} m（長度 ≤ 0，現實唔成立）！`)
+        : (l === 'en' ? `P = ${M.fmtNum(P)} m, x = ${M.fmtNum(x)} m → length = ${M.fmtNum(g.length)} m, Area = ${M.fmtNum(g.area)} m² (max ${M.fmtNum(maxA)} at x = ${M.fmtNum(optX)}).` : `圍欄 P = ${M.fmtNum(P)} m、闊 x = ${M.fmtNum(x)} m ⇒ 長 ${M.fmtNum(g.length)} m、面積 ${M.fmtNum(g.area)} m²（極大 ${M.fmtNum(maxA)} 於 x = ${M.fmtNum(optX)}）。`);
+    }
+    if (k === 'a' || k === 'h' || k === 'k') {
+      const a = st.a ?? 1, h = st.h ?? -1, kv = st.k ?? 0;
+      const pInfo = M.analyzeParabola(a, h, kv);
+      if (!pInfo.isQuadratic) return l === 'en' ? `a = 0: collapses into horizontal line y = ${M.fmtNum(kv)} (no vertex or extremum)!` : `a = 0：退化為水平線 y = ${M.fmtNum(kv)}，沒有頂點亦無極值！`;
+      const ext = a > 0 ? (l === 'en' ? `min ${M.fmtNum(kv)}` : `極小值 ${M.fmtNum(kv)}`) : (l === 'en' ? `max ${M.fmtNum(kv)}` : `極大值 ${M.fmtNum(kv)}`);
+      return l === 'en'
+        ? `Vertex form: a = ${M.fmtNum(a)} (${a > 0 ? 'opens up' : 'opens down'}), vertex (${M.fmtNum(h)}, ${M.fmtNum(kv)}) → ${ext}.`
+        : `頂點式：a = ${M.fmtNum(a)}（${a > 0 ? '開口向上' : '開口向下'}），頂點 (${M.fmtNum(h)}, ${M.fmtNum(kv)}) ⇒ ${ext}。`;
+    }
+    const dA = st.deltaA ?? 1, dK = st.deltaK ?? -1, Lv = st.L ?? 2;
+    if (Math.abs(dA) < 1e-9) return l === 'en' ? 'a = 0: not a quadratic — discriminant Δ does not apply!' : '開口 a = 0：已非二次方程，不能使用判別式 Δ！';
+    const qRes = M.solveQuadraticHorizontal(dA, -4 * dA, 4 * dA + dK, Lv);
+    const dLabel = qRes.classification === 'tangent' ? (l === 'en' ? 'Δ = 0 (tangent!)' : 'Δ = 0（相切！）') : qRes.classification === 'two' ? (l === 'en' ? 'Δ > 0 (2 roots)' : 'Δ > 0（2 實根）') : (l === 'en' ? 'Δ < 0 (no real root)' : 'Δ < 0（無實根）');
+    return l === 'en'
+      ? `a = ${M.fmtNum(dA)}, vertex y = ${M.fmtNum(dK)}, line L = ${M.fmtNum(Lv)} → Δ = ${M.fmtNum(qRes.discriminant, { dp: 2 })}, ${dLabel}.`
+      : `a = ${M.fmtNum(dA)}、頂點 y = ${M.fmtNum(dK)}、水平線 L = ${M.fmtNum(Lv)} ⇒ Δ = ${M.fmtNum(qRes.discriminant, { dp: 2 })}，${dLabel}。`;
+  }
+
+  if (sceneId === 's4') {
+    const a = st.a ?? 1, b = st.b ?? 1, h = st.h ?? 0, kv = st.k ?? 0, x0 = st.refX ?? 4;
+    const y0 = M.evalFunctionFamily(st.family || 'asym', x0);
+    const mapped = M.transformPoint(x0, y0, st);
+    if (!mapped.valid) return l === 'en' ? 'b = 0 collapses horizontal scale (x₀/b undefined) — move b away from 0!' : 'b = 0 時 x₀ ÷ b 無定義，水平變換崩潰！請移開 b。';
+    if (k === 'a') return l === 'en' ? `Vertical scale a = ${M.fmtNum(a)}${a < 0 ? ' (reflects across x-axis)' : ''}: P′ = (${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}).` : `垂直縮放 a = ${M.fmtNum(a)}${a < 0 ? '（沿 x 軸反射）' : ''}：映射點 P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})。`;
+    if (k === 'b') return l === 'en' ? `Horizontal factor b = ${M.fmtNum(b)} (width × 1/${M.fmtNum(Math.abs(b))}${b < 0 ? ', flip y-axis' : ''}): P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}).` : `水平係數 b = ${M.fmtNum(b)}（闊度變 1/${M.fmtNum(Math.abs(b))}${b < 0 ? '，沿 y 軸反射' : ''}）：P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})。`;
+    if (k === 'h') return l === 'en' ? `Horizontal shift h = ${M.fmtNum(h)} (after factoring b): P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}).` : `水平平移 h = ${M.fmtNum(h)}（須先抽公因數 b）：P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})。`;
+    if (k === 'k') return l === 'en' ? `Vertical shift k = ${M.fmtNum(kv)}: shifts whole curve ${kv >= 0 ? 'up' : 'down'} → P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}).` : `垂直平移 k = ${M.fmtNum(kv)}：全圖${kv >= 0 ? '上移' : '下移'} ⇒ P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})。`;
+    return l === 'en' ? `Sample point P(${M.fmtNum(x0)}, ${M.fmtNum(y0)}) maps to P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}).` : `取樣點 P(${M.fmtNum(x0)}, ${M.fmtNum(y0)}) 映射至 P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})。`;
+  }
+
+  if (sceneId === 's5') {
+    const ds = st.dataset || 'power';
+    const b = st.base || 10;
+    const logB = M.formatLogBase(b);
+    const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
+    const info = M.analyzeLogDataset(ds, b, st.sx || 'lin', st.sy || 'lin', lp);
+    if (ds === 'exp') {
+      const mVal = Math.log(lp.aBase) / Math.log(b);
+      const cVal = Math.log(lp.k) / Math.log(b);
+      return l === 'en'
+        ? `Exponential model y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}^{x}: ${logB}(y) = ${M.fmtNum(mVal, { dp: 2 })}x + ${M.fmtNum(cVal, { dp: 2 })}${info.isLinearized ? ' (linearized ✓)' : ' (use semi-log)'}.`
+        : `指數模型 y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}^{x}：${logB}(y) = ${M.fmtNum(mVal, { dp: 2 })}x + ${M.fmtNum(cVal, { dp: 2 })}${info.isLinearized ? '（半對數已拉直 ✓）' : '（設半對數拉直）'}。`;
+    }
+    const cVal = Math.log(lp.k) / Math.log(b);
+    return l === 'en'
+      ? `Power model y = ${M.formatPowerTerm(lp.k, lp.n)}: ${logB}(y) = ${M.fmtNum(lp.n)}${logB}(x) + ${M.fmtNum(cVal, { dp: 2 })}${info.isLinearized ? ' (linearized ✓)' : ' (use log-log)'}.`
+      : `冪次模型 y = ${M.formatPowerTerm(lp.k, lp.n)}：${logB}(y) = ${M.fmtNum(lp.n)}${logB}(x) + ${M.fmtNum(cVal, { dp: 2 })}${info.isLinearized ? '（雙對數已拉直 ✓）' : '（設雙對數拉直）'}。`;
+  }
+
+  if (sceneId === 's6') {
+    const mode = st.mode || 'bisector';
+    const P = { x: st.px ?? 1.2, y: st.py ?? 3.2 };
+    const cfg = resolveS6CueCfg(st);
+    const ev = M.evaluateLocus(mode, P, cfg);
+    if (k === 'px' || k === 'py') {
+      const okTxt = ev.isExcludedEndpoint
+        ? (l === 'en' ? 'excluded endpoint!' : '必須剔除端點！')
+        : (ev.onLocus ? (l === 'en' ? 'ON locus ✓' : '正中軌跡 ✓') : (l === 'en' ? 'off locus' : '未到軌跡'));
+      const dA = Number.isFinite(ev.PA) ? M.fmtNum(ev.PA, { dp: 2 }) : '—';
+      const dB = Number.isFinite(ev.PB) ? M.fmtNum(ev.PB, { dp: 2 }) : '—';
+      const dLine = Number.isFinite(ev.dL) ? M.fmtNum(ev.dL, { dp: 2 }) : '—';
+      if (mode === 'bisector') return l === 'en' ? `Drag P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): PA = ${dA}, PB = ${dB} — ${okTxt} ([[PA = PB]]).` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：PA = ${dA}、PB = ${dB} — ${okTxt}（[[PA = PB]]）。`;
+      if (mode === 'circle') return l === 'en' ? `P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): PA = ${dA} vs r = ${M.fmtNum(cfg.r ?? st.locusR ?? 3)} — ${okTxt} (${ev.stdEq || '—'}).` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：PA = ${dA}（目標 r = ${M.fmtNum(cfg.r ?? st.locusR ?? 3)}）— ${okTxt}，${ev.stdEq || '—'}。`;
+      if (mode === 'diameter') return l === 'en' ? `P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): ${okTxt} — ∠APB = 90°, excluding A & B (${ev.stdEq || '—'}).` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：${okTxt}（∠APB = 90°，剔除 A, B），${ev.stdEq || '—'}。`;
+      if (mode === 'apollonius') return l === 'en' ? `P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): PA/PB = ${ev.ratio != null ? M.fmtNum(ev.ratio, { dp: 2 }) : '—'} vs k = ${M.fmtNum(cfg.k ?? st.locusRatio ?? 2)} — ${okTxt}.` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：PA/PB = ${ev.ratio != null ? M.fmtNum(ev.ratio, { dp: 2 }) : '—'}（目標 k = ${M.fmtNum(cfg.k ?? st.locusRatio ?? 2)}）— ${okTxt}。`;
+      if (mode === 'parabola') return l === 'en' ? `P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): focus = ${dA}, directrix = ${dLine} — ${okTxt}.` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：焦距 = ${dA}、準線距 = ${dLine} — ${okTxt}。`;
+      return l === 'en' ? `P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)}): ${okTxt}.` : `移動 P(${M.fmtNum(P.x)}, ${M.fmtNum(P.y)})：${okTxt}。`;
+    }
+    const bxVal = (cfg.B && Number.isFinite(cfg.B.x)) ? cfg.B.x : (st.locusBx ?? 6);
+    const byVal = (cfg.B && Number.isFinite(cfg.B.y)) ? cfg.B.y : (st.locusBy ?? 0);
+    const kVal = cfg.k ?? st.locusRatio ?? 2;
+    const rVal = cfg.r ?? st.locusR ?? 3;
+    const dVal = cfg.d ?? st.locusD ?? 2;
+    const fyVal = (cfg.focus && Number.isFinite(cfg.focus.y)) ? cfg.focus.y : (st.locusFocusY ?? 4);
+    const dirVal = cfg.dirK ?? st.locusDirK ?? 0;
+    if (k === 'locusBx') return l === 'en' ? `Point B(${M.fmtNum(bxVal)}, ${M.fmtNum(byVal)}): ${mode === 'diameter' ? `diameter circle ${ev.stdEq || '—'} (excluding A & B, ∠APB = 90°)` : `locus ${ev.line ? ev.line.label : ev.stdFracEq || '—'}`}.` : `調整 B(${M.fmtNum(bxVal)}, ${M.fmtNum(byVal)})：${mode === 'diameter' ? `直徑圓 ${ev.stdEq || '—'}（∠APB = 90°，剔除 A, B）` : `更新軌跡 ${ev.line ? ev.line.label : ev.stdFracEq || '—'}`}。`;
+    if (k === 'locusRatio') return ev.isPerpBisector
+      ? (l === 'en' ? `k = 1: [[PA = PB]] — x² & y² cancel into perpendicular bisector [[${ev.line ? ev.line.label : '—'}]]!` : `k = 1：[[PA = PB]]，二次項對消成垂直平分線 [[${ev.line ? ev.line.label : '—'}]]！`)
+      : (l === 'en' ? `Apollonius ratio k = ${M.fmtNum(kVal)}: [[PA = ${M.fmtNum(kVal)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]].` : `Apollonius 比值 k = ${M.fmtNum(kVal)}：[[PA = ${M.fmtNum(kVal)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]]。`);
+    if (k === 'locusR') return l === 'en' ? `Radius r = ${M.fmtNum(rVal)} → circle locus ${ev.stdEq || '—'}.` : `半徑 r = ${M.fmtNum(rVal)} ⇒ 圓方程 ${ev.stdEq || '—'}。`;
+    if (k === 'locusD' || k === 'locusRefK' || k === 'locusM') {
+      if (mode === 'midline') return l === 'en' ? `Parallel midline (2018): slope m = ${M.fmtNum(st.locusM ?? 0.5)}, align coeffs ⇒ ${ev.line ? ev.line.label : '—'}.` : `平行線中線（2018 題型）：斜率 m = ${M.fmtNum(st.locusM ?? 0.5)}，對齊係數後 ⇒ ${ev.line ? ev.line.label : '—'}。`;
+      const labels = ev.lines ? ev.lines.map((ln) => ln.label).join(' & ') : '—';
+      return l === 'en' ? `Distance d = ${M.fmtNum(dVal)}, m = ${M.fmtNum(st.locusM ?? 0)}, c = ${M.fmtNum(st.locusRefK ?? 2)} → ${labels}.` : `定距 d = ${M.fmtNum(dVal)}、m = ${M.fmtNum(st.locusM ?? 0)}、c = ${M.fmtNum(st.locusRefK ?? 2)} ⇒ ${labels}。`;
+    }
+    if (k === 'locusC1' || k === 'locusC2') return l === 'en' ? `Parallel intercepts c₁ = ${M.fmtNum(st.locusC1 ?? 5)}, c₂ = ${M.fmtNum(st.locusC2 ?? -1)} → midline (2018, align coeffs): ${ev.line ? ev.line.label : '—'}.` : `兩平行線截距 c₁ = ${M.fmtNum(st.locusC1 ?? 5)}、c₂ = ${M.fmtNum(st.locusC2 ?? -1)} ⇒ 正中線（2018 題型，先對齊係數）：${ev.line ? ev.line.label : '—'}。`;
+    if (k === 'locusAngleDeg') return l === 'en' ? `Angle between lines = ${M.fmtNum(st.locusAngleDeg ?? 90)}° → ALWAYS a pair of perpendicular angle bisectors!` : `兩相交線夾角 = ${M.fmtNum(st.locusAngleDeg ?? 90)}° ⇒ 永遠形成一對互相垂直的角平分線！`;
+    return l === 'en' ? `Parabola focus y = ${M.fmtNum(fyVal)}, directrix y = ${M.fmtNum(dirVal)} → ${ev.valid && ev.vertexEq ? ev.vertexEq : 'adjust focus/directrix in Parabola mode'}.` : `拋物線焦點 y = ${M.fmtNum(fyVal)}、準線 y = ${M.fmtNum(dirVal)} ⇒ ${ev.valid && ev.vertexEq ? ev.vertexEq : '焦點不可落在準線上'}。`;
+  }
+
+  if (sceneId === 's7') {
+    if (k === 'D' || k === 'E' || k === 'F') {
+      const ci = M.analyzeGeneralCircle(st.D ?? -4, st.E ?? -6, st.F ?? -4, st.leadCoeff ?? 1);
+      if (ci.status === 'invalid') return l === 'en' ? 'k = 0: no x² + y² term — not a circle!' : 'k = 0：不含 x² + y² 項，並非圓方程！';
+      if (ci.status === 'no_real_locus') return l === 'en' ? `Adjust ${k}: no real locus (虛圓, r² = ${M.fmtNum(ci.q)} < 0).` : `調整 ${k}：虛圓（r² = ${M.fmtNum(ci.q)} < 0），沒有實數點！`;
+      if (ci.status === 'point_circle') return l === 'en' ? `Adjust ${k}: point circle (點圓, r² = 0) at (${M.fmtNum(ci.h)}, ${M.fmtNum(ci.k)}).` : `調整 ${k}：點圓（r² = 0），只剩 (${M.fmtNum(ci.h)}, ${M.fmtNum(ci.k)})。`;
+      return l === 'en' ? `Adjust ${k} = ${M.fmtNum(st[k])}: centre (${M.fmtNum(ci.h)}, ${M.fmtNum(ci.k)}), r = ${M.fmtNum(ci.r, { dp: 2 })} (r² = ${M.fmtNum(ci.q)}).` : `調整 ${k} = ${M.fmtNum(st[k])}：圓心 (${M.fmtNum(ci.h)}, ${M.fmtNum(ci.k)})、半徑 r = ${M.fmtNum(ci.r, { dp: 2 })}（r² = ${M.fmtNum(ci.q)}）。`;
+    }
+    if (k === 'xVert' || k === 'lineB' || k === 'lineM') {
+      const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert ?? 5) : M.lineGeneralFromSlopeIntercept(st.lineM ?? 1, st.lineB ?? 3);
+      const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+      const relZh = res.relation === 'tangent' ? '相切（Δ = 0，d = r = 5）' : res.relation === 'secant' ? '割線（Δ > 0，2 交點）' : '外離（Δ < 0，無交點）';
+      const relEn = res.relation === 'tangent' ? 'tangent (Δ = 0, d = r = 5)' : res.relation === 'secant' ? 'secant (Δ > 0, 2 crossings)' : 'external (Δ < 0, no crossing)';
+      return l === 'en' ? `Line d = ${M.fmtNum(res.d, { dp: 2 })} vs r = 5 → ${relEn}.` : `圓心距 d = ${M.fmtNum(res.d, { dp: 2 })}（對照 r = 5）⇒ ${relZh}。`;
+    }
+    if (k === 'chordAngA' || k === 'chordAngB') {
+      return l === 'en' ? '2017 P2 Q27: moving chord AB on the circle — its ⊥ bisector STILL passes through centre G(3, 2)!' : '2017 P2 Q27：轉動弦端點 A、B，弦嘅垂直平分線永遠鎖定穿過圓心 G(3, 2)！';
+    }
+    const G = { h: 3, k: -5, r: Math.sqrt(65) };
+    const U = { x: st.extUx ?? 10, y: st.extUy ?? 4 };
+    const tan = M.solveExternalTangents(G, U);
+    if (!tan.valid) return l === 'en' ? `2024 P1 Q17: U(${M.fmtNum(U.x)}, ${M.fmtNum(U.y)}) is inside/on the circle — drag outward!` : `2024 P1 Q17：U(${M.fmtNum(U.x)}, ${M.fmtNum(U.y)}) 位於圓內或圓上，請拉到圓外作切線！`;
+    return l === 'en'
+      ? `2024 P1 Q17: U(${M.fmtNum(U.x)}, ${M.fmtNum(U.y)}) → concyclic area π(GU/2)² = ${M.fmtNum(tan.circumArea, { dp: 2 })} ${tan.circumArea > 100 ? '(> 100 ✓)' : '(≤ 100)'}.`
+      : `2024 P1 Q17：外點 U(${M.fmtNum(U.x)}, ${M.fmtNum(U.y)}) ⇒ 共圓面積 π(GU/2)² ≈ ${M.fmtNum(tan.circumArea, { dp: 2 })} ${tan.circumArea > 100 ? '(> 100 ✓)' : '(≤ 100)'}。`;
+  }
+
+  if (sceneId === 's8') {
+    const A = { x: st.ax ?? 0, y: st.ay ?? 0 };
+    const B = { x: st.bx ?? 6, y: st.by ?? 0 };
+    const C = { x: st.cx ?? 0, y: st.cy ?? 8 };
+    const t = M.analyzeTriangleCentres(A, B, C);
+    if (!t.valid) return l === 'en' ? 'Vertices A, B, C are collinear — drag off the line to restore triangle centres!' : '三點共線（面積為 0），四心未定義！請拉開頂點。';
+    if (k === 'constrStep') {
+      const cAct = ['O', 'I', 'G', 'H'].includes(st.active) ? st.active : 'O';
+      const step = Math.max(1, Math.min(7, Math.round(st.constrStep || 1)));
+      const stepText = (S8_CONSTRUCT_STEPS[cAct] && S8_CONSTRUCT_STEPS[cAct][l] && S8_CONSTRUCT_STEPS[cAct][l][step - 1]) || `${step}/7`;
+      const pt = t[cAct];
+      return `${stepText} — ${cAct}(${M.fmtNum(pt.x)}, ${M.fmtNum(pt.y)})`;
+    }
+    const typeTxt = t.isEquilateral
+      ? (l === 'en' ? 'Equilateral (O=I=G=H)' : '等邊（四心重合）')
+      : t.triangleType === 'obtuse'
+        ? (l === 'en' ? 'Obtuse (O & H outside!)' : '鈍角（O、H 走出形外！）')
+        : t.triangleType === 'right'
+          ? (l === 'en' ? 'Right 90° (O on hypotenuse)' : '直角（O 在斜邊中點）')
+          : (l === 'en' ? 'Acute (all 4 inside)' : '銳角（四心全在形內）');
+    return l === 'en'
+      ? `Move ${k}: ${typeTxt} — O(${M.fmtNum(t.O.x)},${M.fmtNum(t.O.y)}), H(${M.fmtNum(t.H.x)},${M.fmtNum(t.H.y)}).`
+      : `調整 ${k}：${typeTxt} — O(${M.fmtNum(t.O.x)},${M.fmtNum(t.O.y)})、H(${M.fmtNum(t.H.x)},${M.fmtNum(t.H.y)})。`;
+  }
+
+  return '';
+}
+
+export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFrac = 0, kineticPose = null } = {}) {
+  const l = lang === 'en' ? 'en' : 'zh';
+  const f = Math.max(0, Math.min(1, Number(loopFrac) || 0));
+
+  if (sceneId === 's0') {
+    const rA = st.rateA ?? 100, bB = st.baseB ?? 400, rB = st.rateB ?? 60;
+    const scanX = f * 20;
+    const res = M.solvePlans(rA, bB, rB, scanX);
+    const inter = res.intersection;
+    if (inter.classification === 'negative_algebraic_only') {
+      return l === 'en'
+        ? `Domain trap: lines cross at x = ${M.fmtNum(inter.x)} < 0; for practical x ≥ 0, Plan A & B never tie.`
+        : `定義域陷阱：代數交點 x = ${M.fmtNum(inter.x)} < 0；現實用量 x ≥ 0 內永不打和！`;
+    }
+    if (f < 0.34) {
+      return l === 'en'
+        ? `Scan x = ${M.fmtNum(scanX, { dp: 1 })} GB: Plan A = \$${M.fmtNum(res.yA)} vs Plan B = \$${M.fmtNum(res.yB)} (compare slope & fee).`
+        : `掃描用量 x = ${M.fmtNum(scanX, { dp: 1 })} GB：Plan A = \$${M.fmtNum(res.yA)}、Plan B = \$${M.fmtNum(res.yB)}（比較月費與斜率）。`;
+    }
+    if (f < 0.67 && inter.classification === 'valid_practical') {
+      return l === 'en'
+        ? `Break-even found! (${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) satisfies both equations simultaneously.`
+        : `搵到打和點！(${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) 正好同時滿足兩條收費方程！`;
+    }
+    return l === 'en'
+      ? (inter.classification === 'valid_practical'
+          ? `Past ${M.fmtNum(inter.x)} GB, the flatter slope wins — scrub timeline or drag sliders to compare!`
+          : `Check slopes ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}: ${inter.classification === 'parallel' ? 'parallel (no tie)' : 'identical plans'}.`)
+      : (inter.classification === 'valid_practical'
+          ? `過咗 ${M.fmtNum(inter.x)} GB 後，斜率較平嘅計劃更抵——可任意拖拉時間軸或滑桿比較！`
+          : `比較斜率 ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}：${inter.classification === 'parallel' ? '平行永不打和' : '完全重合恆等價'}。`);
+  }
+
+  if (sceneId === 's1') {
+    const c1 = st.c1 ?? 2, x0 = st.x0 ?? 3, m2 = st.m2 ?? -1, c2 = st.c2 ?? 4;
+    const L1 = M.lineGeneralFromSlopeIntercept(1, c1);
+    const L2 = st.lineKind === 'vertical' ? M.verticalLine(x0) : M.lineGeneralFromSlopeIntercept(m2, c2);
+    const cls = M.classifyGeneralLines(L1, L2);
+    if (f < 0.34) return l === 'en' ? `General form: L₁ ${fmtRatioPair(L1.A, L1.B, L1.C)} vs L₂ ${fmtRatioPair(L2.A, L2.B, L2.C)}.` : `一般式對照：L₁ ${fmtRatioPair(L1.A, L1.B, L1.C)}、L₂ ${fmtRatioPair(L2.A, L2.B, L2.C)}。`;
+    if (f < 0.67) return l === 'en' ? 'Compare coefficient ratios A₁/A₂, B₁/B₂, and C₁/C₂ to classify solution count.' : '比較係數比率 A₁/A₂、B₁/B₂、C₁/C₂，一秒判斷解嘅數目！';
+    return cls.classification === 'unique'
+      ? (l === 'en' ? `Unique intersection locked at (${M.fmtNum(cls.intersection.x)}, ${M.fmtNum(cls.intersection.y)})!` : `鎖定唯一交點解 (${M.fmtNum(cls.intersection.x)}, ${M.fmtNum(cls.intersection.y)})！`)
+      : cls.classification === 'parallel'
+        ? (l === 'en' ? 'Parallel lines: A₁/A₂ = B₁/B₂ ≠ C₁/C₂ ⇒ 0 solutions!' : '兩線平行：A₁/A₂ = B₁/B₂ ≠ C₁/C₂ ⇒ 無解！')
+        : (l === 'en' ? 'Coincident lines: A₁/A₂ = B₁/B₂ = C₁/C₂ ⇒ ∞ solutions!' : '兩線重合：A₁/A₂ = B₁/B₂ = C₁/C₂ ⇒ 無限多解！');
+  }
+
+  if (sceneId === 's2') {
+    if (st.phase === 'q') return resolveLabSubtitleBaseline(sceneId, st, l);
+    if (st.phase === 'mc') {
+      const m = st.m ?? 40, c = st.c ?? 500;
+      if (f < 0.35) return l === 'en' ? `Step 1: measure horizontal Run = 6 GB along y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}.` : `步驟 1：先讀取橫距 Run = 6（y = ${M.fmtNum(m)}x + ${M.fmtNum(c)}）。`;
+      if (f < 0.70) return l === 'en' ? `Step 2: vertical Rise = ${M.fmtNum(6 * m)} gives slope m = Rise / Run = ${M.fmtNum(m)}.` : `步驟 2：縱距 Rise = ${M.fmtNum(6 * m)} ⇒ 斜率 m = 縱距 ÷ 橫距 = ${M.fmtNum(m)}。`;
+      return l === 'en' ? `Step 3: y-intercept c = ${M.fmtNum(c)} fixes height at x = 0.` : `步驟 3：y-截距 c = ${M.fmtNum(c)} 定出 x = 0 時嘅起點高度。`;
+    }
+    if (st.phase === 'twopoint') {
+      const P1 = { x: st.x1 ?? 0, y: st.y1 ?? 1 }, P2 = { x: st.x2 ?? 4, y: st.y2 ?? 3 };
+      const L = M.lineGeneralFromPoints(P1, P2);
+      if (!L.valid) return l === 'en' ? 'P₁ and P₂ coincide — drag points apart to draw a unique line.' : 'P₁ 與 P₂ 重合，請拉開兩點以定出直線！';
+      const mTxt = L.isVertical ? (l === 'en' ? 'undefined' : '未定義') : (M.formatFractionSlope(P2.y - P1.y, P2.x - P1.x) || M.fmtNum(L.slope));
+      if (f < 0.35) return l === 'en' ? `Step 1: anchor P₁(${M.fmtNum(P1.x)},${M.fmtNum(P1.y)}) and P₂(${M.fmtNum(P2.x)},${M.fmtNum(P2.y)}).` : `步驟 1：標定兩點 P₁(${M.fmtNum(P1.x)},${M.fmtNum(P1.y)}) 與 P₂(${M.fmtNum(P2.x)},${M.fmtNum(P2.y)})。`;
+      if (f < 0.70) return l === 'en' ? `Step 2: Rise/Run gives exact slope m = ${mTxt}.` : `步驟 2：計算 Δy / Δx 得精確斜率 m = ${mTxt}。`;
+      return l === 'en' ? `Step 3: general form ${fmtRatioPair(L.A, L.B, L.C)}${st.showPerp ? ' + ⊥ line through P₁ ✓' : ''}.` : `步驟 3：化為一般式 ${fmtRatioPair(L.A, L.B, L.C)}${st.showPerp ? '（已顯示過 P₁ 垂線 ✓）' : ''}。`;
+    }
+    if (kineticPose && kineticPose.valid && kineticPose.phase) {
+      if (kineticPose.phase === 'trap') return l === 'en' ? `Trap alert: m₂ = −m₁ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} gives m₁·m₂ = ${M.fmtNum(kineticPose.prod, { dp: 2 })} ≠ −1 (not 90°)!` : `陷阱重演：只變負號 m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} ⇒ 乘積 ${M.fmtNum(kineticPose.prod, { dp: 2 })} ≠ −1（唔係 90°）！`;
+      if (kineticPose.phase === 'lock' || kineticPose.isPerp) return l === 'en' ? `90° perpendicular lock! m₁·m₂ = −1 (m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}) ✓` : `90° 垂直鎖定！負倒數 m₁·m₂ = −1（m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}）✓`;
+      return l === 'en' ? `Rotating L₂: m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}, m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} → watch m₁·m₂ hit −1!` : `旋轉 L₂：m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}、m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}，留意乘積逼近 −1！`;
+    }
+    return resolveLabSubtitleBaseline(sceneId, st, l);
+  }
+
+  if (sceneId === 's3') {
+    if (st.phase === 'garden') {
+      const P = st.fenceLen ?? 24, maxW = P / 2, optX = P / 4, maxA = (P * P) / 8;
+      const g = M.analyzeGarden(P, st.x ?? 3);
+      if (g.domainStatus === 'out_of_domain') return l === 'en' ? `Out of domain! x = ${M.fmtNum(st.x)} m ≥ ${M.fmtNum(maxW)} m makes garden length ≤ 0.` : `定義域越界！x = ${M.fmtNum(st.x)} m ≥ ${M.fmtNum(maxW)} m 時長度 ≤ 0！`;
+      if (f < 0.34) return l === 'en' ? `Garden PiP: width x = ${M.fmtNum(st.x ?? 3)} m, length = ${M.fmtNum(g.length)} m, Area = ${M.fmtNum(g.area)} m².` : `實物花園連動：闊 x = ${M.fmtNum(st.x ?? 3)} m、長 ${M.fmtNum(g.length)} m，面積 ${M.fmtNum(g.area)} m²。`;
+      if (f < 0.67) return l === 'en' ? `Completing the square: A = −2(x − ${M.fmtNum(optX)})² + ${M.fmtNum(maxA)} → max at (${M.fmtNum(optX)}, ${M.fmtNum(maxA)})!` : `配方法：A = −2(x − ${M.fmtNum(optX)})² + ${M.fmtNum(maxA)} ⇒ 頂點 (${M.fmtNum(optX)}, ${M.fmtNum(maxA)})！`;
+      return l === 'en' ? `Practical domain: 0 < x < ${M.fmtNum(maxW)} m — dashed wings are algebraic only.` : `實際定義域 0 < x < ${M.fmtNum(maxW)} m；虛線區只屬代數延伸！`;
+    }
+    if (st.phase === 'vertex') {
+      const a = st.a ?? 1, h = st.h ?? -1, kv = st.k ?? 0;
+      if (Math.abs(a) < 1e-9) return l === 'en' ? 'a = 0 degenerate: flat line y = k, no parabola vertex!' : 'a = 0 退化警報：變成水平直線，沒有頂點！';
+      if (f < 0.5) return l === 'en' ? `y = a(x − h)² + k: a = ${M.fmtNum(a)} sets opening ${a > 0 ? 'up (min)' : 'down (max)'}.` : `頂點式 y = a(x − h)² + k：a = ${M.fmtNum(a)} 決定開口${a > 0 ? '向上（極小）' : '向下（極大）'}。`;
+      return l === 'en' ? `Vertex locked at (${M.fmtNum(h)}, ${M.fmtNum(kv)}) — mind the sign inside (x − h)²!` : `頂點位於 (${M.fmtNum(h)}, ${M.fmtNum(kv)})——小心括號內 (x − h)² 正負號！`;
+    }
+    const dA = st.deltaA ?? 1, dK = st.deltaK ?? -1, Lv = st.L ?? 2;
+    if (Math.abs(dA) < 1e-9) return l === 'en' ? 'a = 0: linear equation — discriminant Δ is undefined!' : '開口 a = 0：非二次函數，沒有判別式 Δ！';
+    const qRes = M.solveQuadraticHorizontal(dA, -4 * dA, 4 * dA + dK, Lv);
+    if (f < 0.5) return l === 'en' ? `Solve parabola vs y = ${M.fmtNum(Lv)} → discriminant Δ = ${M.fmtNum(qRes.discriminant, { dp: 2 })}.` : `聯立拋物線與 y = ${M.fmtNum(Lv)} ⇒ 判別式 Δ = ${M.fmtNum(qRes.discriminant, { dp: 2 })}。`;
+    return l === 'en'
+      ? (qRes.classification === 'tangent' ? `Δ = 0: tangent right at vertex y = ${M.fmtNum(dK)}!` : qRes.classification === 'two' ? 'Δ > 0: 2 distinct real intersections.' : 'Δ < 0: no real intersections.')
+      : (qRes.classification === 'tangent' ? `Δ = 0：精準相切於頂點 y = ${M.fmtNum(dK)}！` : qRes.classification === 'two' ? 'Δ > 0：共有 2 個實數交點。' : 'Δ < 0：沒有實數交點。');
+  }
+
+  if (sceneId === 's4') {
+    if (st.phase === 'order') {
+      const r = M.seqOrderTransforms(st.order || []);
+      return l === 'en'
+        ? `Order check: vertex (${M.fmtNum(r.H)}, ${M.fmtNum(r.K)}) — ${r.matchesTarget223 ? 'matches 2(x−2)² + 3 ✓!' : 'compare stretch-first vs shift-first.'}`
+        : `次序追蹤：頂點 (${M.fmtNum(r.H)}, ${M.fmtNum(r.K)}) — ${r.matchesTarget223 ? '成功砌出 2(x−2)² + 3 ✓！' : '比較「先拉後升」與「先升後拉」。'}`;
+    }
+    const x0 = st.refX ?? 4, y0 = M.evalFunctionFamily(st.family || 'asym', x0);
+    const mapped = M.transformPoint(x0, y0, st);
+    if (!mapped.valid) return l === 'en' ? 'b = 0 invalid: horizontal scaling divides by b!' : 'b = 0 水平縮放無定義，請將 b 移開 0！';
+    if (f < 0.34) return l === 'en' ? `Start at reference point P(${M.fmtNum(x0)}, ${M.fmtNum(y0)}) on original curve.` : `起點：原曲線上取樣點 P(${M.fmtNum(x0)}, ${M.fmtNum(y0)})。`;
+    if (f < 0.67) return l === 'en' ? `Apply P′ = (h + x₀/b, a·y₀ + k) along the dashed mapping path.` : `沿虛線追蹤點映射 P′ = (h + x₀/b, a·y₀ + k)。`;
+    return l === 'en' ? `Lands at image P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)}) — remember to factor b out first!` : `抵達映像點 P′(${M.fmtNum(mapped.x)}, ${M.fmtNum(mapped.y)})（記住先抽公因數 b）！`;
+  }
+
+  if (sceneId === 's5') {
+    const ds = st.dataset || 'power';
+    const b = st.base || 10;
+    const logB = M.formatLogBase(b);
+    const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
+    const info = M.analyzeLogDataset(ds, b, st.sx || 'lin', st.sy || 'lin', lp);
+    const eqTxt = ds === 'exp' ? `y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}^{x}` : `y = ${M.formatPowerTerm(lp.k, lp.n)}`;
+    if (info.invalidPoints && info.invalidPoints.length > 0) {
+      const bad = info.invalidPoints[0];
+      return l === 'en'
+        ? `Domain guard (${eqTxt}): excluded (${bad.x}, ${bad.y}) — ${logB}(0) undefined!`
+        : `定義域警告（${eqTxt}）：已剔除 (${bad.x}, ${bad.y})（${logB}(0) 無意義）！`;
+    }
+    if (info.isLinearized) {
+      return f < 0.5
+        ? (l === 'en' ? `Linearized ${eqTxt} into a straight line on ${logB} axes!` : `成功拉直 ${eqTxt}：在 ${logB} 坐標軸上呈直線！`)
+        : (l === 'en' ? `${eqTxt}: read slope m and invert y-intercept via ${b}^{c} to recover k = ${M.fmtNum(lp.k)}!` : `${eqTxt}：讀斜率求指數，並用 ${b}^{截距} 反解 k = ${M.fmtNum(lp.k)}！`);
+    }
+    return f < 0.5
+      ? (l === 'en' ? `Scanning curved ${eqTxt}: choose matching ${logB} axes to straighten it.` : `掃描曲線 ${eqTxt}：切換對應 ${logB} 坐標軸即可拉直！`)
+      : (ds === 'exp'
+          ? (l === 'en' ? `For ${eqTxt}: keep x linear & switch y to ${logB}(y) (semi-log)!` : `指數型 ${eqTxt}：保留 x 線性、只對 y 取 ${logB}（半對數）！`)
+          : (l === 'en' ? `For ${eqTxt}: switch BOTH axes to ${logB} (log-log)!` : `冪次型 ${eqTxt}：左右兩邊同取 ${logB} ⇒ 轉用雙對數軸！`));
+  }
+
+  if (sceneId === 's6') {
+    const mode = st.mode || 'bisector';
+    const P = { x: st.px ?? 1.2, y: st.py ?? 3.2 };
+    const cfg = resolveS6CueCfg(st);
+    const ev = M.evaluateLocus(mode, P, cfg);
+    if (mode === 'bisector' && st.activePreset !== 's6-dse2015') {
+      const eqTxt = ev.line ? ev.line.slopeLabel : 'coincident';
+      if (f < 0.34) return l === 'en' ? `Fixed points A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) & B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}): keep [[PA = PB]]!` : `定點 A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)})、B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)})：保持等距 [[PA = PB]]！`;
+      if (f < 0.67) return l === 'en' ? `Moving P sweeps the perpendicular bisector (${eqTxt}) — 90° at midpoint!` : `動點 P 掃出垂直平分線（${eqTxt}），中點成 90° 直角！`;
+      return l === 'en' ? `Perpendicular bisector locus: [[PA = PB]] ⇒ ${eqTxt}.` : `垂直平分線軌跡：[[PA = PB]] ⇒ ${eqTxt}！`;
+    }
+    if (mode === 'circle') {
+      const r = cfg.r;
+      if (f < 0.5) return l === 'en' ? `Orbiting at fixed radius r = ${M.fmtNum(r)} from A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) ⇒ ${ev.stdEq}.` : `繞定點 A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) 保持定距 r = ${M.fmtNum(r)} ⇒ ${ev.stdEq}。`;
+      return l === 'en' ? `Circle locus complete: every point obeys PA = ${M.fmtNum(r)} ⇒ ${ev.stdEq}.` : `圓軌跡完成：所有點均滿足 PA = ${M.fmtNum(r)} ⇒ ${ev.stdEq}！`;
+    }
+    if (mode === 'diameter') {
+      return f < 0.5
+        ? (l === 'en' ? `Semicircle sweep: ∠APB = 90° traces circle ${ev.stdEq} (excluding A & B)!` : `半圓角掃描：∠APB = 90° 形成直徑圓 ${ev.stdEq}（必須剔除端點 A, B）！`)
+        : (l === 'en' ? `Trap check: endpoints A & B give no triangle, so exclude them from ${ev.stdEq}!` : `陷阱提示：P 疊落 A 或 B 無 ∠APB，答題必寫「剔除 A 及 B」（${ev.stdEq}）！`);
+    }
+    if (mode === 'midline') {
+      return l === 'en'
+        ? `Parallel midline (2018 P2 Q25): align x, y coeffs of L₁∥L₂ before averaging ⇒ ${ev.line ? ev.line.label : '—'}.`
+        : `平行線中線（2018 題型）：先對齊 L₁, L₂ 係數再取常數平均 ⇒ 唯一中線 ${ev.line ? ev.line.label : '—'}！`;
+    }
+    if (mode === 'parabola') {
+      return l === 'en'
+        ? `Parabola locus: focus dist = directrix dist |y − ${M.fmtNum(cfg.dirK)}| ⇒ ${ev.valid ? ev.vertexEq : '—'}.`
+        : `拋物線軌跡：焦點距 PA = 準線距 |y − ${M.fmtNum(cfg.dirK)}| ⇒ ${ev.valid ? ev.vertexEq : '—'}！`;
+    }
+    if (mode === 'parallel') {
+      const labels = ev.lines ? ev.lines.map((ln) => ln.label).join(' & ') : '';
+      return l === 'en'
+        ? `Parallel pair: distance d = ${M.fmtNum(cfg.d)} on BOTH sides ⇒ ${labels}.`
+        : `一對平行線軌跡：距定線定距 d = ${M.fmtNum(cfg.d)} ⇒ ${labels}！`;
+    }
+    if (mode === 'angle') {
+      return l === 'en'
+        ? 'Angle bisectors: equidistant from two intersecting lines ⇒ ALWAYS a perpendicular pair!'
+        : '雙角平分線軌跡：與兩相交線等距，永遠形成一對互相垂直的角平分線！';
+    }
+    if (mode === 'apollonius') {
+      if (ev.isPerpBisector) return l === 'en' ? `Apollonius (k = 1): [[PA = PB]] collapses into perp. bisector [[${ev.line ? ev.line.label : '—'}]]!` : `Apollonius（k = 1）：[[PA = PB]] 二次項對消成垂直平分線 [[${ev.line ? ev.line.label : '—'}]]！`;
+      return l === 'en' ? `Apollonius circle (k = ${M.fmtNum(cfg.k)}): [[PA = ${M.fmtNum(cfg.k)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]].` : `Apollonius 圓（k = ${M.fmtNum(cfg.k)}）：[[PA = ${M.fmtNum(cfg.k)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]]！`;
+    }
+    return resolveLabSubtitleBaseline(sceneId, st, l);
+  }
+
+  if (sceneId === 's7') {
+    if (st.phase === 'cross') {
+      if (st.crossKind === 'tangent2024') {
+        const U = (kineticPose && kineticPose.valid && kineticPose.U) ? kineticPose.U : { x: st.extUx ?? 10, y: st.extUy ?? 4 };
+        const G = { h: 3, k: -5, r: Math.sqrt(65) };
+        const tan = (kineticPose && kineticPose.valid && kineticPose.tan) ? kineticPose.tan : M.solveExternalTangents(G, U);
+        if (!tan.valid) return resolveLabSubtitleBaseline(sceneId, st, l);
+        return l === 'en'
+          ? `2024 P1 Q17: ∠GVU = ∠GWU = 90° ⇒ concyclic on diameter GU, Area = π(GU/2)² = ${M.fmtNum(tan.circumArea, { dp: 2 })}.`
+          : `2024 P1 Q17：∠GVU = ∠GWU = 90° ⇒ 四點共圓以 GU 為直徑，面積 π(GU/2)² ≈ ${M.fmtNum(tan.circumArea, { dp: 2 })}！`;
+      }
+      return l === 'en'
+        ? '2017 P2 Q27 [39%]: rotating chord AB — its perpendicular bisector ALWAYS meets centre G(3, 2)!'
+        : '2017 P2 Q27 [39%]：弦 AB 轉到任何位置，垂直平分線永遠穿過圓心 G(3, 2)！';
+    }
+    if ((st.phase || 'general') === 'general') {
+      return resolveLabSubtitleBaseline(sceneId, st, l);
+    }
+    if (kineticPose && kineticPose.res) {
+      const rObj = kineticPose.res;
+      if (kineticPose.atTangent || rObj.relation === 'tangent') {
+        return l === 'en' ? 'Tangent dwell! Δ = 0 and distance d = r = 5 (radius ⊥ tangent ✓)!' : '相切定格！Δ = 0 且圓心距 d = r = 5，半徑 ⊥ 切線 ✓！';
+      }
+      if (rObj.relation === 'secant') {
+        return l === 'en' ? `Secant sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5 (Δ > 0, 2 real crossings).` : `割線階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5（Δ > 0，穿過圓 2 點）。`;
+      }
+      return l === 'en' ? `External sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5 (Δ < 0, no real crossing).` : `外離階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5（Δ < 0，無實數交點）。`;
+    }
+    return resolveLabSubtitleBaseline(sceneId, st, l);
+  }
+
+  if (sceneId === 's8') {
+    if (st.show2019Bisector) return resolveLabSubtitleBaseline(sceneId, st, l);
+    if (st.phase === 'construct') {
+      const cAct = ['O', 'I', 'G', 'H'].includes(st.active) ? st.active : 'O';
+      const step = Math.max(1, Math.min(7, Math.round(st.constrStep || 1)));
+      const stepText = (S8_CONSTRUCT_STEPS[cAct] && S8_CONSTRUCT_STEPS[cAct][l] && S8_CONSTRUCT_STEPS[cAct][l][step - 1]) || `${step}/7`;
+      return l === 'en' ? `Construction (${cAct} · ${step}/7): ${stepText}` : `作圖步驟（${cAct} · ${step}/7）：${stepText}`;
+    }
+    const tObj = (kineticPose && kineticPose.t) ? kineticPose.t : M.analyzeTriangleCentres({ x: st.ax ?? 0, y: st.ay ?? 0 }, { x: st.bx ?? 6, y: st.by ?? 0 }, { x: st.cx ?? 0, y: st.cy ?? 8 });
+    if (tObj && tObj.valid) {
+      if (tObj.isEquilateral) return l === 'en' ? 'Equilateral △: all 4 centres merge (O = I = G = H); Euler line undefined!' : '等邊 △：四心重合 (O = I = G = H)，歐拉線不唯一定義！';
+      if (tObj.triangleType === 'obtuse') return l === 'en' ? `Obtuse △: BOTH O(${M.fmtNum(tObj.O.x)},${M.fmtNum(tObj.O.y)}) & H(${M.fmtNum(tObj.H.x)},${M.fmtNum(tObj.H.y)}) step OUTSIDE!` : `鈍角 △：外心 O 同垂心 H 一齊走出形外！內心 I 與重心 G 恆在形內。`;
+      if (tObj.triangleType === 'right') return l === 'en' ? 'Right 90° △: O hits hypotenuse midpoint; H sits at the right-angle vertex!' : '直角 90° △：外心 O 在斜邊中點，垂心 H 喺直角頂點！';
+      return l === 'en' ? `Acute △: O, I, G, H all stay inside — Euler line OG : GH = 1 : 2!` : `銳角 △：四心全在形內，歐拉線滿足 OG : GH = 1 : 2！`;
+    }
+    return resolveLabSubtitleBaseline(sceneId, st, l);
+  }
+
+  if (sceneId === 's9') {
+    const r = ROUTES[(st.selected || 1) - 1] || ROUTES[0];
+    const stepIdx = Math.min(r.nodes.length - 1, Math.floor(f * r.nodes.length));
+    const namesZh = ['收費', '聯立', '直線', '二次', '變換', '對數', '軌跡', '圓', '四心'];
+    const namesEn = ['Plans', 'Simult.', 'Lines', 'Quad', 'Transf.', 'Log', 'Locus', 'Circle', 'Centres'];
+    const curNode = r.nodes[stepIdx];
+    const curName = l === 'en' ? (namesEn[curNode] || '') : (namesZh[curNode] || '');
+    return l === 'en'
+      ? `Route ${r.id} (${stepIdx + 1}/${r.nodes.length}): ${curName} — ${r.descEn}`
+      : `${r.id} 路線（第 ${stepIdx + 1}/${r.nodes.length} 站）：${curName} — ${r.descZh}`;
+  }
+
+  return resolveLabSubtitleBaseline(sceneId, st, l);
+}
+
+function resolveLabSubtitleBaseline(sceneId, st = {}, lang = 'zh') {
+  const l = lang === 'en' ? 'en' : 'zh';
+  const cue = resolveTutorCue(sceneId, st, l, null);
   if (sceneId === 's7') {
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
@@ -1044,4 +1537,25 @@ export function resolveLabSubtitle(sceneId, st = {}, lang = 'zh', { teacherMode 
   if (title && hint0) return l === 'en' ? `${title} — ${hint0}` : `${title}：${hint0}`;
   return title || hint0;
 }
+
+export function resolveLabSubtitle(sceneId, st = {}, lang = 'zh', opts = {}) {
+  const l = lang === 'en' ? 'en' : 'zh';
+  if (opts && opts.teacherMode) {
+    const cue = resolveTutorCue(sceneId, st, l, null);
+    return (cue.teacherQuestion && (cue.teacherQuestion[l] || cue.teacherQuestion.zh)) || '';
+  }
+  if (opts && opts.activeSlider && opts.activeSlider.key) {
+    const sNarr = resolveSliderNarration(sceneId, opts.activeSlider.key, st, l);
+    if (sNarr) return sNarr;
+  }
+  if (opts && typeof opts.loopFrac === 'number' && Number.isFinite(opts.loopFrac)) {
+    return resolveTimelineNarration(sceneId, st, l, {
+      loopFrac: opts.loopFrac,
+      kineticPose: opts.kineticPose || null,
+      isScrubbing: Boolean(opts.isScrubbing),
+    });
+  }
+  return resolveLabSubtitleBaseline(sceneId, st, l);
+}
+
 

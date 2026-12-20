@@ -74,7 +74,13 @@ import {
   computeBubblePlacement,
   TutorController,
 } from '../src/tutorEngine.js';
-import { resolveLabSubtitle, resolveTutorCue } from '../src/tutorCues.js';
+import {
+  resolveLabSubtitle,
+  resolveTutorCue,
+  SLIDER_NARRATION_KEYS,
+  resolveSliderNarration,
+  resolveTimelineNarration,
+} from '../src/tutorCues.js';
 import { SCENES } from '../src/scenes.js';
 import {
   Plot,
@@ -2472,6 +2478,80 @@ defineTest('MAT-087', 'parseMathRuns, toPlainMathText, formatPowerTerm, formatLo
   assert.equal(sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, -1).valid, false);
   assert.equal(sampleLogCurvePoint('exp', 10, 'log', 'log', { k: 3, aBase: 2 }, 0.3).valid, true);
   assert.equal(sampleLogCurvePoint('exp', 1, 'lin', 'log', { k: 3, aBase: 2 }, 1).valid, false);
+});
+
+defineTest('MAT-088', 'All 56 sliderCtrl keys mapped & dynamic slider/timeline narration (V4.3)', () => {
+  const scenesSrc = fs.readFileSync(path.resolve(__dirname, '../src/scenes.js'), 'utf8');
+  const allKeys = new Set(Object.values(SLIDER_NARRATION_KEYS).flat());
+  const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
+  const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
+
+  // Static audit: every sliderCtrl({ ... }) call declares a key (or helper shorthand key)
+  const calls = scenesSrc.match(/sliderCtrl\(\{[\s\S]{0,60}/g) || [];
+  assert.equal(calls.length, 56, `expected 56 sliderCtrl calls, found ${calls.length}`);
+  for (const snippet of calls) {
+    const mKey = snippet.match(/sliderCtrl\(\{\s*(?:key:\s*'([^']+)'|key\b)/);
+    assert.ok(mKey, `sliderCtrl missing key in: ${snippet.replace(/\s+/g, ' ')}`);
+    if (mKey[1]) {
+      assert.ok(allKeys.has(mKey[1]), `slider key "${mKey[1]}" missing from SLIDER_NARRATION_KEYS`);
+    }
+  }
+
+  // Test every station & every slider key in zh and en
+  for (const [sceneId, keys] of Object.entries(SLIDER_NARRATION_KEYS)) {
+    const sc = SCENES.find((s) => s.id === sceneId);
+    assert.ok(sc, `missing scene ${sceneId}`);
+    for (const sk of keys) {
+      const st = sc.init();
+      for (const lang of ['zh', 'en']) {
+        const msg = resolveSliderNarration(sceneId, sk, st, lang);
+        assert.ok(msg && msg.length >= 6, `empty slider narration ${sceneId}.${sk} (${lang})`);
+        assert.ok(!/\bNaN\b|\bundefined\b/.test(msg), `bad value in ${sceneId}.${sk} (${lang}): ${msg}`);
+        assert.ok(!bareCaret.test(msg), `bare ^ in ${sceneId}.${sk} (${lang}): ${msg}`);
+        assert.ok(!bareLog.test(msg), `bare log_ in ${sceneId}.${sk} (${lang}): ${msg}`);
+      }
+    }
+  }
+
+  // S5 decimal exponent preserves raised ^{2.5} and lowered _{10}
+  const s5 = SCENES.find((s) => s.id === 's5');
+  const s5St = { ...s5.init(), dataset: 'power', powerK: 2, powerN: 2.5, sx: 'lin', sy: 'log', base: 10 };
+  const s5SlZh = resolveSliderNarration('s5', 'powerN', s5St, 'zh');
+  assert.ok(s5SlZh.includes('2x^{2.5}') && s5SlZh.includes('log_{10}'), `s5 slider markup fail: ${s5SlZh}`);
+  const s5TlEn = resolveTimelineNarration('s5', s5St, 'en', { loopFrac: 0.25 });
+  assert.ok(s5TlEn.includes('2x^{2.5}') && s5TlEn.includes('log_{10}'), `s5 timeline markup fail: ${s5TlEn}`);
+
+  // Timeline narration across ALL 10 stations s0..s9 at 0.08, 0.50, 0.90
+  for (const sc of SCENES) {
+    for (const lang of ['zh', 'en']) {
+      const st = sc.init();
+      const seq = [0.08, 0.50, 0.90].map((f) => resolveTimelineNarration(sc.id, st, lang, { loopFrac: f }));
+      for (const s of seq) {
+        assert.ok(s && s.length >= 6, `empty timeline narration ${sc.id} (${lang})`);
+        assert.ok(!/\bNaN\b|\bundefined\b/.test(s), `bad value in timeline ${sc.id} (${lang}): ${s}`);
+        assert.ok(!bareCaret.test(s), `bare ^ in timeline ${sc.id} (${lang}): ${s}`);
+        assert.ok(!bareLog.test(s), `bare log_ in timeline ${sc.id} (${lang}): ${s}`);
+      }
+      if (['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's9'].includes(sc.id)) {
+        assert.ok(new Set(seq).size >= 2, `expected dynamic stage variation on ${sc.id} (${lang}): ${JSON.stringify(seq)}`);
+      }
+    }
+  }
+
+  // Priority routing: Teacher Mode > activeSlider > loopFrac
+  const s7 = SCENES.find((s) => s.id === 's7');
+  const s7St = s7.init();
+  const tmMsg = resolveLabSubtitle('s7', s7St, 'zh', { teacherMode: true, activeSlider: { key: 'F' }, loopFrac: 0.5 });
+  assert.ok(tmMsg.includes('課堂提問'), `Teacher Mode must win priority: ${tmMsg}`);
+  const slMsg = resolveLabSubtitle('s7', s7St, 'zh', { activeSlider: { key: 'F' }, loopFrac: 0.5 });
+  assert.ok(slMsg.includes('調整 F'), `activeSlider must win over loopFrac: ${slMsg}`);
+
+  // Exact live distance assertions for S6 bisector & parabola (guards PA/PB/dL keys)
+  const s6 = SCENES.find((s) => s.id === 's6');
+  const s6Bis = resolveSliderNarration('s6', 'px', { ...s6.init(), px: 3, py: -2.4 }, 'zh');
+  assert.ok(s6Bis.includes('PA = 3.84') && s6Bis.includes('PB = 3.84'), `s6 bisector live PA/PB fail: ${s6Bis}`);
+  const s6Para = resolveSliderNarration('s6', 'px', { ...s6.init(), mode: 'parabola', locusFocusX: 3, locusFocusY: 4, locusDirK: 0, px: 3, py: 2 }, 'zh');
+  assert.ok(s6Para.includes('焦距 = 2') && s6Para.includes('準線距 = 2') && !s6Para.includes('= —'), `s6 parabola live dist fail: ${s6Para}`);
 });
 
 let passed = 0;
