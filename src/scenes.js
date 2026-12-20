@@ -1637,21 +1637,21 @@ function resolveS6Config(st) {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 0 },
       B: { x: st.locusBx ?? 6, y: st.locusBy ?? 0 },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'circle') {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 0 },
       r: st.locusR ?? 3,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'diameter') {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 2 },
       B: { x: st.locusBx ?? 6, y: st.locusBy ?? 2 },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'parallel') {
@@ -1660,7 +1660,7 @@ function resolveS6Config(st) {
     return {
       L: M.lineGeneralFromSlopeIntercept(m, refK),
       d: st.locusD ?? 2,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'midline') {
@@ -1670,7 +1670,7 @@ function resolveS6Config(st) {
     return {
       L1: M.lineGeneralFromSlopeIntercept(m, c1),
       L2: M.lineGeneralFromSlopeIntercept(m, c2),
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'angle') {
@@ -1679,7 +1679,7 @@ function resolveS6Config(st) {
     const a1Deg = st.locusA1Deg ?? 0;
     const angDeg = st.locusAngleDeg ?? 90;
     if (Math.abs(a1Deg) < 1e-6 && Math.abs(angDeg - 90) < 1e-6 && Math.abs(Ox) < 1e-6 && Math.abs(Oy) < 1e-6) {
-      return { tol: 0.25 };
+      return { tol: 0.02 };
     }
     const r1 = (a1Deg * Math.PI) / 180;
     const r2 = ((a1Deg + angDeg) * Math.PI) / 180;
@@ -1688,7 +1688,7 @@ function resolveS6Config(st) {
     return {
       L1: { A: a1, B: b1, C: -(a1 * Ox + b1 * Oy) },
       L2: { A: a2, B: b2, C: -(a2 * Ox + b2 * Oy) },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'apollonius') {
@@ -1696,13 +1696,13 @@ function resolveS6Config(st) {
       A: { x: st.locusAx ?? 2, y: st.locusAy ?? 0 },
       B: { x: st.locusBx ?? 1, y: st.locusBy ?? 5 },
       k: st.locusRatio ?? 2,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   return {
     focus: { x: st.locusFocusX ?? 3, y: st.locusFocusY ?? 4 },
     dirK: st.locusDirK ?? 0,
-    tol: 0.25,
+    tol: 0.02,
   };
 }
 
@@ -1712,7 +1712,7 @@ const S6 = {
   chapter: { zh: '第 7 站', en: 'Station 7' },
   short: { zh: '軌跡', en: 'Locus' },
   dockTitle: { zh: '軌跡六型', en: '6 Loci' },
-  title: { zh: '軌跡：HKDSE 6 大基本軌跡（拖點發現 ＋ 幾何／距離雙法）', en: 'Locus: 6 Core HKDSE Locus Types (Trail Discovery & Dual Method)' },
+  title: { zh: '軌跡：HKDSE 6 大軌跡 ＋ Apollonius 圓（拖點發現）', en: 'Locus: 6 Core HKDSE Loci + Apollonius Circle' },
   isGeometric: true,
   modes: [
     {
@@ -1788,8 +1788,8 @@ const S6 = {
         st.locusBx = 1;
         st.locusBy = 5;
         st.locusRatio = 2;
-        st.px = 3.8;
-        st.py = 7.5;
+        st.px = 4;
+        st.py = 6;
         st.trail = [];
         st.showFullLocus = true;
       },
@@ -1804,7 +1804,7 @@ const S6 = {
     { id: 's6-angle', pedagogy: 'P3', label: { zh: '雙角平分線', en: 'Two Bisectors' }, vals: { mode: 'angle', px: 2.5, py: -2.5, locusOx: 0, locusOy: 0, locusA1Deg: 0, locusAngleDeg: 90, trail: [], seenAngle: true } },
     { id: 's6-parabola', pedagogy: 'P7', label: { zh: '拋物線 PA = d(P, L)', en: 'Parabola PA = d(P, L)' }, vals: { mode: 'parabola', px: 3, py: 2, locusFocusX: 3, locusFocusY: 4, locusDirK: 0, parabolaWide: false, trail: [], seenParabola: true } },
     { id: 's6-dse2015', pedagogy: 'P6', label: { zh: '2015 垂平線 A(2,0), B(1,5)', en: '2015 Bisector A(2,0), B(1,5)' }, vals: { mode: 'bisector', locusAx: 2, locusAy: 0, locusBx: 1, locusBy: 5, px: 5, py: 3.2, showAlgProof: true, trail: [], seenBis: true } },
-    { id: 's6-apollonius', pedagogy: 'P7', label: { zh: 'PA = 2PB (Apollonius 圓)', en: 'PA = 2PB (Apollonius)' }, vals: { mode: 'apollonius', locusAx: 2, locusAy: 0, locusBx: 1, locusBy: 5, locusRatio: 2, px: 3.8, py: 7.5, trail: [], showFullLocus: true } },
+    { id: 's6-apollonius', pedagogy: 'P7', label: { zh: 'PA = 2PB (Apollonius 圓)', en: 'PA = 2PB (Apollonius)' }, vals: { mode: 'apollonius', locusAx: 2, locusAy: 0, locusBx: 1, locusBy: 5, locusRatio: 2, px: 4, py: 6, trail: [], showFullLocus: true } },
   ],
   init() {
     return {
@@ -2032,9 +2032,9 @@ const S6 = {
           { id: 'bis-vert', zh: 'AB 鉛直', en: 'Vertical AB', vals: { locusAx: 3, locusAy: -1, locusBx: 3, locusBy: 5, px: 7, py: 2, trail: [] } },
         ],
         apollonius: [
-          { id: 'apo-k2', zh: 'k = 2 圓', en: 'k = 2 Circle', vals: { locusRatio: 2, px: 3.8, py: 7.5, trail: [] } },
+          { id: 'apo-k2', zh: 'k = 2 圓', en: 'k = 2 Circle', vals: { locusRatio: 2, px: 4, py: 6, trail: [] } },
           { id: 'apo-k1', zh: 'k = 1 垂平線', en: 'k = 1 Bisector', vals: { locusRatio: 1, px: 4, py: 3, trail: [] } },
-          { id: 'apo-k05', zh: 'k = 0.5 繞 A 圓', en: 'k = 0.5 Around A', vals: { locusRatio: 0.5, px: 4.5, py: 0.5, trail: [] } },
+          { id: 'apo-k05', zh: 'k = 0.5 繞 A 圓', en: 'k = 0.5 Around A', vals: { locusRatio: 0.5, px: 3, py: 5 / 3, trail: [] } },
         ],
         parallel: [
           { id: 'par-slash', zh: '斜線 L', en: 'Slanted L', vals: { locusM: 0.5, locusRefK: 1, locusD: 2, px: 2, py: 4.24, trail: [] } },
@@ -2048,8 +2048,8 @@ const S6 = {
         ],
         angle: [
           { id: 'ang-90', zh: '直角 90°', en: 'Right 90°', vals: { locusOx: 0, locusOy: 0, locusA1Deg: 0, locusAngleDeg: 90, px: 3, py: 3, trail: [] } },
-          { id: 'ang-60', zh: '60° 相交', en: '60° Cross', vals: { locusOx: 2, locusOy: 2, locusA1Deg: 10, locusAngleDeg: 60, px: 5.5, py: 4.45, trail: [] } },
-          { id: 'ang-120', zh: '120° 相交', en: '120° Cross', vals: { locusOx: 2, locusOy: 2, locusA1Deg: 10, locusAngleDeg: 120, px: 3.7, py: 5.8, trail: [] } },
+          { id: 'ang-60', zh: '60° 相交', en: '60° Cross', vals: { locusOx: 2, locusOy: 2, locusA1Deg: 10, locusAngleDeg: 60, px: 2 + 4 * Math.cos((40 * Math.PI) / 180), py: 2 + 4 * Math.sin((40 * Math.PI) / 180), trail: [] } },
+          { id: 'ang-120', zh: '120° 相交', en: '120° Cross', vals: { locusOx: 2, locusOy: 2, locusA1Deg: 10, locusAngleDeg: 120, px: 2 + 4 * Math.cos((70 * Math.PI) / 180), py: 2 + 4 * Math.sin((70 * Math.PI) / 180), trail: [] } },
         ],
         parabola: [
           { id: 'para-up', zh: '開口向上', en: 'Opens Up', vals: { locusFocusX: 3, locusFocusY: 4, locusDirK: 0, px: 3, py: 2, parabolaWide: false, trail: [] } },
@@ -2113,6 +2113,8 @@ const S6 = {
         () => { st.trail = []; api.refresh(); },
         { color: 'var(--violet)' }
       );
+      clearBtn.id = 'btn-locus-clear';
+      S6._clearBtn = { btn: clearBtn, lang };
 
       const actionItems = subWrap
         ? [subWrap, methodBtn, revealBtn, snapBtn, clearBtn]
@@ -2234,57 +2236,74 @@ const S6 = {
 
     const mode = st.mode || 'bisector';
     const cfg = resolveS6Config(st);
-    if (st.snapToLocus) {
-      const pre = M.evaluateLocus(mode, { x: wx, y: wy }, { ...cfg, tol: 0.6 });
-      if (pre.valid) {
-        if ((mode === 'bisector' || mode === 'midline') && pre.line) {
-          const ln = pre.line;
+    const projectOntoLocus = (x0, y0, ev0) => {
+      if (!ev0 || !ev0.valid) return null;
+      if ((mode === 'bisector' || mode === 'midline') && ev0.line) {
+        const ln = ev0.line;
+        const normSq = ln.A * ln.A + ln.B * ln.B;
+        const sd = ln.A * x0 + ln.B * y0 + ln.C;
+        return { x: x0 - (ln.A * sd) / normSq, y: y0 - (ln.B * sd) / normSq };
+      }
+      if ((mode === 'circle' || mode === 'diameter') && ev0.center && ev0.r) {
+        const a = Math.atan2(y0 - ev0.center.y, x0 - ev0.center.x);
+        return { x: ev0.center.x + ev0.r * Math.cos(a), y: ev0.center.y + ev0.r * Math.sin(a) };
+      }
+      if (mode === 'apollonius') {
+        if (ev0.isPerpBisector && ev0.line) {
+          const ln = ev0.line;
           const normSq = ln.A * ln.A + ln.B * ln.B;
-          const sd = ln.A * wx + ln.B * wy + ln.C;
-          wx -= (ln.A * sd) / normSq;
-          wy -= (ln.B * sd) / normSq;
-        } else if (mode === 'circle' || mode === 'diameter') {
-          const ctr = pre.center;
-          const a = Math.atan2(wy - ctr.y, wx - ctr.x);
-          wx = ctr.x + pre.r * Math.cos(a);
-          wy = ctr.y + pre.r * Math.sin(a);
-        } else if (mode === 'apollonius') {
-          if (pre.isPerpBisector && pre.line) {
-            const ln = pre.line;
-            const normSq = ln.A * ln.A + ln.B * ln.B;
-            const sd = ln.A * wx + ln.B * wy + ln.C;
-            wx -= (ln.A * sd) / normSq;
-            wy -= (ln.B * sd) / normSq;
-          } else if (pre.center && pre.r) {
-            const ctr = pre.center;
-            const a = Math.atan2(wy - ctr.y, wx - ctr.x);
-            wx = ctr.x + pre.r * Math.cos(a);
-            wy = ctr.y + pre.r * Math.sin(a);
-          }
-        } else if ((mode === 'angle' || mode === 'parallel') && pre.lines && pre.lines.length) {
-          const ln = pre.lines[pre.closerBranch ?? 0] || pre.lines[0];
-          const normSq = ln.A * ln.A + ln.B * ln.B;
-          const sd = ln.A * wx + ln.B * wy + ln.C;
-          wx -= (ln.A * sd) / normSq;
-          wy -= (ln.B * sd) / normSq;
-        } else if (mode === 'parabola') {
-          let pyCurve = pre.a * wx * wx + pre.b * wx + pre.c;
-          if (pyCurve < minY || pyCurve > maxY) {
-            const targetY = Math.max(minY, Math.min(maxY, pyCurve));
-            const maxDxSq = 2 * pre.p * (targetY - pre.vertex.y);
-            if (maxDxSq >= 0) {
-              const sgn = wx >= pre.vertex.x ? 1 : -1;
-              wx = pre.vertex.x + sgn * Math.sqrt(maxDxSq);
-              pyCurve = targetY;
-            } else {
-              wx = pre.vertex.x;
-              pyCurve = pre.vertex.y;
-            }
-          }
-          wy = pyCurve;
+          const sd = ln.A * x0 + ln.B * y0 + ln.C;
+          return { x: x0 - (ln.A * sd) / normSq, y: y0 - (ln.B * sd) / normSq };
         }
-        wx = Math.max(p.x0 + 0.1, Math.min(p.x1 - 0.1, wx));
-        wy = Math.max(p.y0 + 0.1, Math.min(p.y1 - 0.1, wy));
+        if (ev0.center && ev0.r) {
+          const a = Math.atan2(y0 - ev0.center.y, x0 - ev0.center.x);
+          return { x: ev0.center.x + ev0.r * Math.cos(a), y: ev0.center.y + ev0.r * Math.sin(a) };
+        }
+        return null;
+      }
+      if ((mode === 'angle' || mode === 'parallel') && ev0.lines && ev0.lines.length) {
+        const ln = ev0.lines[ev0.closerBranch ?? 0] || ev0.lines[0];
+        const normSq = ln.A * ln.A + ln.B * ln.B;
+        const sd = ln.A * x0 + ln.B * y0 + ln.C;
+        return { x: x0 - (ln.A * sd) / normSq, y: y0 - (ln.B * sd) / normSq };
+      }
+      if (mode === 'parabola') {
+        let pxCurve = x0;
+        let pyCurve = ev0.a * pxCurve * pxCurve + ev0.b * pxCurve + ev0.c;
+        if (pyCurve < minY || pyCurve > maxY) {
+          const targetY = Math.max(minY, Math.min(maxY, pyCurve));
+          const maxDxSq = 2 * ev0.p * (targetY - ev0.vertex.y);
+          if (maxDxSq >= 0) {
+            const sgn = pxCurve >= ev0.vertex.x ? 1 : -1;
+            pxCurve = ev0.vertex.x + sgn * Math.sqrt(maxDxSq);
+            pyCurve = targetY;
+          } else {
+            pxCurve = ev0.vertex.x;
+            pyCurve = ev0.vertex.y;
+          }
+        }
+        return { x: pxCurve, y: pyCurve };
+      }
+      return null;
+    };
+
+    const pre = M.evaluateLocus(mode, { x: wx, y: wy }, { ...cfg, tol: 0.6 });
+    const proj = projectOntoLocus(wx, wy, pre);
+    if (st.snapToLocus && proj) {
+      wx = Math.max(p.x0 + 0.1, Math.min(p.x1 - 0.1, proj.x));
+      wy = Math.max(p.y0 + 0.1, Math.min(p.y1 - 0.1, proj.y));
+    } else if (proj) {
+      const dist = Math.hypot(wx - proj.x, wy - proj.y);
+      const nearEndpoint =
+        mode === 'diameter' &&
+        ((cfg.A && Math.hypot(proj.x - cfg.A.x, proj.y - cfg.A.y) < 0.25) ||
+          (cfg.B && Math.hypot(proj.x - cfg.B.x, proj.y - cfg.B.y) < 0.25));
+      const inBounds =
+        proj.x >= p.x0 + 0.1 && proj.x <= p.x1 - 0.1 &&
+        proj.y >= p.y0 + 0.1 && proj.y <= p.y1 - 0.1;
+      if (dist <= 0.12 && !nearEndpoint && inBounds) {
+        wx = proj.x;
+        wy = proj.y;
       }
     }
 
@@ -2296,8 +2315,8 @@ const S6 = {
     }
     const post = M.evaluateLocus(mode, { x: wx, y: wy }, cfg);
     if (post.valid && post.onLocus) {
-      const tx = Math.round(wx * 4) / 4;
-      const ty = Math.round(wy * 4) / 4;
+      const tx = M.cleanZero(wx);
+      const ty = M.cleanZero(wy);
       const dup = st.trail.some((pt) => {
         const px0 = typeof pt === 'number' ? (st.locusBx ?? 6) / 2 : pt.x;
         const py0 = typeof pt === 'number' ? pt : pt.y;
@@ -2306,6 +2325,11 @@ const S6 = {
       if (!dup) {
         if (st.trail.length >= 60) st.trail.shift();
         st.trail.push({ x: tx, y: ty });
+        if (S6._clearBtn?.btn?.isConnected) {
+          S6._clearBtn.btn.textContent = S6._clearBtn.lang === 'en'
+            ? `Clear (${st.trail.length})`
+            : `清點跡 (${st.trail.length})`;
+        }
       }
     }
   },
@@ -2322,22 +2346,37 @@ const S6 = {
     };
 
     if (mode === 'bisector') {
-      const mAB = ev.slopeABFrac === null ? 'undefined' : ev.slopeABFrac;
-      const mG = ev.perpSlopeFrac === null ? 'undefined' : ev.perpSlopeFrac;
+      const undefTxt = lang === 'en' ? 'undefined' : '未定義';
+      const mAB = ev.slopeABFrac === null ? undefTxt : ev.slopeABFrac;
+      const mG = ev.perpSlopeFrac === null ? undefTxt : ev.perpSlopeFrac;
+      const slopeLineEq = !ev.valid
+        ? ''
+        : (ev.line.isVertical || ev.line.isHorizontal)
+          ? (lang === 'en'
+            ? `${ev.line.slopeLabel} (${ev.line.label})`
+            : `${ev.line.slopeLabel}（一般式 ${ev.line.label}）`)
+          : (lang === 'en'
+            ? `${ev.line.label} (${ev.line.slopeLabel})`
+            : `${ev.line.label}（${ev.line.slopeLabel}）`);
       const eqStr = !ev.valid
         ? (lang === 'en' ? 'A = B coincident (whole plane)' : 'A、B 重合（整平面）')
         : useDist
           ? `PA²=PB² ⇒ ${ev.line.label}`
-          : `${ev.line.label} (${ev.line.slopeLabel})`;
+          : slopeLineEq;
       return [
         { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PB=${fmtN(ev.PB)}`, color: PAL.cyan, size: 13.5, bold: true, mono: true },
         ev.valid
-          ? { t: `M(${fmtN(ev.midpoint.x)},${fmtN(ev.midpoint.y)}) · m_AB=${mAB} · m_Γ=${mG}`, color: PAL.amber, size: 12.2, bold: true, mono: true }
+          ? {
+            t: lang === 'en'
+              ? `Midpoint M(${fmtN(ev.midpoint.x)}, ${fmtN(ev.midpoint.y)}) · slope AB ${mAB} · locus ${mG}`
+              : `中點 M(${fmtN(ev.midpoint.x)}, ${fmtN(ev.midpoint.y)}) · AB 斜率 ${mAB} · 軌跡斜率 ${mG}`,
+            color: PAL.amber, size: 12.2, bold: true, mono: true,
+          }
           : { t: lang === 'en' ? 'A = B' : 'A、B 重合', color: PAL.amber, size: 12.5, bold: true },
         {
           t: ev.onLocus
-            ? (lang === 'en' ? 'PA ≈ PB ✓ (On Bisector)' : 'PA ≈ PB ✓（位於垂直平分線）')
-            : (lang === 'en' ? `|PA − PB| = ${fmtN(ev.diff)} (Keep dragging!)` : `|PA − PB| = ${fmtN(ev.diff)}（繼續拖動點 P！）`),
+            ? (lang === 'en' ? 'PA = PB ✓ (On Bisector)' : 'PA = PB ✓（位於垂直平分線）')
+            : (lang === 'en' ? `|PA − PB| = ${fmtN(ev.diff)} (Not equidistant, keep dragging!)` : `|PA − PB| = ${fmtN(ev.diff)}（不等距，繼續拖動點 P！）`),
           color: ev.onLocus ? PAL.green : PAL.amber, size: 12.5, bold: true,
         },
         maskEq ? hiddenLine : { t: lang === 'en' ? `Locus: ${eqStr}` : `軌跡方程：${eqStr}`, color: PAL.pink, size: 13, bold: true, mono: true },
@@ -2445,13 +2484,14 @@ const S6 = {
           { t: lang === 'en' ? 'k = 1 → Collapses to Perp. Bisector!' : 'k = 1 → 退化為垂直平分線！', color: PAL.gold, size: 12.5, bold: true },
           {
             t: ev.onLocus
-              ? (lang === 'en' ? 'PA ≈ PB ✓ (On Bisector)' : 'PA ≈ PB ✓（位於垂直平分線）')
+              ? (lang === 'en' ? 'PA = PB ✓ (On Bisector)' : 'PA = PB ✓（位於垂直平分線）')
               : (lang === 'en' ? `|PA − PB| = ${fmtN(ev.diff)}` : `|PA − PB| = ${fmtN(ev.diff)}`),
             color: ev.onLocus ? PAL.green : PAL.amber, size: 12.3, bold: true,
           },
           maskEq ? hiddenLine : { t: ev.line ? ev.line.label : '—', color: PAL.pink, size: 12.8, bold: true, mono: true },
         ];
       }
+      const rDiff = ev.ratioDiff ?? Math.abs(ev.PA - kVal * ev.PB);
       return [
         { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PB=${fmtN(ev.PB)} | PA/PB=${ratioTxt}`, color: PAL.cyan, size: 12.6, bold: true, mono: true },
         ev.valid
@@ -2459,8 +2499,8 @@ const S6 = {
           : { t: lang === 'en' ? 'Invalid A, B or k' : 'A、B 或 k 無效', color: PAL.pink, size: 12.2, bold: true },
         {
           t: ev.onLocus
-            ? (lang === 'en' ? `PA ≈ ${fmtN(kVal)}·PB ✓ (On Apollonius Circle)` : `PA ≈ ${fmtN(kVal)}·PB ✓（位於 Apollonius 圓）`)
-            : (lang === 'en' ? `|PA − ${fmtN(kVal)}·PB| = ${fmtN(Math.abs(ev.PA - kVal * ev.PB))}` : `|PA − ${fmtN(kVal)}·PB| = ${fmtN(Math.abs(ev.PA - kVal * ev.PB))}`),
+            ? (lang === 'en' ? `PA = ${fmtN(kVal)}·PB ✓ (On Apollonius Circle)` : `PA = ${fmtN(kVal)}·PB ✓（位於 Apollonius 圓）`)
+            : (lang === 'en' ? `|PA − ${fmtN(kVal)}·PB| = ${fmtN(rDiff)}` : `|PA − ${fmtN(kVal)}·PB| = ${fmtN(rDiff)}`),
           color: ev.onLocus ? PAL.green : PAL.amber, size: 12.2, bold: true,
         },
         maskEq ? hiddenLine : { t: ev.valid ? ev.stdFracEq : '—', color: PAL.pink, size: 12.2, bold: true, mono: true },
@@ -2503,8 +2543,16 @@ const S6 = {
     if (mode === 'bisector') {
       const A = cfg.A, B = cfg.B;
       p.seg(A.x, A.y, B.x, B.y, 'rgba(246,231,204,.46)', { w: 2 });
-      p.dot(A.x, A.y, PAL.cyan, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -12, dy: 14 });
-      p.dot(B.x, B.y, PAL.cyan, 6, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 14 });
+      const bAboveA = B.y > A.y + 0.5;
+      const aAboveB = A.y > B.y + 0.5;
+      p.dot(A.x, A.y, PAL.cyan, 6, bAboveA
+        ? { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: 8, dy: 15, align: 'left', pill: true }
+        : aAboveB
+          ? { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -10, dy: -14, align: 'right', pill: true }
+          : { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -12, dy: 15, pill: true });
+      p.dot(B.x, B.y, PAL.cyan, 6, bAboveA
+        ? { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: -10, dy: -14, align: 'right', pill: true }
+        : { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 15, align: 'left', pill: true });
       extraHandles.push({ id: 'A', x: p.X(A.x), y: p.Y(A.y) }, { id: 'B', x: p.X(B.x), y: p.Y(B.y) });
       if (revealLocus && ev.valid && ev.line) {
         p.generalLine(ev.line.A, ev.line.B, ev.line.C, 'rgba(255,156,134,.78)', { dash: [6, 6], w: 2.3 });
@@ -2513,7 +2561,7 @@ const S6 = {
         const mid = ev.midpoint;
         const abLen = ev.ABLen || Math.hypot(B.x - A.x, B.y - A.y) || 1;
         p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / abLen, y: (B.y - A.y) / abLen }, { x: ux, y: uy }, PAL.amber, 0.45);
-        p.dot(mid.x, mid.y, PAL.white, 4, { label: `M(${fmtN(mid.x)},${fmtN(mid.y)})`, dx: -10, dy: -14, align: 'right', size: 11 });
+        p.dot(mid.x, mid.y, PAL.white, 4, { label: `M(${fmtN(mid.x)},${fmtN(mid.y)})`, dx: -10, dy: -14, align: 'right', size: 11, pill: true });
         const s = -4 + loopT * 8;
         dot(c, p.X(mid.x + s * ux), p.Y(mid.y + s * uy), 'rgba(255,213,138,.88)', 4.5, 12);
       }
@@ -2523,8 +2571,20 @@ const S6 = {
         p.tick(P.x, P.y, A.x, A.y, 1, PAL.amber);
         p.tick(P.x, P.y, B.x, B.y, 1, PAL.amber);
       }
-      p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, { dx: -8, dy: -10, size: 12, color: PAL.cyan, align: 'right' });
-      p.label(`PB=${fmtN(ev.PB)}`, (P.x + B.x) / 2, (P.y + B.y) / 2, { dx: 8, dy: -10, size: 12, color: PAL.cyan });
+      const outwardOffset = (vPt, oppPt, fallbackDx, fallbackDy) => {
+        const mx0 = (P.x + vPt.x) / 2;
+        const my0 = (P.y + vPt.y) / 2;
+        const vx = vPt.x - P.x, vy = vPt.y - P.y;
+        const vl = Math.hypot(vx, vy);
+        if (vl < 1e-6) return { mx0, my0, dx: fallbackDx, dy: fallbackDy };
+        let nx = -vy / vl, ny = vx / vl;
+        if (nx * (mx0 - oppPt.x) + ny * (my0 - oppPt.y) < 0) { nx = -nx; ny = -ny; }
+        return { mx0, my0, dx: nx * 24, dy: -ny * 20 };
+      };
+      const paOff = outwardOffset(A, B, -18, -10);
+      const pbOff = outwardOffset(B, A, 18, -10);
+      p.label(`PA=${fmtN(ev.PA)}`, paOff.mx0, paOff.my0, { dx: paOff.dx, dy: paOff.dy, size: 12, color: PAL.cyan, align: 'center', pill: true });
+      p.label(`PB=${fmtN(ev.PB)}`, pbOff.mx0, pbOff.my0, { dx: pbOff.dx, dy: pbOff.dy, size: 12, color: PAL.cyan, align: 'center', pill: true });
     } else if (mode === 'apollonius') {
       const A = cfg.A, B = cfg.B, kVal = cfg.k ?? 2;
       p.seg(A.x, A.y, B.x, B.y, 'rgba(246,231,204,.46)', { w: 2 });
@@ -2544,13 +2604,28 @@ const S6 = {
           dot(c, p.X(ev.center.x + ev.r * Math.cos(theta)), p.Y(ev.center.y + ev.r * Math.sin(theta)), 'rgba(255,213,138,.9)', 4.6, 12);
         }
       }
-      p.dot(A.x, A.y, PAL.blue, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: 8, dy: 14 });
-      p.dot(B.x, B.y, PAL.cyan, 6, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: -10, dy: -12, align: 'right' });
+      const cAboveB = Boolean(!ev.isPerpBisector && ev.center && ev.center.y >= B.y);
+      p.dot(A.x, A.y, PAL.blue, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: 8, dy: 14, align: 'left', pill: true });
+      p.dot(B.x, B.y, PAL.cyan, 6, cAboveB
+        ? { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: -10, dy: 14, align: 'right', pill: true }
+        : { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: -10, dy: -12, align: 'right', pill: true });
       extraHandles.push({ id: 'A', x: p.X(A.x), y: p.Y(A.y) }, { id: 'B', x: p.X(B.x), y: p.Y(B.y) });
       p.seg(P.x, P.y, A.x, A.y, 'rgba(156,201,255,.65)', { dash: [4, 5], w: 1.5 });
       p.seg(P.x, P.y, B.x, B.y, 'rgba(155,238,255,.65)', { dash: [4, 5], w: 1.5 });
-      p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, { dx: 8, dy: 4, size: 11.5, color: PAL.blue });
-      p.label(`PB=${fmtN(ev.PB)}`, (P.x + B.x) / 2, (P.y + B.y) / 2, { dx: -8, dy: -6, size: 11.5, color: PAL.cyan, align: 'right' });
+      const apoOutward = (vPt, oppPt, sx, sy, fallbackDx, fallbackDy) => {
+        const mx0 = (P.x + vPt.x) / 2;
+        const my0 = (P.y + vPt.y) / 2;
+        const vx = vPt.x - P.x, vy = vPt.y - P.y;
+        const vl = Math.hypot(vx, vy);
+        if (vl < 1e-6) return { mx0, my0, dx: fallbackDx, dy: fallbackDy };
+        let nx = -vy / vl, ny = vx / vl;
+        if (nx * (mx0 - oppPt.x) + ny * (my0 - oppPt.y) < 0) { nx = -nx; ny = -ny; }
+        return { mx0, my0, dx: nx * sx, dy: -ny * sy };
+      };
+      const apoPa = apoOutward(A, B, 24, 14, 18, 4);
+      const apoPb = apoOutward(B, A, 16, 16, -10, -14);
+      p.label(`PA=${fmtN(ev.PA)}`, apoPa.mx0, apoPa.my0, { dx: apoPa.dx, dy: apoPa.dy, size: 11.5, color: PAL.blue, align: 'center', pill: true });
+      p.label(`PB=${fmtN(ev.PB)}`, apoPb.mx0, apoPb.my0, { dx: apoPb.dx, dy: apoPb.dy, size: 11.5, color: PAL.cyan, align: 'center', pill: true });
       const badgeTxt = ev.isPerpBisector
         ? (lang === 'en' ? 'k = 1 → Straight Line (Bisector)' : 'k = 1 → 瞬間拉直為垂直平分線')
         : (lang === 'en' ? `PA = ${fmtN(kVal)}·PB → Apollonius Circle` : `PA = ${fmtN(kVal)}·PB → Apollonius 圓`);
@@ -2815,12 +2890,12 @@ const S6 = {
         maxW: Math.min(395, Math.max(260, W * 0.34)),
         lh: 22,
         pad: 10,
-        progress: opts.reducedMotion ? 1 : Math.min(1, 0.38 + loopT * 1.1),
+        progress: opts.reducedMotion ? 1 : Math.min(1, 0.78 + loopT * 0.45),
       });
       drawStamp(
         c,
-        16 + box.w - 56,
-        cardY + box.h - 14,
+        16 + box.w - 52,
+        cardY + box.h + 10,
         lang === 'en' ? 'Perp. Bisector' : '垂直平分線',
         { size: 13.5 }
       );

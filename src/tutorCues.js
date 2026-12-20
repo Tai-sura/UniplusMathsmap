@@ -23,28 +23,28 @@ function resolveS6CueCfg(st = {}) {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 0 },
       B: { x: st.locusBx ?? 6, y: st.locusBy ?? 0 },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'circle') {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 0 },
       r: st.locusR ?? 3,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'diameter') {
     return {
       A: { x: st.locusAx ?? 0, y: st.locusAy ?? 2 },
       B: { x: st.locusBx ?? 6, y: st.locusBy ?? 2 },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'parallel') {
     return {
       L: M.lineGeneralFromSlopeIntercept(st.locusM ?? 0, st.locusRefK ?? 2),
       d: st.locusD ?? 2,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'midline') {
@@ -52,7 +52,7 @@ function resolveS6CueCfg(st = {}) {
     return {
       L1: M.lineGeneralFromSlopeIntercept(m, st.locusC1 ?? 5),
       L2: M.lineGeneralFromSlopeIntercept(m, st.locusC2 ?? -1),
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'angle') {
@@ -61,7 +61,7 @@ function resolveS6CueCfg(st = {}) {
     const a1Deg = st.locusA1Deg ?? 0;
     const angDeg = st.locusAngleDeg ?? 90;
     if (Math.abs(a1Deg) < 1e-6 && Math.abs(angDeg - 90) < 1e-6 && Math.abs(Ox) < 1e-6 && Math.abs(Oy) < 1e-6) {
-      return { tol: 0.25 };
+      return { tol: 0.02 };
     }
     const r1 = (a1Deg * Math.PI) / 180;
     const r2 = ((a1Deg + angDeg) * Math.PI) / 180;
@@ -70,7 +70,7 @@ function resolveS6CueCfg(st = {}) {
     return {
       L1: { A: a1, B: b1, C: -(a1 * Ox + b1 * Oy) },
       L2: { A: a2, B: b2, C: -(a2 * Ox + b2 * Oy) },
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   if (mode === 'apollonius') {
@@ -78,13 +78,13 @@ function resolveS6CueCfg(st = {}) {
       A: { x: st.locusAx ?? 2, y: st.locusAy ?? 0 },
       B: { x: st.locusBx ?? 1, y: st.locusBy ?? 5 },
       k: st.locusRatio ?? 2,
-      tol: 0.25,
+      tol: 0.02,
     };
   }
   return {
     focus: { x: st.locusFocusX ?? 3, y: st.locusFocusY ?? 4 },
     dirK: st.locusDirK ?? 0,
-    tol: 0.25,
+    tol: 0.02,
   };
 }
 

@@ -1661,6 +1661,41 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "54_v4_desktop_s6_apollonius.png"))
 
+                # S6 s6-bisector: honest off-locus rejection at (3.29, 6.62) & exact magnetic snap at (3.03, 6.62)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-bisector']").click()
+                page.wait_for_timeout(160)
+                page.evaluate("() => window.__sim.dragPointWorld('P', 3.29, 6.62)")
+                page.wait_for_timeout(160)
+                off_bis = page.evaluate("""() => ({
+                    px: window.__sim.getState().st.px,
+                    py: window.__sim.getState().st.py,
+                    trailLen: window.__sim.getState().st.trail.length,
+                    tele: window.__sim.getTelemetry().map(x => x.t || '').join(' | '),
+                    clearTxt: (document.getElementById('btn-locus-clear')?.textContent || '').trim()
+                })""")
+                assert off_bis["trailLen"] == 0, f"[{browser_name}] V4 off-locus bisector pushed trail dot: {off_bis}"
+                assert "✓" not in off_bis["tele"], f"[{browser_name}] V4 off-locus bisector falsely showed check mark: {off_bis}"
+                assert "|PA − PB|" in off_bis["tele"], f"[{browser_name}] V4 off-locus bisector missing |PA − PB|: {off_bis}"
+                assert "(0)" in off_bis["clearTxt"], f"[{browser_name}] V4 off-locus clear button count wrong: {off_bis}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "59_v4_desktop_s6_offlocus_honest.png"))
+
+                page.evaluate("() => window.__sim.dragPointWorld('P', 3.03, 6.62)")
+                page.wait_for_timeout(160)
+                on_bis = page.evaluate("""() => ({
+                    px: window.__sim.getState().st.px,
+                    py: window.__sim.getState().st.py,
+                    trail: window.__sim.getState().st.trail,
+                    tele: window.__sim.getTelemetry().map(x => x.t || '').join(' | '),
+                    clearTxt: (document.getElementById('btn-locus-clear')?.textContent || '').trim()
+                })""")
+                assert abs(on_bis["px"] - 3.0) < 1e-6, f"[{browser_name}] V4 bisector did not magnetically snap to x=3: {on_bis}"
+                assert len(on_bis["trail"]) == 1 and abs(on_bis["trail"][0]["x"] - 3.0) < 1e-6, f"[{browser_name}] V4 bisector exact trail dot mismatch: {on_bis}"
+                assert "PA = PB ✓" in on_bis["tele"], f"[{browser_name}] V4 exact bisector telemetry missing PA = PB ✓: {on_bis}"
+                assert "(1)" in on_bis["clearTxt"], f"[{browser_name}] V4 clear button did not live-update to (1): {on_bis}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "60_v4_desktop_s6_exact_bisector.png"))
+
                 # Teacher Mode ON -> #teacher-cue-bar visible + #notes-modal defaults to Teacher Handbook tab
                 page.click("#btn-teacher")
                 page.wait_for_timeout(120)
