@@ -43,8 +43,8 @@ import {
   reduceLinearCoeffs,
 } from '../src/mathEngine.js';
 
-import { GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, ROUTES, UI_TEXT } from '../src/mathmapBridge.js';
-import { LONG_QUESTIONS, QUESTION_FIGURE_IDS, STATION_NOTES, renderQuestionFigure } from '../src/stationNotes.js';
+import { DSE_LOCUS_CARDS, GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, ROUTES, UI_TEXT } from '../src/mathmapBridge.js';
+import { LONG_QUESTIONS, QUESTION_FIGURE_IDS, STATION_NOTES, TEACHER_HANDBOOK, getTeacherCue, renderQuestionFigure } from '../src/stationNotes.js';
 import {
   STORAGE_KEY,
   STORAGE_SCHEMA_VERSION,
@@ -1326,13 +1326,13 @@ defineTest('MAT-049', 'All 10 SCENES satisfy V2.6 dockTitle, level, modes, prese
   SCENES.forEach((sc, idx) => {
     assert.ok(['F', 'NF', 'ALL'].includes(sc.level), `${sc.id} level must be F, NF, or ALL`);
     assert.ok(sc.dockTitle?.zh && sc.dockTitle?.en, `${sc.id} missing bilingual dockTitle`);
-    assert.ok(Array.isArray(sc.modes) && sc.modes.length >= 2 && sc.modes.length <= 6, `${sc.id} must define 2..6 modes`);
+    assert.ok(Array.isArray(sc.modes) && sc.modes.length >= 2 && sc.modes.length <= 7, `${sc.id} must define 2..7 modes`);
     sc.modes.forEach((m) => {
       assert.ok(m.id && m.label?.zh && m.label?.en, `${sc.id} mode ${m.id} missing label`);
       assert.equal(typeof m.isActive, 'function', `${sc.id} mode ${m.id} missing isActive`);
       assert.equal(typeof m.apply, 'function', `${sc.id} mode ${m.id} missing apply`);
     });
-    assert.ok(Array.isArray(sc.presets) && sc.presets.length >= 3 && sc.presets.length <= 7, `${sc.id} presets count out of 3..7`);
+    assert.ok(Array.isArray(sc.presets) && sc.presets.length >= 3 && sc.presets.length <= 9, `${sc.id} presets count out of 3..9`);
     const pIds = new Set(sc.presets.map((p) => p.id));
     assert.equal(pIds.size, sc.presets.length, `${sc.id} duplicate preset IDs`);
     sc.presets.forEach((p) => {
@@ -2011,9 +2011,10 @@ defineTest('MAT-075', 'reduceLinearCoeffs, reduced locus equations & coincident 
   assert.equal(angCoin.reason, 'coincident_reference_lines');
 });
 
-// MAT-076: Storage schema v3 lang persistence & v2 backward compatibility
-defineTest('MAT-076', 'stateManager storage v3 lang persistence & v2 backward compatibility', () => {
-  assert.equal(STORAGE_SCHEMA_VERSION, 3);
+// MAT-076: Storage schema v4 lang persistence & v2/v3 legacy key backward compatibility
+defineTest('MAT-076', 'stateManager storage v4 lang persistence & legacy key compatibility', () => {
+  assert.equal(STORAGE_KEY, 'uniplus_mathsmap_v4_progress');
+  assert.equal(STORAGE_SCHEMA_VERSION, 4);
   const store = new Map();
   const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {
@@ -2028,10 +2029,10 @@ defineTest('MAT-076', 'stateManager storage v3 lang persistence & v2 backward co
     clearProgress();
     assert.equal(loadProgress(['s0'], 24), null);
 
-    // Save v3 with lang: 'en'
+    // Save v4 with lang: 'en'
     assert.equal(saveProgress({ s0: 'visited' }, [1, null], { lang: 'en' }), true);
     const loaded1 = loadProgress(['s0'], 2);
-    assert.equal(loaded1.version, 3);
+    assert.equal(loaded1.version, 4);
     assert.equal(loaded1.lang, 'en');
     assert.equal(loaded1.mastery.s0, 'visited');
     assert.equal(loaded1.quizAnswers[0], 1);
@@ -2039,13 +2040,14 @@ defineTest('MAT-076', 'stateManager storage v3 lang persistence & v2 backward co
     // Subsequent save omitting opts.lang preserves saved lang: 'en'
     assert.equal(saveProgress({ s0: 'mastered' }, [1, 2]), true);
     const loaded2 = loadProgress(['s0'], 2);
-    assert.equal(loaded2.version, 3);
+    assert.equal(loaded2.version, 4);
     assert.equal(loaded2.lang, 'en');
     assert.equal(loaded2.mastery.s0, 'mastered');
     assert.equal(loaded2.quizAnswers[1], 2);
 
-    // Backward-compat read of legacy v2 JSON without version/lang
-    store.set(STORAGE_KEY, JSON.stringify({ mastery: { s0: 'explored' }, quizAnswers: [3] }));
+    // Backward-compat read of legacy v2 key without version/lang
+    store.delete(STORAGE_KEY);
+    store.set('uniplus_point_journey_v2_progress', JSON.stringify({ mastery: { s0: 'explored' }, quizAnswers: [3] }));
     const loadedLegacy = loadProgress(['s0'], 2);
     assert.equal(loadedLegacy.version, 2);
     assert.equal(loadedLegacy.lang, null);
@@ -2056,6 +2058,83 @@ defineTest('MAT-076', 'stateManager storage v3 lang persistence & v2 backward co
     if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
     else delete globalThis.localStorage;
   }
+});
+
+// MAT-077: Apollonius circle PA = k·PB exact fractions & smooth collapse at k = 1
+defineTest('MAT-077', 'evaluateLocus apollonius PA = k·PB exact centre/r² & k=1 bisector collapse', () => {
+  const A = { x: 2, y: 0 };
+  const B = { x: 1, y: 5 };
+  const apo = evaluateLocus('apollonius', { x: 2, y: 0 }, { A, B, k: 2 });
+  assert.equal(apo.valid, true);
+  assert.equal(apo.shape, 'circle');
+  assert.equal(apo.isPerpBisector, false);
+  approx(apo.center.x, 2 / 3, 1e-12);
+  approx(apo.center.y, 20 / 3, 1e-12);
+  approx(apo.r2, 104 / 9, 1e-12);
+  assert.ok(apo.stdFracEq.includes('2/3') && apo.stdFracEq.includes('20/3') && apo.stdFracEq.includes('104/9'), `Unexpected stdFracEq: ${apo.stdFracEq}`);
+
+  // Verify a point on the Apollonius circle has PA = 2·PB
+  const testPt = { x: apo.center.x + apo.r, y: apo.center.y };
+  const apoOn = evaluateLocus('apollonius', testPt, { A, B, k: 2 });
+  assert.equal(apoOn.onLocus, true);
+  approx(apoOn.PA, 2 * apoOn.PB, 1e-10);
+
+  // Smooth collapse to perpendicular bisector at k = 1
+  const bis = evaluateLocus('apollonius', { x: 4, y: 3 }, { A, B, k: 1 });
+  assert.equal(bis.valid, true);
+  assert.equal(bis.shape, 'line');
+  assert.equal(bis.isPerpBisector, true);
+  assert.equal(bis.onLocus, true);
+  assert.equal(bis.line.label, 'x − 5y + 11 = 0');
+
+  // Guard nonpositive ratio k <= 0
+  const badK = evaluateLocus('apollonius', { x: 0, y: 0 }, { A, B, k: 0 });
+  assert.equal(badK.valid, false);
+  assert.equal(badK.reason, 'nonpositive_ratio');
+});
+
+// MAT-078: V4.0 deep-link ?beat=<1-based>, ?still=1, locusRatio & showAlgProof
+defineTest('MAT-078', 'parseDeepLink supports ?beat=1-based, ?still=1, locusRatio & showAlgProof', () => {
+  const parsed = parseDeepLink('?s=6&beat=2&still=1&locusRatio=2&showAlgProof=1', '', 10);
+  assert.equal(parsed.sceneIdx, 6);
+  assert.equal(parsed.beatIdx, 1);
+  assert.equal(parsed.paused, true);
+  assert.equal(parsed.stateOverrides.locusRatio, 2);
+  assert.equal(parsed.stateOverrides.showAlgProof, true);
+
+  // Clamp out-of-range locusRatio to [0.5, 3]
+  const clamped = parseDeepLink('?s=6&mode=apollonius&locusRatio=9', '', 10);
+  assert.equal(clamped.stateOverrides.mode, 'apollonius');
+  assert.equal(clamped.stateOverrides.locusRatio, 3);
+  const clampedLow = parseDeepLink('?s=6&locusRatio=0.1', '', 10);
+  assert.equal(clampedLow.stateOverrides.locusRatio, 0.5);
+});
+
+// MAT-079: V4.0 12 Verified DSE Locus Cards (6/4/1/1) & 10-Station Teacher Handbook
+defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s9 bilingual integrity', () => {
+  assert.equal(DSE_LOCUS_CARDS.length, 12);
+  const famCounts = { bisector: 0, circle: 0, angle: 0, mid: 0 };
+  for (const c of DSE_LOCUS_CARDS) {
+    assert.ok(Object.prototype.hasOwnProperty.call(famCounts, c.fam), `Unknown card fam: ${c.fam}`);
+    famCounts[c.fam]++;
+    assert.ok(c.cond?.zh && c.cond?.en && c.answer?.zh && c.answer?.en);
+    assert.ok(c.steps?.zh?.length >= 1 && c.steps?.en?.length >= 1);
+    assert.ok(c.source?.zh && c.source?.en && c.teacher?.zh && c.teacher?.en);
+  }
+  assert.deepEqual(famCounts, { bisector: 6, circle: 4, angle: 1, mid: 1 });
+
+  for (let i = 0; i < 10; i++) {
+    const sid = `s${i}`;
+    const hb = TEACHER_HANDBOOK[sid];
+    assert.ok(hb, `Missing TEACHER_HANDBOOK.${sid}`);
+    assert.ok(hb.flow.length >= 3, `TEACHER_HANDBOOK.${sid}.flow < 3`);
+    assert.ok(hb.board.length > 10, `TEACHER_HANDBOOK.${sid}.board empty`);
+    assert.equal(hb.exits.length, 3, `TEACHER_HANDBOOK.${sid}.exits !== 3`);
+    assert.ok(getTeacherCue(sid, 0, {}, 'zh').length > 4);
+    assert.ok(getTeacherCue(sid, 0, {}, 'en').length > 4);
+  }
+  assert.ok(getTeacherCue('s6', 0, { activePreset: 's6-dse2015' }, 'zh').includes('A/B/C/D'));
+  assert.ok(getTeacherCue('s6', 0, { mode: 'apollonius' }, 'en').includes('Apollonius'));
 });
 
 let passed = 0;
@@ -2072,4 +2151,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 76 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 79 ? 0 : 1);

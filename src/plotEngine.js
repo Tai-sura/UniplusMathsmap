@@ -6,16 +6,19 @@
  */
 
 export const PAL = {
-  bg: '#04060d',
-  cyan: '#22d3ee',
-  amber: '#fbbf24',
-  pink: '#f472b6',
-  green: '#34d399',
-  violet: '#a78bfa',
-  white: '#e8eefc',
-  dim: '#8ea1bc',
-  grid: 'rgba(125,180,255,.085)',
-  axis: 'rgba(148,180,220,.48)',
+  bg: '#050403',
+  gold: '#ffd58a',
+  cream: '#fff1d6',
+  blue: '#9cc9ff',
+  cyan: '#9beeff',
+  amber: '#ffd58a',
+  pink: '#ff9c86',
+  green: '#8ce2b0',
+  violet: '#c7b3ff',
+  white: '#f6e7cc',
+  dim: '#b9a88c',
+  grid: 'rgba(255,215,150,.11)',
+  axis: 'rgba(255,220,165,.58)',
 };
 
 export function fmtN(v) {
@@ -32,15 +35,61 @@ export function niceStep(span, target = 8) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export function bg(c, W, H) {
+/* Deterministic 66-particle warm-gold bokeh background sprite */
+function _bokehRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+const _bokehRand = _bokehRng(20261219);
+const _BOKEH_PARTS = Array.from({ length: 66 }, () => ({
+  x: _bokehRand(),
+  y: _bokehRand(),
+  r: 2.5 + _bokehRand() * _bokehRand() * 20,
+  a: 0.045 + _bokehRand() * 0.16,
+  dx: (_bokehRand() - 0.5) * 0.012,
+  dy: (_bokehRand() - 0.5) * 0.009,
+  ph: _bokehRand() * Math.PI * 2,
+  sp: 0.2 + _bokehRand() * 0.55,
+}));
+let _bokehSprite = null;
+function _getBokehSprite() {
+  if (_bokehSprite || typeof document === 'undefined') return _bokehSprite;
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 64;
+  const gx = cv.getContext('2d');
+  if (!gx) return null;
+  const grad = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,226,180,.92)');
+  grad.addColorStop(0.35, 'rgba(255,208,145,.38)');
+  grad.addColorStop(1, 'rgba(255,198,130,0)');
+  gx.fillStyle = grad;
+  gx.fillRect(0, 0, 64, 64);
+  _bokehSprite = cv;
+  return _bokehSprite;
+}
+
+export function bg(c, W, H, opts = {}) {
   c.save();
-  const g = c.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
-  g.addColorStop(0, '#0a0f1f');
-  g.addColorStop(0.55, '#060914');
-  g.addColorStop(1, '#04060e');
-  c.fillStyle = g;
+  // Warm black-gold cinema base + dual radial amber ambient glow
+  c.fillStyle = '#050403';
   c.fillRect(0, 0, W, H);
-  c.strokeStyle = 'rgba(120,155,220,.042)';
+  const g1 = c.createRadialGradient(W * 0.18, H * 0.28, 20, W * 0.18, H * 0.28, Math.max(W, H) * 0.65);
+  g1.addColorStop(0, 'rgba(98, 62, 24, .34)');
+  g1.addColorStop(1, 'rgba(5, 4, 3, 0)');
+  c.fillStyle = g1;
+  c.fillRect(0, 0, W, H);
+  const g2 = c.createRadialGradient(W * 0.82, H * 0.72, 20, W * 0.82, H * 0.72, Math.max(W, H) * 0.6);
+  g2.addColorStop(0, 'rgba(84, 54, 22, .25)');
+  g2.addColorStop(1, 'rgba(5, 4, 3, 0)');
+  c.fillStyle = g2;
+  c.fillRect(0, 0, W, H);
+
+  // Subtle warm drafting grid
+  c.strokeStyle = 'rgba(255, 215, 150, .032)';
   c.lineWidth = 1;
   const step = 48;
   for (let x = 0; x < W; x += step) {
@@ -49,17 +98,40 @@ export function bg(c, W, H) {
   for (let y = 0; y < H; y += step) {
     c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
   }
+
+  // 66 pre-rendered warm-gold bokeh sprites (paused when reducedMotion or hidden)
+  const sp = _getBokehSprite();
+  if (sp) {
+    const freeze = Boolean(opts.reducedMotion) || (typeof document !== 'undefined' && document.hidden);
+    const t = freeze ? 0 : (Number.isFinite(opts.time) ? opts.time : 0);
+    for (const p of _BOKEH_PARTS) {
+      const px = (((p.x + p.dx * t) % 1) + 1) % 1;
+      const py = (((p.y + p.dy * t) % 1) + 1) % 1;
+      const tw = 0.72 + 0.28 * Math.sin(t * p.sp * 2 + p.ph);
+      const rad = ((p.r + 1.4 * Math.sin(t * p.sp + p.ph)) * W) / 1280 * 1.45;
+      if (rad <= 0.5) continue;
+      c.globalAlpha = Math.max(0, Math.min(1, p.a * tw));
+      c.drawImage(sp, px * W - rad, py * H - rad, rad * 2, rad * 2);
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Soft dark vignette framing the stage
+  const vig = c.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,.52)');
+  c.fillStyle = vig;
+  c.fillRect(0, 0, W, H);
   c.restore();
 }
 
 export function setFont(c, size, o = {}) {
-  c.font =
-    (o.bold ? '700 ' : '') +
-    (size || 15) +
-    'px ' +
-    (o.mono
-      ? 'ui-monospace, "Cascadia Mono", Consolas, monospace'
-      : '"PingFang HK", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif');
+  const family = o.mono
+    ? 'ui-monospace, "Cascadia Mono", Consolas, monospace'
+    : o.hand
+      ? '"Caveat", "BiauKai", "Kaiti SC", "STKaiti", "KaiTi", "DFKai-SB", "Noto Serif TC", serif'
+      : '"PingFang HK", "Noto Sans HK", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif';
+  c.font = (o.bold ? '700 ' : '') + (size || 15) + 'px ' + family;
 }
 
 export function rr(c, x, y, w, h, r) {
@@ -103,7 +175,7 @@ export function txt(c, s, x, y, o = {}) {
 
   if (o.pill) {
     rr(c, pillX, pillY, tw + padX * 2, th, 6);
-    c.fillStyle = o.pillBg || 'rgba(4,8,18,.88)';
+    c.fillStyle = o.pillBg || 'rgba(12,9,6,.88)';
     c.fill();
     if (o.pillBorder) {
       c.strokeStyle = o.pillBorder;
@@ -135,15 +207,15 @@ export function panel(c, x, y, lines, opt = {}) {
   const bw = Math.min(w + pad * 2, opt.maxW || 420);
   c.save();
   rr(c, x, y, bw, h, 12);
-  c.fillStyle = opt.bg || 'rgba(11, 14, 29, .92)';
+  c.fillStyle = opt.bg || 'rgba(16, 13, 9, .92)';
   c.fill();
-  c.strokeStyle = opt.border || 'rgba(148, 163, 184, .24)';
+  c.strokeStyle = opt.border || 'rgba(255, 210, 150, .24)';
   c.lineWidth = 1;
   c.stroke();
   c.save();
   rr(c, x, y, bw, h, 12);
   c.clip();
-  c.fillStyle = opt.accent || 'rgba(235, 192, 77, .55)';
+  c.fillStyle = opt.accent || 'rgba(255, 213, 138, .65)';
   c.fillRect(x, y, bw, 2);
   c.restore();
   lines.forEach((l, i) => {
@@ -152,6 +224,7 @@ export function panel(c, x, y, lines, opt = {}) {
       color: l.color || PAL.white,
       bold: l.bold,
       mono: l.mono,
+      hand: l.hand,
       maxWidth: bw - pad * 2,
     });
   });
@@ -189,20 +262,166 @@ export function dot(c, x, y, color, r = 5, glow = 12) {
   c.restore();
 }
 
-export function neon(c, color, w, fn, glow = 12) {
+export function neon(c, color, w, fn, glow = 10) {
   c.save();
   c.strokeStyle = color;
   c.lineWidth = w;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  c.shadowColor = color;
-  c.shadowBlur = glow;
+  c.shadowColor = color === PAL.gold || color === PAL.amber ? 'rgba(255, 203, 120, .62)' : color;
+  c.shadowBlur = Math.min(12, glow);
   fn(c);
   c.stroke();
   c.shadowBlur = 0;
-  c.lineWidth = Math.max(1, w * 0.5);
+  c.lineWidth = Math.max(1.1, w * 0.54);
+  c.strokeStyle = color === PAL.gold || color === PAL.amber ? '#fff3d6' : color;
+  c.globalAlpha = color === PAL.gold || color === PAL.amber ? 0.55 : 0.85;
   fn(c);
   c.stroke();
+  c.restore();
+}
+
+/**
+ * Reusable Blackboard Algebra Derivation Card with animated coral diagonal strike-through
+ * (`~~token~~`) and golden boxed final answer (`==line==`).
+ */
+export function drawAlgebraCard(c, x, y, lines, opts = {}) {
+  if (!lines || !lines.length) return { w: 0, h: 0 };
+  const pad = opts.pad || 14;
+  const lh = opts.lh || 26;
+  const progress = Math.max(0, Math.min(1, opts.progress == null ? 1 : opts.progress));
+  const title = opts.title || '';
+  const parseSegs = (raw) => {
+    const segs = [];
+    const re = /~~([^~]+)~~/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      if (m.index > last) segs.push({ text: raw.slice(last, m.index), strike: false });
+      segs.push({ text: m[1], strike: true });
+      last = m.index + m[0].length;
+    }
+    if (last < raw.length) segs.push({ text: raw.slice(last), strike: false });
+    return segs;
+  };
+
+  let maxW = 0;
+  if (title) {
+    setFont(c, 13.5, { bold: true, hand: true });
+    maxW = Math.max(maxW, c.measureText(title).width + 18);
+  }
+  const parsed = lines.map((line) => {
+    const text = typeof line === 'string' ? line : (line.t || '');
+    const isBox = /^==.*==$/.test(text.trim());
+    const clean = isBox ? text.trim().slice(2, -2) : text;
+    const isNote = typeof line === 'object' && line.note;
+    const sz = typeof line === 'object' && line.size ? line.size : isBox ? 16 : isNote ? 12 : 14.5;
+    const segs = parseSegs(clean);
+    setFont(c, sz, { hand: !isNote, bold: isBox });
+    const lw = c.measureText(clean.replace(/~~/g, '')).width + (isBox ? 22 : 6);
+    maxW = Math.max(maxW, lw);
+    return { segs, isBox, isNote, sz, color: (typeof line === 'object' && line.color) || (isBox ? '#ffe2a8' : isNote ? '#b9a88c' : '#f6e7cc') };
+  });
+
+  const bw = Math.min(Math.max(240, maxW + pad * 2), opts.maxW || 410);
+  const titleH = title ? 24 : 0;
+  const bh = pad * 2 + titleH + parsed.length * lh + 4;
+
+  c.save();
+  rr(c, x, y, bw, bh, 14);
+  c.fillStyle = 'rgba(11, 9, 6, .95)';
+  c.fill();
+  c.strokeStyle = 'rgba(255, 210, 150, .38)';
+  c.lineWidth = 1.25;
+  c.stroke();
+  c.save();
+  rr(c, x, y, bw, bh, 14);
+  c.clip();
+  c.fillStyle = 'rgba(255, 213, 138, .75)';
+  c.fillRect(x, y, bw, 2.5);
+  c.restore();
+
+  if (title) {
+    txt(c, title, x + pad, y + pad + 8, { size: 13.5, color: PAL.gold, bold: true, hand: true, maxWidth: bw - pad * 2 });
+  }
+
+  const total = parsed.length;
+  parsed.forEach((row, i) => {
+    const startP = (i / Math.max(1, total)) * 0.72;
+    const localP = Math.max(0, Math.min(1, (progress - startP) / 0.28));
+    if (localP <= 0.01) return;
+    const cy = y + pad + titleH + lh * (i + 0.52);
+    c.save();
+    c.globalAlpha = localP;
+    setFont(c, row.sz, { hand: !row.isNote, bold: row.isBox });
+    const totalLineW = row.segs.reduce((acc, s) => acc + c.measureText(s.text).width, 0);
+    const rx = x + (bw - totalLineW) / 2;
+
+    if (row.isBox) {
+      const boxW = Math.min(bw - pad * 1.4, totalLineW + 24);
+      rr(c, x + (bw - boxW) / 2, cy - lh * 0.44, boxW, lh * 0.88, 9);
+      c.fillStyle = 'rgba(255, 208, 130, .10)';
+      c.fill();
+      c.strokeStyle = PAL.gold;
+      c.lineWidth = 1.6;
+      c.stroke();
+    }
+
+    let curX = rx;
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    for (const seg of row.segs) {
+      const sw = c.measureText(seg.text).width;
+      c.fillStyle = seg.strike ? PAL.pink : row.color;
+      c.fillText(seg.text, curX, cy);
+      if (seg.strike) {
+        const sp = Math.max(0, Math.min(1, (localP - 0.15) / 0.85));
+        c.strokeStyle = PAL.pink;
+        c.lineWidth = 2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(curX - 2, cy + 7);
+        c.lineTo(curX - 2 + (sw + 4) * sp, cy + 7 - 15 * sp);
+        c.stroke();
+      }
+      curX += sw;
+    }
+    c.restore();
+  });
+
+  c.restore();
+  return { w: bw, h: bh };
+}
+
+/**
+ * Rotated (-7 deg) coral double-border conclusion stamp matching warm cinema style.
+ */
+export function drawStamp(c, x, y, text, opts = {}) {
+  const angle = ((opts.angleDeg == null ? -7 : opts.angleDeg) * Math.PI) / 180;
+  const col = opts.color || PAL.pink;
+  const sz = opts.size || 15.5;
+  c.save();
+  setFont(c, sz, { hand: true, bold: true });
+  const tw = c.measureText(text).width;
+  const bw = tw + 26;
+  const bh = sz + 18;
+  c.translate(x, y);
+  c.rotate(angle);
+  if (opts.scale && opts.scale !== 1) c.scale(opts.scale, opts.scale);
+  rr(c, -bw / 2, -bh / 2, bw, bh, 8);
+  c.fillStyle = 'rgba(255, 156, 134, .08)';
+  c.fill();
+  c.strokeStyle = col;
+  c.lineWidth = 2.2;
+  c.stroke();
+  rr(c, -bw / 2 + 4, -bh / 2 + 4, bw - 8, bh - 8, 5);
+  c.strokeStyle = 'rgba(255, 156, 134, .58)';
+  c.lineWidth = 1;
+  c.stroke();
+  c.fillStyle = '#ffb9a8';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, 0, 1);
   c.restore();
 }
 

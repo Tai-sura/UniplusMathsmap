@@ -261,6 +261,9 @@ const PUBLIC_BANNED_CI = [
   'sm16 ans',
   'rev set – sm16',
   'ans (1).pdf',
+  'mathvow',
+  'facebook',
+  '豆包',
 ];
 const PUBLIC_FILES = [
   'index.html',
@@ -278,6 +281,63 @@ for (const rel of PUBLIC_FILES) {
   }
 }
 
+// Validate V4.0 DSE_LOCUS_CARDS (12 verified cards)
+const VALID_FAMS = new Set(['bisector', 'circle', 'angle', 'mid']);
+if (!Array.isArray(bridgeMod.DSE_LOCUS_CARDS) || bridgeMod.DSE_LOCUS_CARDS.length !== 12) {
+  console.error(`FAIL [mathmapBridge.js]: expected 12 DSE_LOCUS_CARDS, got ${bridgeMod.DSE_LOCUS_CARDS?.length}`);
+  failures++;
+} else {
+  for (const card of bridgeMod.DSE_LOCUS_CARDS) {
+    const okCard = card.id && card.year && card.paper && card.qno && VALID_FAMS.has(card.fam)
+      && card.famLabel?.zh && card.famLabel?.en
+      && card.cond?.zh && card.cond?.en
+      && card.answer?.zh && card.answer?.en
+      && Array.isArray(card.steps?.zh) && card.steps.zh.length >= 1
+      && Array.isArray(card.steps?.en) && card.steps.en.length >= 1
+      && card.teacher?.zh && card.teacher?.en
+      && card.source?.zh && card.source?.en
+      && card.jumpTarget && Number.isInteger(card.jumpTarget.sceneIdx);
+    if (!okCard) {
+      console.error(`FAIL [mathmapBridge.js]: incomplete DSE_LOCUS_CARDS entry ${card.id}`);
+      failures++;
+    }
+  }
+}
+
+// Validate V4.0 TEACHER_HANDBOOK (s0..s9)
+if (!notesMod.TEACHER_HANDBOOK || typeof notesMod.getTeacherCue !== 'function') {
+  console.error('FAIL [stationNotes.js]: missing TEACHER_HANDBOOK or getTeacherCue');
+  failures++;
+} else {
+  for (let i = 0; i < 10; i++) {
+    const sid = `s${i}`;
+    const hb = notesMod.TEACHER_HANDBOOK[sid];
+    if (!hb || !Array.isArray(hb.flow) || hb.flow.length < 3
+      || !hb.flow.every((f) => f.t && f.h?.zh && f.h?.en && f.p?.zh && f.p?.en)
+      || !hb.board || !Array.isArray(hb.traps?.zh) || !Array.isArray(hb.traps?.en)
+      || !Array.isArray(hb.exits) || hb.exits.length !== 3
+      || !hb.exits.every((e) => e.q && e.body?.zh && e.body?.en && e.ans?.zh && e.ans?.en)) {
+      console.error(`FAIL [stationNotes.js]: incomplete TEACHER_HANDBOOK.${sid}`);
+      failures++;
+    }
+  }
+}
+
+// Validate V4.0 font & 6 Darwin Bird mascot WebPs
+const caveatPath = path.join(ROOT, 'assets', 'fonts', 'caveat.woff2');
+if (!fs.existsSync(caveatPath) || fs.statSync(caveatPath).size <= 10 * 1024) {
+  console.error('FAIL [assets/fonts/caveat.woff2]: missing or <= 10 KB');
+  failures++;
+}
+const MASCOT_FILES = ['darwin_idle.webp', 'darwin_fly.webp', 'darwin_happy.webp', 'darwin_think.webp', 'darwin_victory.webp', 'darwin_warn.webp'];
+for (const mf of MASCOT_FILES) {
+  const mp = path.join(ROOT, 'assets', 'mascot', mf);
+  if (!fs.existsSync(mp) || fs.statSync(mp).size <= 0 || fs.statSync(mp).size > 80 * 1024) {
+    console.error(`FAIL [assets/mascot/${mf}]: missing, empty, or > 80 KB`);
+    failures++;
+  }
+}
+
 const ok = failures === 0;
-console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, failures }, null, 2));
+console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, dseCards: bridgeMod.DSE_LOCUS_CARDS?.length || 0, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, mascotSprites: MASCOT_FILES.length, failures }, null, 2));
 process.exit(ok ? 0 : 1);
