@@ -1087,7 +1087,7 @@ export function evaluateLocus(mode, P, cfg = {}) {
   if (!P || !Number.isFinite(P.x) || !Number.isFinite(P.y)) {
     return { valid: false, mode, reason: 'invalid_point' };
   }
-  const tol = cfg?.tol ?? 0.22;
+  const tol = cfg?.tol ?? 0.04;
 
   if (mode === 'bisector') {
     const A = cfg?.A ?? { x: 0, y: 0 };
@@ -1130,6 +1130,9 @@ export function evaluateLocus(mode, P, cfg = {}) {
       ? formatSlopeIntercept(null, null, { x0: rawLine.xIntercept })
       : formatSlopeIntercept(rawLine.slope, rawLine.yIntercept);
     const diff = Math.abs(PA - PB);
+    const distToLine =
+      Math.abs(rawLine.A * P.x + rawLine.B * P.y + rawLine.C) /
+      (Math.hypot(rawLine.A, rawLine.B) || 1);
     const slopeABFrac = formatFractionSlope(dy, dx);
     const perpSlopeFrac = formatFractionSlope(-dx, dy);
     return {
@@ -1140,7 +1143,8 @@ export function evaluateLocus(mode, P, cfg = {}) {
       PB,
       ABLen: Math.hypot(dx, dy),
       diff,
-      onLocus: diff <= tol,
+      distToLine,
+      onLocus: diff <= tol && distToLine <= tol,
       midpoint: { x: cleanZero(mx), y: cleanZero(my) },
       slopeAB,
       slopeABFrac,
@@ -1214,6 +1218,7 @@ export function evaluateLocus(mode, P, cfg = {}) {
       const cosA = dotProduct / (PA * PB);
       angleDeg = Math.acos(Math.max(-1, Math.min(1, cosA))) * (180 / Math.PI);
     }
+    const angleTolDeg = Math.max(0.8, tol * 30);
     return {
       valid: true,
       mode: 'diameter',
@@ -1229,7 +1234,7 @@ export function evaluateLocus(mode, P, cfg = {}) {
       distToCenter,
       diff,
       isExcludedEndpoint,
-      onLocus: !isExcludedEndpoint && diff <= tol,
+      onLocus: !isExcludedEndpoint && diff <= tol && angleDeg != null && Math.abs(angleDeg - 90) <= angleTolDeg,
       stdEq: formatCircleStdEq(center.x, center.y, r2),
       generalEq: formatGeneralCircle(1, -2 * center.x, -2 * center.y, center.x * center.x + center.y * center.y - r2),
     };
@@ -1560,8 +1565,9 @@ export function evaluateLocus(mode, P, cfg = {}) {
         A: { x: cleanZero(A.x), y: cleanZero(A.y) },
         B: { x: cleanZero(B.x), y: cleanZero(B.y) },
         ratio,
-        diff: Math.abs(PA - PB),
-        onLocus: Math.abs(PA - PB) <= tol,
+        diff: bis.diff,
+        distToLine: bis.distToLine,
+        onLocus: bis.onLocus,
       };
     }
 
@@ -1573,7 +1579,7 @@ export function evaluateLocus(mode, P, cfg = {}) {
     const r2 = r * r;
     const distToCenter = Math.hypot(P.x - cx, P.y - cy);
     const diff = Math.abs(distToCenter - r);
-    const tolR = Math.max(tol, 0.22);
+    const ratioDiff = Math.abs(PA - k * PB);
 
     const cxFrac = fmtFraction(cx, 120, 1e-7, { unicodeMinus: true });
     const cyFrac = fmtFraction(cy, 120, 1e-7, { unicodeMinus: true });
@@ -1601,8 +1607,9 @@ export function evaluateLocus(mode, P, cfg = {}) {
       PA,
       PB,
       ratio,
+      ratioDiff,
       diff,
-      onLocus: diff <= tolR,
+      onLocus: diff <= tol && ratioDiff <= tol,
       stdEq: formatCircleStdEq(cx, cy, r2),
       stdFracEq,
       generalEq: formatGeneralCircle(1, -2 * cx, -2 * cy, cx * cx + cy * cy - r2),

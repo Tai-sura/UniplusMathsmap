@@ -2137,6 +2137,42 @@ defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s9 
   assert.ok(getTeacherCue('s6', 0, { mode: 'apollonius' }, 'en').includes('Apollonius'));
 });
 
+// MAT-080: Tightened locus onLocus checks (bisector distToLine, Apollonius ratioDiff & exact presets)
+defineTest('MAT-080', 'evaluateLocus rejects off-locus points and accepts exact bisector/Apollonius/angle points', () => {
+  // User bug screenshot case: A(0,0), B(6,0), P(3.29, 6.62) must NOT be marked onLocus
+  const offBis = evaluateLocus('bisector', { x: 3.29, y: 6.62 }, { A: { x: 0, y: 0 }, B: { x: 6, y: 0 }, tol: 0.02 });
+  assert.equal(offBis.valid, true);
+  assert.equal(offBis.onLocus, false);
+  approx(offBis.distToLine, 0.29, 1e-9, 'distToLine for (3.29, 6.62) to x = 3');
+
+  const offBisDefault = evaluateLocus('bisector', { x: 3.29, y: 6.62 }, { A: { x: 0, y: 0 }, B: { x: 6, y: 0 } });
+  assert.equal(offBisDefault.onLocus, false, 'default tol must reject (3.29, 6.62)');
+
+  const onBis = evaluateLocus('bisector', { x: 3, y: 6.62 }, { A: { x: 0, y: 0 }, B: { x: 6, y: 0 }, tol: 0.02 });
+  assert.equal(onBis.valid, true);
+  assert.equal(onBis.onLocus, true);
+  approx(onBis.distToLine, 0, 1e-12, 'distToLine for exact (3, 6.62)');
+
+  // Apollonius k=2: old (3.8, 7.5) rejected, exact (4, 6) accepted
+  const A = { x: 2, y: 0 };
+  const B = { x: 1, y: 5 };
+  const offApo = evaluateLocus('apollonius', { x: 3.8, y: 7.5 }, { A, B, k: 2, tol: 0.02 });
+  assert.equal(offApo.valid, true);
+  assert.equal(offApo.onLocus, false);
+  assert.ok(offApo.ratioDiff > 0.02, 'off-locus Apollonius ratioDiff must exceed tol');
+
+  const onApo = evaluateLocus('apollonius', { x: 4, y: 6 }, { A, B, k: 2, tol: 0.02 });
+  assert.equal(onApo.valid, true);
+  assert.equal(onApo.onLocus, true);
+  approx(onApo.ratio, 2, 1e-12, 'exact Apollonius k=2 ratio');
+
+  // Apollonius k=0.5 exact (3, 5/3)
+  const onApoHalf = evaluateLocus('apollonius', { x: 3, y: 5 / 3 }, { A, B, k: 0.5, tol: 0.02 });
+  assert.equal(onApoHalf.valid, true);
+  assert.equal(onApoHalf.onLocus, true);
+  approx(onApoHalf.ratio, 0.5, 1e-12, 'exact Apollonius k=0.5 ratio');
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2151,4 +2187,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 79 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 80 ? 0 : 1);
