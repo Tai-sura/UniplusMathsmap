@@ -1,0 +1,65 @@
+{
+  "project": "Uni+ 一個點嘅旅程 V2 (HKDSE Interactive Mathematics Journey)",
+  "updatedAt": "2026-12-17",
+  "assets": [
+    {
+      "assetId": "point-journey-v2-core",
+      "path": "index.html",
+      "kind": "code",
+      "source": "Uni+ Education 薈進教育 (Upgraded from 一個點嘅旅程.html baseline)",
+      "license": "Proprietary — Uni+ Education",
+      "modified": true,
+      "attributionRequired": true,
+      "attributionText": "Uni+ Education 薈進教育 · HKDSE Interactive Mathematics Journey",
+      "shareAlikeReviewRequired": false,
+      "commercialUseReview": "approved"
+    },
+    {
+      "assetId": "mathmap-curriculum-bridge",
+      "path": "src/mathmapBridge.js",
+      "kind": "code",
+      "source": "Ported from Tai-sura/MATHMAP (src/mathMapData.js & src/pastPapers.js)",
+      "sourceUrl": "https://github.com/Tai-sura/MATHMAP",
+      "license": "Proprietary — Uni+ Education",
+      "modified": true,
+      "attributionRequired": false,
+      "shareAlikeReviewRequired": false,
+      "commercialUseReview": "approved"
+    },
+    {
+      "assetId": "system-ui-cjk-fonts",
+      "path": "index.html",
+      "kind": "font",
+      "source": "OS System Fonts (PingFang HK, Microsoft JhengHei, Noto Sans TC, system-ui)",
+      "license": "OS Bundled / Zero External Network Font Requests",
+      "modified": false,
+      "attributionRequired": false,
+      "notes": "Avoids 404 external TTF preloads flagged in Projectile Motion postmortem."
+    },
+    {
+      "assetId": "tutor-ik-gesture-reference",
+      "path": "src/tutorEngine.js",
+      "kind": "algorithmic-reference",
+      "source": "Custom ES5/ES6 implementation inspired by kinematic patterns (2-bone planar IK outsideElbow, 4-stage gesture envelope, eye/head decoupling) from doorlessai/stickman-video-director",
+      "sourceUrl": "https://github.com/doorlessai/stickman-video-director",
+      "license": "MIT",
+      "modified": true,
+      "attributionRequired": true,
+      "attributionText": "Algorithmic patterns inspired by stickman-video-director (MIT License)",
+      "shareAlikeReviewRequired": false,
+      "commercialUseReview": "approved"
+    },
+    {
+      "assetId": "point-journey-v2-5-voice-tracks",
+      "path": "audio/manifest.json",
+      "kind": "audio",
+      "source": "Synthesized 30 MP3 tracks (audio/tour_zh/*.mp3, audio/tutor_zh/*.mp3, audio/tour_en/*.mp3) via MiniMax speech-2.8-hd (t2a_v2) using Cantonese_ProfessionalHost（F), Cantonese_ProfessionalHost（M), and English_WiseScholar; resampled via libsoxr to 48 kHz, mastered to -20.5 LUFS (ITU-R BS.1770-4) with -1.5 dBFS ceiling, and encoded at 128 kbps Mono CBR via libmp3lame.",
+      "license": "Proprietary — Uni+ Education",
+      "modified": false,
+      "attributionRequired": true,
+      "attributionText": "Uni+ Education 薈進教育 · V2.5 3-Track Bilingual Voice Tour",
+      "shareAlikeReviewRequired": false,
+      "commercialUseReview": "approved"
+    }
+  ]
+}
