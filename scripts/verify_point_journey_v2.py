@@ -361,7 +361,7 @@ def main():
                 page.goto(f"{base_url}?lang=en&s=5&preset=s5-exp-semilog&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 assert page.locator('#dock-row-3 .dock-pill[data-preset-id="s5-exp-semilog"].on').count() == 1, "AUD-V22-004 pure ?preset= did not highlight active preset in #dock-row-3!"
-                assert "y = 3 · 2ˣ" in page.text_content("#mobile-telemetry"), f"AUD-V22-004 pure ?preset= left #mobile-telemetry stale: {page.text_content('#mobile-telemetry')}"
+                assert "y = 3 · 2<sup>x</sup>" in page.inner_html("#mobile-telemetry") and "log<sub>10</sub>" in page.inner_html("#mobile-telemetry"), f"AUD-V22-004 pure ?preset= left #mobile-telemetry stale: {page.inner_html('#mobile-telemetry')}"
 
                 page.goto(f"{base_url}?lang=en&s=8&preset=s8-obtuse&paused=1&teacher=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
@@ -2310,6 +2310,51 @@ def main():
                 assert_layout_clean(page, f"{browser_name}-v4-mobile-390-s7-kinetic")
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "74_v4_mobile_390_s7_kinetic_tangent.png"))
+
+                # V4.2: S5 curve rendering on mismatched log axes + real raised superscripts (n=2 and n=2.5)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='5']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(120)
+                s5_v42 = page.evaluate("""() => {
+                    const sub = document.querySelector('#subtitle');
+                    const sups = [...sub.querySelectorAll('sup')].map(el => el.textContent);
+                    const subTxt = sub.textContent || '';
+                    const tb = document.querySelector('#mobile-telemetry');
+                    const tbSups = tb ? [...tb.querySelectorAll('sup')].map(el => el.textContent) : [];
+                    const tbSubs = tb ? [...tb.querySelectorAll('sub')].map(el => el.textContent) : [];
+                    return { sups, tbSups, tbSubs, subTxt, hasCaret: subTxt.includes('^'), hasBrace: subTxt.includes('{') };
+                }""")
+                assert '2' in s5_v42["sups"] and '2' in s5_v42["tbSups"] and '10' in s5_v42["tbSubs"] and not s5_v42["hasCaret"] and not s5_v42["hasBrace"], f"[{browser_name}] V4.2 S5 subtitle/telemetry missing raised <sup>2</sup>/<sub>10</sub>: {s5_v42}"
+                assert_layout_clean(page, f"{browser_name}-v42-s5-semilog")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "76_v42_desktop_s5_semilog_curve.png"))
+
+                page.evaluate("""() => {
+                    const sN = document.querySelector("#controls input[aria-label*='冪次 n']");
+                    sN.value = '2.5';
+                    sN.dispatchEvent(new Event('input', { bubbles: true }));
+                }""")
+                page.wait_for_timeout(140)
+                s5_dec = page.evaluate("""() => {
+                    const sub = document.querySelector('#subtitle');
+                    const sups = [...sub.querySelectorAll('sup')].map(el => el.textContent);
+                    const subTxt = sub.textContent || '';
+                    const tb = document.querySelector('#mobile-telemetry');
+                    const tbSups = tb ? [...tb.querySelectorAll('sup')].map(el => el.textContent) : [];
+                    const tbSubs = tb ? [...tb.querySelectorAll('sub')].map(el => el.textContent) : [];
+                    return { sups, tbSups, tbSubs, subTxt, hasCaret: subTxt.includes('^'), hasBrace: subTxt.includes('{') };
+                }""")
+                assert '2.5' in s5_dec["sups"] and '2.5' in s5_dec["tbSups"] and '10' in s5_dec["tbSubs"] and not s5_dec["hasCaret"] and not s5_dec["hasBrace"], f"[{browser_name}] V4.2 S5 decimal sup 2.5 fail: {s5_dec}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "77_v42_desktop_s5_decimal_sup_25.png"))
+
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s5-domain-trap']").click()
+                page.wait_for_timeout(120)
+                assert_layout_clean(page, f"{browser_name}-v42-s5-domain-trap")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "78_v42_desktop_s5_domain_trap.png"))
 
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")

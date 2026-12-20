@@ -338,6 +338,37 @@ for (const mf of MASCOT_FILES) {
   }
 }
 
+// Guard against raw ASCII `x^2` / `B^c` / `10^m` / `^(` and bare `log_10` / `log_B` in shipped src/*.js strings
+{
+  const srcDir = path.join(ROOT, 'src');
+  const bareCaretRe = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
+  const bareLogSubRe = /\blog_(?!\{)(?:[A-Z0-9$])/;
+  const stripCommentsAndRegex = (code) =>
+    code
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1')
+      .replace(/\/(?:\\.|[^/\\\n])+\/[gimsuy]*/g, '');
+  for (const fname of fs.readdirSync(srcDir).filter((f) => f.endsWith('.js'))) {
+    const raw = fs.readFileSync(path.join(srcDir, fname), 'utf8');
+    const lines = stripCommentsAndRegex(raw).split('\n');
+    lines.forEach((line, i) => {
+      // Only check lines containing string quotes or backticks (user-visible text/templates)
+      if (!/['"`]/.test(line)) return;
+      const mCaret = line.match(bareCaretRe);
+      if (mCaret) {
+        // Ignore JS regex anchors inside string args or bitwise XOR (none used in src)
+        console.error(`FAIL [src/${fname}:${i + 1}]: bare ASCII caret "${mCaret[0]}" — use ^{...} raised superscript`);
+        failures++;
+      }
+      const mLog = line.match(bareLogSubRe);
+      if (mLog) {
+        console.error(`FAIL [src/${fname}:${i + 1}]: bare log_ subscript "${mLog[0]}" — use log_{...}`);
+        failures++;
+      }
+    });
+  }
+}
+
 const ok = failures === 0;
 console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, dseCards: bridgeMod.DSE_LOCUS_CARDS?.length || 0, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, mascotSprites: MASCOT_FILES.length, failures }, null, 2));
 process.exit(ok ? 0 : 1);

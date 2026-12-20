@@ -1991,17 +1991,18 @@ const S5 = {
     const ds = st.dataset || 'power';
     const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
     const info = M.analyzeLogDataset(ds, b, st.sx, st.sy, lp);
+    const lb = M.formatLogBase(b);
     const lines = [
       {
         t: ds === 'exp'
-          ? `y = ${fmtN(lp.k)} · ${fmtN(lp.aBase)}ˣ  (y > 0)`
-          : `y = ${fmtN(lp.k)} · x^${fmtN(lp.n)}  (x > 0, y > 0)`,
+          ? `y = ${fmtN(lp.k)} · ${fmtN(lp.aBase)}^{x}  (y > 0)`
+          : `y = ${M.formatPowerTerm(lp.k, lp.n, { dot: true })}  (x > 0, y > 0)`,
         color: PAL.white, size: 14, bold: true, mono: true,
       },
       {
         t: ds === 'exp'
-          ? `log_${b}(y) = log_${b}(${fmtN(lp.aBase)})·x + log_${b}(${fmtN(lp.k)})`
-          : `log_${b}(y) = ${fmtN(lp.n)}·log_${b}(x) + log_${b}(${fmtN(lp.k)})`,
+          ? `${lb}(y) = ${lb}(${fmtN(lp.aBase)})·x + ${lb}(${fmtN(lp.k)})`
+          : `${lb}(y) = ${fmtN(lp.n)}·${lb}(x) + ${lb}(${fmtN(lp.k)})`,
         color: PAL.dim, size: 13, bold: true, mono: true,
       },
     ];
@@ -2052,19 +2053,16 @@ const S5 = {
     const loopT = opts.loopFrac ?? 0;
     const lx = st.sx === 'log', ly = st.sy === 'log';
     const b = st.base || 10;
+    const bSub = b === 2 ? '₂' : '₁₀';
     const ds = st.dataset || 'power';
     const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
     const info = M.analyzeLogDataset(ds, b, st.sx, st.sy, lp);
 
     const { x0: minU, x1: maxU, y0: minV, y1: maxV } = this.getContentBounds(st);
     const p = (this._p = new Plot(c, W, H, minU, maxU, minV, maxV, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
-    p.grid(10, 8).axes({ xLabel: lx ? `log${b === 2 ? '₂' : ''} x` : 'x', yLabel: ly ? `log${b === 2 ? '₂' : ''} y` : 'y' });
-    if (!lx && !ly) {
-      if (ds === 'exp') p.dashed((x) => lp.k * Math.pow(lp.aBase, Math.min(20, x)), 'rgba(34,211,238,.45)', { xMin: Math.max(0, p.x0), xMax: Math.min(18, Math.max(4.3, p.x1)) });
-      else p.dashed((x) => lp.k * Math.pow(Math.max(0, x), lp.n), 'rgba(34,211,238,.45)', { xMin: Math.max(0, p.x0), xMax: Math.min(40, Math.max(9.8, p.x1)) });
-    }
-    if (info.isLinearized && info.validPoints.length >= 2) {
-      const vp = info.validPoints;
+    p.grid(10, 8).axes({ xLabel: lx ? `log${bSub} x` : 'x', yLabel: ly ? `log${bSub} y` : 'y' });
+    const vp = info.validPoints;
+    if (info.isLinearized && vp.length >= 2) {
       const L = M.lineGeneralFromPoints({ x: vp[0].u, y: vp[0].v }, { x: vp[vp.length - 1].u, y: vp[vp.length - 1].v });
       if (L.valid) {
         p.generalLine(L.A, L.B, L.C, PAL.green, { w: 2.8 });
@@ -2072,10 +2070,77 @@ const S5 = {
         const scanV = vp[0].v + (vp[vp.length - 1].v - vp[0].v) * loopT;
         p.pulseDot(scanU, scanV, 'rgba(52,211,153,.9)', 4.5, 14);
       }
+      if (!info.invalidPoints.length) {
+        drawConditionPill(
+          c,
+          lang === 'en'
+            ? (ds === 'exp' ? 'Linearized: Semi-Log Line ✓' : 'Linearized: Log-Log Line ✓')
+            : (ds === 'exp' ? '已拉直：半對數直線 ✓' : '已拉直：雙對數直線 ✓'),
+          p.a,
+          { compact, size: compact ? 12 : 14 }
+        );
+      }
+    } else {
+      const uMin = lx
+        ? Math.max(p.x0, vp.length ? vp[0].u - 0.15 : -0.2)
+        : (ds === 'power' ? Math.max(0.08, p.x0) : Math.max(0, p.x0));
+      const uMax = Math.min(p.x1, lx ? (ds === 'exp' ? Math.log(12) / Math.log(b) : p.x1) : (ds === 'exp' ? 18 : 40));
+      const curveCol = (lx || ly) ? 'rgba(255,213,138,.82)' : 'rgba(110,212,232,.68)';
+      p.dashed(
+        (u) => {
+          const s = M.sampleLogCurvePoint(ds, b, st.sx, st.sy, lp, u);
+          return s.valid ? s.v : NaN;
+        },
+        curveCol,
+        { xMin: uMin, xMax: uMax, w: (lx || ly) ? 2.4 : 2.1, dash: (lx || ly) ? [7, 6] : [5, 7] }
+      );
+      if (vp.length >= 2) {
+        const scanU = vp[0].u + (vp[vp.length - 1].u - vp[0].u) * loopT;
+        const scanPt = M.sampleLogCurvePoint(ds, b, st.sx, st.sy, lp, scanU);
+        if (scanPt.valid) {
+          p.pulseDot(scanPt.u, scanPt.v, (lx || ly) ? 'rgba(255,213,138,.92)' : 'rgba(155,238,255,.85)', 4.5, 13);
+        }
+      }
+      if (!info.invalidPoints.length) {
+        const pillMsg = (!lx && !ly)
+          ? (lang === 'en' ? 'Original Curve (Linear Axes)' : '原始曲線（未取對數）')
+          : (lang === 'en'
+              ? (ds === 'exp' ? 'Still Curved — Switch to Semi-Log!' : 'Still Curved — Switch to Log-Log!')
+              : (ds === 'exp' ? '未拉直：雙對數下仍為曲線（試轉半對數）' : '未拉直：半對數下仍為曲線（試轉雙對數）'));
+        drawConditionPill(c, pillMsg, p.a, { compact, size: compact ? 11.5 : 13.5 });
+      }
     }
-    for (const pt of info.validPoints) {
-      p.dot(pt.u, pt.v, PAL.cyan, 6.5, { label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 8, dy: -12 });
-    }
+    vp.forEach((pt, idx) => {
+      const isLast = idx === vp.length - 1;
+      const lbl = (!lx && !ly)
+        ? `(${fmtN(pt.x)}, ${fmtN(pt.y)})`
+        : (!lx && ly)
+          ? `(${fmtN(pt.x)}, ${fmtN(pt.y)}) · log${bSub}y=${fmtN(pt.v)}`
+          : (lx && !ly)
+            ? `(${fmtN(pt.x)}, ${fmtN(pt.y)}) · log${bSub}x=${fmtN(pt.u)}`
+            : `(${fmtN(pt.x)}, ${fmtN(pt.y)}) → (${fmtN(pt.u)}, ${fmtN(pt.v)})`;
+      const nearRight = pt.u > p.x0 + 0.70 * (p.x1 - p.x0);
+      let dx, dy, align;
+      if (lx && ly) {
+        // Keep log-log labels below-right of the rising curve so adjacent points preserve full vertical spacing,
+        // and flip near-right points above-left so they never clip the right edge or collide downward.
+        if (nearRight) { dx = -10; dy = -14; align = 'right'; }
+        else { dx = 10; dy = 16; align = 'left'; }
+      } else {
+        const flipRight = isLast || nearRight;
+        dx = flipRight ? -10 : 10;
+        dy = flipRight ? 18 : -14;
+        align = flipRight ? 'right' : 'left';
+      }
+      p.dot(pt.u, pt.v, PAL.cyan, 6.5, {
+        label: lbl,
+        dx,
+        dy,
+        align,
+        size: compact ? 10.5 : 11.5,
+        pill: true,
+      });
+    });
     if (info.invalidPoints.length > 0) {
       const badList = info.invalidPoints.map((pt) => `(${pt.x}, ${pt.y})`).join(', ');
       txt(

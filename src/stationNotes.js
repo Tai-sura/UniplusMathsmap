@@ -527,11 +527,11 @@ export const STATION_NOTES = {
       { label: { zh: '指數函數', en: 'Exponential' }, expr: 'log y = (log b)·x + log a' },
     ],
     steps: [
-      { h: { zh: '1. 睇清橫軸與縱軸標籤', en: '1. Read axis labels first' }, body: { zh: '確定橫軸係 x 定 log_B x，以及對數底數 B 係 10, 2 定其他。', en: 'Check whether the x-axis is x or log_B x, and note base B.' } },
-      { h: { zh: '2. 代回 Y = mX + c 反解', en: '2. Invert intercept with B^c' }, body: { zh: '縱截距 c = log_B k ⇒ k = B^c（唔係直接等於 c！）。', en: 'Intercept c = log_B k ⇒ k = B^c (never k = c).' } },
+      { h: { zh: '1. 睇清橫軸與縱軸標籤', en: '1. Read axis labels first' }, body: { zh: '確定橫軸係 x 定 log_{B} x，以及對數底數 B 係 10, 2 定其他。', en: 'Check whether the x-axis is x or log_{B} x, and note base B.' } },
+      { h: { zh: '2. 代回 Y = mX + c 反解', en: '2. Invert intercept with B^{c}' }, body: { zh: '縱截距 c = log_{B} k ⇒ k = B^{c}（唔係直接等於 c！）。', en: 'Intercept c = log_{B} k ⇒ k = B^{c} (never k = c).' } },
     ],
     examTips: { zh: ['注意對數底數：log₂ y 縱截距為 2 時，常數係 2² = 4！'], en: ['Mind the base: if log₂ y intercept is 2, then k = 2² = 4!'] },
-    traps: { zh: ['將半對數圖嘅斜率直接當成底數 b，忘記取 10^m 或 B^m。'], en: ['Forgetting to exponentiate slope m to recover base b = B^m.'] },
+    traps: { zh: ['將半對數圖嘅斜率直接當成底數 b，忘記取 10^{m} 或 B^{m}。'], en: ['Forgetting to exponentiate slope m to recover base b = B^{m}.'] },
   },
   s6: {
     title: { zh: '第 7 站：軌跡六型（條件 → 軌跡 → 方程）', en: 'Station 7: 6 Core Locus Types (Condition → Locus → Equation)' },
@@ -772,7 +772,7 @@ export const TEACHER_HANDBOOK = {
       { t: '15–30 min', h: { zh: '底數與定義域', en: 'Base & Domain' }, p: { zh: '切 base 10 ↔ 2 並睇 x = 0 定義域保護警示。', en: 'Toggle base 10 ↔ 2 and highlight x = 0 domain guard.' } },
       { t: '30–45 min', h: { zh: '2014 P1 Q15', en: 'DSE Anchor' }, p: { zh: '板書換底：log₄ x 與 log₈ y 統一轉成 log₂。', en: 'Change both log₄ x and log₈ y into base 2.' } },
     ],
-    board: 'y = k · aˣ  ⇒ log y = (log a)x + log k\ny = k · xⁿ  ⇒ log y = n log x + log k\n2014 P1 Q15：log₈ y = (−1/3)log₄ x + 1 ⇒ y = 8x^(−1/2)',
+    board: 'y = k · aˣ  ⇒ log y = (log a)x + log k\ny = k · xⁿ  ⇒ log y = n log x + log k\n2014 P1 Q15：log₈ y = (−1/3)log₄ x + 1 ⇒ y = 8x^{−1/2}',
     traps: { zh: ['忘記統一 log₄ 與 log₈ 的底數', '忽略 log(x) 定義域 x > 0'], en: ['Mixing log bases 4 and 8 without converting', 'Ignoring x > 0 log domain'] },
     exits: [
       { q: 'Q1 · 類型', body: { zh: 'y = kxⁿ 應畫邊對坐標軸？', en: 'Which axes linearize y = kxⁿ?' }, ans: { zh: 'log y vs log x', en: 'log y vs log x' } },

@@ -32,6 +32,11 @@ import {
   seqOrderTransforms,
   validateLogPoint,
   analyzeLogDataset,
+  sampleLogCurvePoint,
+  parseMathRuns,
+  toPlainMathText,
+  formatPowerTerm,
+  formatLogBase,
   evaluateLocus,
   sampleLocusKineticPose,
   samplePerpKineticPose,
@@ -2422,6 +2427,51 @@ defineTest('MAT-086', 'sampleCentresKineticPose covers swing/equilateral/2019/co
   pl.longLine(0, 1, 1, 0.5, '#ffd58a', { progress: 0.6, dash: [5, 5], glow: 8 });
   pl.longLine(0, 0, 1, 1, '#8ce2b0', { progress: 0.5, ray: true });
   pl.angleArc(0, 1, Math.atan(0.5), Math.atan(-0.5), 1.35, '#ff9c86', { fill: 'rgba(255,156,134,.16)', label: '53.1°' });
+});
+
+defineTest('MAT-087', 'parseMathRuns, toPlainMathText, formatPowerTerm, formatLogBase & sampleLogCurvePoint (V4.2)', () => {
+  const runs = parseMathRuns('y = 2 · x^{2.5} + log_{10}(y)');
+  assert.deepEqual(runs, [
+    { text: 'y = 2 · x', script: null },
+    { text: '2.5', script: 'sup' },
+    { text: ' + log', script: null },
+    { text: '10', script: 'sub' },
+    { text: '(y)', script: null },
+  ]);
+  assert.deepEqual(parseMathRuns(''), []);
+  assert.deepEqual(parseMathRuns('plain text'), [{ text: 'plain text', script: null }]);
+  assert.equal(toPlainMathText('y = 2x^{2}'), 'y = 2x²');
+  assert.equal(toPlainMathText('log_{10}(y)'), 'log₁₀(y)');
+  assert.equal(toPlainMathText('y = 2x^{2.5}'), 'y = 2x^(2.5)');
+  assert.equal(formatPowerTerm(2, 2, { dot: true }), '2 · x^{2}');
+  assert.equal(formatPowerTerm(2, 2.5), '2x^{2.5}');
+  assert.equal(formatLogBase(10), 'log_{10}');
+  assert.equal(formatLogBase(2), 'log_{2}');
+
+  // Linear, semilog, semilog_x, and loglog curve sampling
+  const pLin = sampleLogCurvePoint('power', 10, 'lin', 'lin', { k: 2, n: 2 }, 3);
+  assert.equal(pLin.valid, true);
+  assert.equal(pLin.v, 18);
+
+  const pSemi = sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, 3);
+  assert.equal(pSemi.valid, true);
+  assert.ok(Math.abs(pSemi.v - Math.log10(18)) < 1e-12);
+  const pSemiMid = sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, 5);
+  const pSemiEnd = sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, 9);
+  const pSemiStart = sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, 1);
+  // Concave up vs straight line? Actually log10(2x^2) vs x is concave DOWN (above chord)!
+  const chordAt5 = pSemiStart.v + ((pSemiEnd.v - pSemiStart.v) * (5 - 1)) / (9 - 1);
+  assert.ok(pSemiMid.v > chordAt5 + 0.1, `expected concave-down curve above chord, got ${pSemiMid.v} vs ${chordAt5}`);
+
+  const pLogLog = sampleLogCurvePoint('power', 10, 'log', 'log', { k: 2, n: 2.5 }, Math.log10(4));
+  assert.equal(pLogLog.valid, true);
+  assert.ok(Math.abs(pLogLog.v - Math.log10(2 * Math.pow(4, 2.5))) < 1e-12);
+
+  // Domain guards
+  assert.equal(sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, 0).valid, false);
+  assert.equal(sampleLogCurvePoint('power', 10, 'lin', 'log', { k: 2, n: 2 }, -1).valid, false);
+  assert.equal(sampleLogCurvePoint('exp', 10, 'log', 'log', { k: 3, aBase: 2 }, 0.3).valid, true);
+  assert.equal(sampleLogCurvePoint('exp', 1, 'lin', 'log', { k: 3, aBase: 2 }, 1).valid, false);
 });
 
 let passed = 0;

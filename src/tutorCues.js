@@ -476,7 +476,7 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
         title: { zh: '成功拉直為直線！', en: 'Linearized Into Straight Line!' },
         hints: [
           { zh: ds === 'exp' ? `y 軸取對數後變 log y = (log ${M.fmtNum(lp.aBase)})x + log ${M.fmtNum(lp.k)}，可直接讀斜率同 y-截距！` : `雙對數圖斜率正係冪次 n = ${M.fmtNum(lp.n)}，截距對應 log ${M.fmtNum(lp.k)}！`, en: ds === 'exp' ? `Semi-log turns y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}ˣ into straight line log y = (log a)x + log k!` : `Log-log slope gives exponent n = ${M.fmtNum(lp.n)} and y-intercept gives log(${M.fmtNum(lp.k)})!` },
-          { zh: `換去底數 log₂ 亦係同一條直線概念，注意反解時要用 ${b}^截距 求 k！`, en: `Remember to invert y-intercept using base b = ${b} (k = b^intercept)!` },
+          { zh: `換去底數 log₂ 亦係同一條直線概念，注意反解時要用 ${b}^{截距} 求 k！`, en: `Remember to invert y-intercept using base b = ${b} (k = b^{intercept})!` },
         ],
         teacherQuestion: { zh: '課堂提問：同學最常將 y-截距「當成係 k 本身」，實際 k 應該點由截距同底數計返出嚟？', en: 'Class prompt: Students often treat the y-intercept as k directly — how do we recover k from intercept c and base b?' },
       };
@@ -489,7 +489,7 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
         worldTarget: pt ? { x: pt.u, y: pt.v } : { x: 2, y: 10 },
         title: { zh: '選擇對應對數坐標軸', en: 'Choose Linearizing Axes' },
         hints: [
-          { zh: ds === 'exp' ? `指數模型 y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}ˣ：應固定 x 線性、只對 y 軸開 log（半對數）！` : `冪次模型 y = ${M.fmtNum(lp.k)}x^${M.fmtNum(lp.n)}：左右兩邊同時取對數 ⇒ 需要 x 與 y 雙對數軸！`, en: ds === 'exp' ? `For y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}ˣ, switch y-axis to log while keeping x linear!` : `For y = ${M.fmtNum(lp.k)}x^${M.fmtNum(lp.n)}, take log on BOTH axes (log-log)!` },
+          { zh: ds === 'exp' ? `指數模型 y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}^{x}：應固定 x 線性、只對 y 軸開 log（半對數）！` : `冪次模型 y = ${M.formatPowerTerm(lp.k, lp.n)}：左右兩邊同時取對數 ⇒ 需要 x 與 y 雙對數軸！`, en: ds === 'exp' ? `For y = ${M.fmtNum(lp.k)}·${M.fmtNum(lp.aBase)}^{x}, switch y-axis to log while keeping x linear!` : `For y = ${M.formatPowerTerm(lp.k, lp.n)}, take log on BOTH axes (log-log)!` },
           { zh: '先寫低目標變換式 log y = m·X + c，再睇圖邊條變直線。', en: 'Write log y in terms of X or log x to match y = mX + c directly.' },
         ],
         teacherQuestion: { zh: '課堂提問：比較 y = k·xⁿ 與 y = k·aˣ，喺邊個變量做指數先決定用「雙對數」定「半對數」？', en: 'Class prompt: How do we look at where the variable x sits (base vs exponent) to pick log-log vs semi-log?' },

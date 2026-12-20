@@ -517,8 +517,8 @@ export const PAST_PAPER_SLOTS = [
     typesZh: '對數直線化 log y vs x 與 log y vs log x 辨別、換底數陷阱及定義域 (> 0)',
     typesEn: 'Log linearization (semi-log vs log-log), log base traps & positive domain (> 0)',
     verifiedRefs: {
-      zh: '已核對真題錨點：2014 P1 Q15（log₄ x 對 log₈ y 直線，斜率 −1/3、x 截距 3 → y = 8x^(−1/2)）',
-      en: 'Verified HKDSE anchor: 2014 P1 Q15 (log₄ x vs log₈ y, slope −1/3, x-intercept 3 → y = 8x^(−1/2))',
+      zh: '已核對真題錨點：2014 P1 Q15（log₄ x 對 log₈ y 直線，斜率 −1/3、x 截距 3 → y = 8x^{−1/2}）',
+      en: 'Verified HKDSE anchor: 2014 P1 Q15 (log₄ x vs log₈ y, slope −1/3, x-intercept 3 → y = 8x^{−1/2})',
     },
   },
   {

@@ -2904,3 +2904,100 @@ export function sampleCentresKineticPose(cfg = {}, loopFrac = 0) {
   };
 }
 
+const _PLAIN_SUP_MAP = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+  '+': '⁺', '-': '⁻', '−': '⁻', '(': '⁽', ')': '⁾',
+  'n': 'ⁿ', 'x': 'ˣ',
+};
+const _PLAIN_SUB_MAP = {
+  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄',
+  '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+  '+': '₊', '-': '₋', '−': '₋',
+};
+
+/**
+ * Parse explicit `^{...}` and `_{...}` markup into styled runs for true raised superscripts
+ * and lowered subscripts on both Canvas and HTML DOM.
+ */
+export function parseMathRuns(input) {
+  const s = typeof input === 'string' ? input : (input == null ? '' : String(input));
+  if (!s) return [];
+  if (!s.includes('^{') && !s.includes('_{')) return [{ text: s, script: null }];
+  const out = [];
+  const re = /([\^_])\{([^}]+)\}/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    if (m.index > last) out.push({ text: s.slice(last, m.index), script: null });
+    out.push({ text: m[2], script: m[1] === '^' ? 'sup' : 'sub' });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ text: s.slice(last), script: null });
+  return out;
+}
+
+/**
+ * Flatten `^{...}` / `_{...}` markup into readable plain text (for aria-label / screen readers).
+ */
+export function toPlainMathText(input) {
+  const runs = parseMathRuns(input);
+  if (!runs.length) return '';
+  return runs.map((r) => {
+    if (r.script === 'sup') {
+      const chars = Array.from(r.text);
+      return chars.every((ch) => _PLAIN_SUP_MAP[ch]) ? chars.map((ch) => _PLAIN_SUP_MAP[ch]).join('') : `^(${r.text})`;
+    }
+    if (r.script === 'sub') {
+      const chars = Array.from(r.text);
+      return chars.every((ch) => _PLAIN_SUB_MAP[ch]) ? chars.map((ch) => _PLAIN_SUB_MAP[ch]).join('') : `_${r.text}`;
+    }
+    return r.text;
+  }).join('');
+}
+
+/**
+ * Format a power-law term `k · x^{n}` or `kx^{n}` using explicit raised superscript markup.
+ */
+export function formatPowerTerm(k, n, opts = {}) {
+  const sep = opts.dot ? ' · ' : '';
+  return `${fmtNum(k)}${sep}x^{${fmtNum(n)}}`;
+}
+
+/**
+ * Format a logarithm base label `log_{base}` using explicit subscript markup.
+ */
+export function formatLogBase(base) {
+  return `log_{${base}}`;
+}
+
+/**
+ * SSOT curve sampler for S5 log-linearization across all 4 axis modes
+ * (`linear`, `semilog`, `semilog_x`, `loglog`) and both `power` and `exp` models.
+ */
+export function sampleLogCurvePoint(datasetKind = 'power', base = 10, sx = 'lin', sy = 'lin', params = {}, u = 0) {
+  const kind = datasetKind === 'exp' ? 'exp' : 'power';
+  const lx = sx === 'log';
+  const ly = sy === 'log';
+  if (!Number.isFinite(u) || !Number.isFinite(base) || base <= 0 || Math.abs(base - 1) <= EPS) {
+    return { valid: false };
+  }
+  const k = kind === 'exp'
+    ? (Number.isFinite(params?.k) && params.k > 0 ? params.k : 3)
+    : (Number.isFinite(params?.k) && params.k > 0 ? params.k : 2);
+  const n = Number.isFinite(params?.n) && params.n > 0 ? params.n : 2;
+  const aBase = Number.isFinite(params?.aBase) && params.aBase > 0 && Math.abs(params.aBase - 1) > EPS ? params.aBase : 2;
+
+  const x = lx ? Math.pow(base, u) : u;
+  if (!Number.isFinite(x)) return { valid: false };
+  if (kind === 'power' && x <= 0) return { valid: false };
+  if (kind === 'exp' && x > 25) return { valid: false };
+
+  const y = kind === 'exp' ? k * Math.pow(aBase, x) : k * Math.pow(x, n);
+  if (!Number.isFinite(y) || (ly && y <= 0)) return { valid: false };
+
+  const v = ly ? Math.log(y) / Math.log(base) : y;
+  if (!Number.isFinite(v)) return { valid: false };
+
+  return { valid: true, x, y, u, v };
+}
