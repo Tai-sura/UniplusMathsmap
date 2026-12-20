@@ -1529,6 +1529,86 @@ export function evaluateLocus(mode, P, cfg = {}) {
     };
   }
 
+  if (mode === 'apollonius') {
+    const A = cfg?.A ?? { x: 2, y: 0 };
+    const B = cfg?.B ?? { x: 1, y: 5 };
+    const k = cfg?.k ?? 2;
+    if (![A.x, A.y, B.x, B.y, k].every(Number.isFinite)) {
+      return { valid: false, mode: 'apollonius', reason: 'invalid_apollonius_params' };
+    }
+    if (k <= 0) {
+      return { valid: false, mode: 'apollonius', reason: 'nonpositive_ratio' };
+    }
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const ab = Math.hypot(dx, dy);
+    if (ab < EPS) {
+      return { valid: false, mode: 'apollonius', reason: 'coincident_fixed_points' };
+    }
+    const PA = Math.hypot(P.x - A.x, P.y - A.y);
+    const PB = Math.hypot(P.x - B.x, P.y - B.y);
+    const ratio = PB > EPS ? PA / PB : null;
+
+    if (Math.abs(k - 1) < 1e-6) {
+      const bis = evaluateLocus('bisector', P, { A, B, tol });
+      return {
+        ...bis,
+        mode: 'apollonius',
+        shape: 'line',
+        isPerpBisector: true,
+        k: 1,
+        A: { x: cleanZero(A.x), y: cleanZero(A.y) },
+        B: { x: cleanZero(B.x), y: cleanZero(B.y) },
+        ratio,
+        diff: Math.abs(PA - PB),
+        onLocus: Math.abs(PA - PB) <= tol,
+      };
+    }
+
+    const k2 = k * k;
+    const denom = k2 - 1;
+    const cx = cleanZero((k2 * B.x - A.x) / denom);
+    const cy = cleanZero((k2 * B.y - A.y) / denom);
+    const r = (k * ab) / Math.abs(denom);
+    const r2 = r * r;
+    const distToCenter = Math.hypot(P.x - cx, P.y - cy);
+    const diff = Math.abs(distToCenter - r);
+    const tolR = Math.max(tol, 0.22);
+
+    const cxFrac = fmtFraction(cx, 120, 1e-7, { unicodeMinus: true });
+    const cyFrac = fmtFraction(cy, 120, 1e-7, { unicodeMinus: true });
+    const r2Frac = fmtFraction(r2, 240, 1e-7, { unicodeMinus: true });
+    const fmtShift = (sym, val, frac) => {
+      if (Math.abs(val) < 1e-9) return `${sym}²`;
+      const absFrac = frac.replace(/^[−-]/, '');
+      return val > 0 ? `(${sym} ${MINUS} ${absFrac})²` : `(${sym} + ${absFrac})²`;
+    };
+    const stdFracEq = `${fmtShift('x', cx, cxFrac)} + ${fmtShift('y', cy, cyFrac)} = ${r2Frac}`;
+
+    return {
+      valid: true,
+      mode: 'apollonius',
+      shape: 'circle',
+      isPerpBisector: false,
+      k: cleanZero(k),
+      A: { x: cleanZero(A.x), y: cleanZero(A.y) },
+      B: { x: cleanZero(B.x), y: cleanZero(B.y) },
+      center: { x: cx, y: cy },
+      centerFrac: { x: cxFrac, y: cyFrac },
+      r,
+      r2,
+      r2Frac,
+      PA,
+      PB,
+      ratio,
+      diff,
+      onLocus: diff <= tolR,
+      stdEq: formatCircleStdEq(cx, cy, r2),
+      stdFracEq,
+      generalEq: formatGeneralCircle(1, -2 * cx, -2 * cy, cx * cx + cy * cy - r2),
+    };
+  }
+
   return { valid: false, mode, reason: 'unknown_locus_mode' };
 }
 

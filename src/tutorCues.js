@@ -73,6 +73,14 @@ function resolveS6CueCfg(st = {}) {
       tol: 0.25,
     };
   }
+  if (mode === 'apollonius') {
+    return {
+      A: { x: st.locusAx ?? 2, y: st.locusAy ?? 0 },
+      B: { x: st.locusBx ?? 1, y: st.locusBy ?? 5 },
+      k: st.locusRatio ?? 2,
+      tol: 0.25,
+    };
+  }
   return {
     focus: { x: st.locusFocusX ?? 3, y: st.locusFocusY ?? 4 },
     dirK: st.locusDirK ?? 0,
@@ -542,6 +550,52 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
         ],
         teacherQuestion: { zh: '課堂提問：點解 PA = P 到水平線距離，兩邊平方之後只剩 x² 而冇 y² 項？', en: 'Class prompt: When squaring PA = |y − k|, why does y² cancel out and leave a parabola in x²?' },
       };
+    } else if (mode === 'apollonius') {
+      const kVal = cfg.k ?? 2;
+      const isLine = Boolean(ev.isPerpBisector);
+      out = {
+        cueId: `s6-apollonius-${isLine ? 'bis' : (ev.onLocus ? 'on' : 'off')}`,
+        mood: isLine ? 'eureka' : (ev.onLocus ? 'eureka' : 'point'),
+        trap: false,
+        worldTarget: isLine ? P : (ev.center || P),
+        title: {
+          zh: isLine ? 'k = 1：圓瞬間退化為垂直平分線！' : `Apollonius 圓：PA = ${M.fmtNum(kVal)}·PB`,
+          en: isLine ? 'k = 1: Collapses to Perp. Bisector!' : `Apollonius Circle: PA = ${M.fmtNum(kVal)}·PB`,
+        },
+        hints: isLine
+          ? [
+              { zh: '比值 k = 1 即係 PA = PB！二次項 x²、y² 剛好互相對消，軌跡拉直成 AB 嘅垂直平分線！', en: 'At k = 1, PA = PB! Both x² and y² cancel cleanly, turning the circle into the perpendicular bisector of AB!' },
+              { zh: '將 k 拖離 1（例如 k = 2 或 0.5），即刻見到二次項保留，軌跡彎曲成 Apollonius 圓！', en: 'Move k away from 1 (e.g. k = 2 or 0.5) to watch the x² + y² terms survive and curve into a circle!' },
+            ]
+          : [
+              { zh: `動點保持比例 PA = ${M.fmtNum(kVal)}·PB：平方後 x²、y² 係數唔相等對消 ⇒ 形成 Apollonius 圓 ${ev.stdFracEq || ''}！`, en: `With PA = ${M.fmtNum(kVal)}·PB, x² & y² no longer cancel ⇒ Apollonius circle ${ev.stdFracEq || ''}!` },
+              { zh: '試拖 k 滑桿去 1：親眼見證點樣由一個圓瞬間拉直成 2015 P2 Q24 嘅垂直平分線！', en: 'Drag slider k to 1 to watch the Apollonius circle flatten smoothly into the perp. bisector!' },
+            ],
+        teacherQuestion: {
+          zh: '課堂提問：點解 PA = 1·PB 係直線，但 PA = 2·PB 突然變成圓？代數展開後 x² 同 y² 係數有咩變化？',
+          en: 'Class prompt: Why is PA = 1·PB a straight line while PA = 2·PB becomes a circle? Compare the x² & y² coefficients!',
+        },
+      };
+    } else if (st.activePreset === 's6-dse2015') {
+      const mLabel = ev.line?.label || 'x − 5y + 11 = 0';
+      out = {
+        cueId: `s6-dse2015-${ev.onLocus ? 'on' : 'off'}`,
+        mood: ev.onLocus ? 'eureka' : 'think',
+        trap: false,
+        worldTarget: ev.midpoint || P,
+        title: {
+          zh: '2015 P2 Q24：PA = PB 對消證明',
+          en: '2015 P2 Q24: PA = PB Proof',
+        },
+        hints: [
+          { zh: `將 PA = PB 兩邊平方後，左右兩邊嘅 x² 同 y² 剛好劃掉對消 ⇒ 必為直線 ${mLabel}！`, en: `Squaring PA = PB cancels x² and y² on both sides ⇒ perpendicular bisector ${mLabel}!` },
+          { zh: '切勿同「∠APB = 90°（直徑圓）」混淆——可按「代數對消步驟：開」對照板書！', en: 'Do not confuse with ∠APB = 90° (diameter circle) — toggle Algebra Cancel ON to inspect!' },
+        ],
+        teacherQuestion: {
+          zh: '課堂提問：未揭示直線之前先叫學生投 A/B/C/D，問點解 PA = PB 唔可能係以 AB 為直徑嘅圓？',
+          en: 'Class prompt: Poll A/B/C/D first and ask why PA = PB cannot be the circle on diameter AB!',
+        },
+      };
     } else {
       const mLabel = ev.line?.slopeLabel || ev.line?.label || `x = ${M.fmtNum((cfg.A?.x ?? 0 + (cfg.B?.x ?? 6)) / 2)}`;
       out = {
@@ -947,10 +1001,28 @@ export function resolveLabSubtitle(sceneId, st = {}, lang = 'zh', { teacherMode 
         ? `Parallel lines locus: fixed distance d = ${M.fmtNum(d)} from ${refTxt} ⇒ ${labels}.`
         : `平行線軌跡：與定線 ${refTxt} 保持定距 d = ${M.fmtNum(d)} ⇒ 兩條平行線 ${labels}。`;
     }
+    if (mode === 'apollonius') {
+      const kVal = cfg.k ?? 2;
+      if (ev.isPerpBisector) {
+        const eqTxt = ev.line ? ev.line.label : '—';
+        return l === 'en'
+          ? `Apollonius (k = 1): [[PA = PB]] — x² & y² cancel, collapsing cleanly into perp. bisector [[${eqTxt}]].`
+          : `Apollonius（k = 1）：[[PA = PB]]，二次項剛好對消，退化成垂直平分線 [[${eqTxt}]]！`;
+      }
+      return l === 'en'
+        ? `Apollonius circle (k = ${M.fmtNum(kVal)}): [[PA = ${M.fmtNum(kVal)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]].`
+        : `Apollonius 圓（k = ${M.fmtNum(kVal)}）：[[PA = ${M.fmtNum(kVal)}·PB]] ⇒ [[${ev.stdFracEq || '—'}]]。`;
+    }
+    if (st.activePreset === 's6-dse2015') {
+      const eqTxt = ev.line ? ev.line.label : 'x − 5y + 11 = 0';
+      return l === 'en'
+        ? `2015 P2 Q24: [[PA = PB]] for A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) & B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}) ⇒ perp. bisector [[${eqTxt}]].`
+        : `2015 P2 Q24：[[PA = PB]]（A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)})、B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)})）⇒ 垂直平分線 [[${eqTxt}]]！`;
+    }
     const eqTxt = ev.line ? ev.line.slopeLabel : 'coincident';
     return l === 'en'
-      ? `Perpendicular bisector locus: PA = PB for A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) & B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}) ⇒ ${eqTxt}.`
-      : `垂直平分線軌跡：動點 P 與 A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)})、B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}) 等距 ⇒ ${eqTxt}。`;
+      ? `Perpendicular bisector locus: [[PA = PB]] for A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)}) & B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}) ⇒ ${eqTxt}.`
+      : `垂直平分線軌跡：動點 P 與 A(${M.fmtNum(cfg.A.x)},${M.fmtNum(cfg.A.y)})、B(${M.fmtNum(cfg.B.x)},${M.fmtNum(cfg.B.y)}) 等距（[[PA = PB]]）⇒ ${eqTxt}。`;
   }
 
   if (sceneId === 's8' && st.show2019Bisector) {

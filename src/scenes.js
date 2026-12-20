@@ -4,7 +4,7 @@
  * Fixes all 8 real V1 bugs and deeply upgrades MVP 1 (s0,s1,s2), MVP 2 (s3), and MVP 3 (s6,s7,s8).
  */
 import * as M from './mathEngine.js';
-import { PAL, Plot, bg, dot, fmtN, neon, panelR, txt } from './plotEngine.js';
+import { PAL, Plot, bg, dot, drawAlgebraCard, drawStamp, fmtN, neon, panelR, txt } from './plotEngine.js';
 import { ROUTES } from './mathmapBridge.js';
 
 function el(tag, attrs, ...kids) {
@@ -160,7 +160,7 @@ const S0 = {
     { say: { zh: '試下拖動用量 x：邊個用量兩個 Plan 一樣價？亦可以改月費睇負數陷阱！', en: 'Drag usage x to find where both plans cost the same (remember x ≥ 0!).' }, dur: 999, ctrl: 'usage', wait: 'hit10', mood: 'think' },
     { say: { zh: '交叉點係 (10 GB, $1000)——就係聯立方程嘅解。', en: 'Intersection (10 GB, $1000) is the simultaneous solution.' }, dur: 4.0, set: { showX: 1, hideIntersection: false } },
     { say: { zh: '小預測：邊一句正確描述兩條線？', en: 'Quick Check: Which statement describes the two plans?' }, dur: 999, ctrl: 'predict', wait: 'predict', mood: 'think' },
-    { say: { zh: '100x = 400 + 60x ⇒ x = 10（記住現實用量 x ≥ 0，負數交點唔適用）。', en: '100x = 400 + 60x ⇒ x = 10 (always check practical domain x ≥ 0!).' }, dur: 4.8, set: { mood: 'happy' } },
+    { say: { zh: '100x = 400 + 60x ⇒ x = 10（記住現實用量 [[x ≥ 0]]，負數交點唔適用）。', en: '100x = 400 + 60x ⇒ x = 10 (always check practical domain [[x ≥ 0]]!).' }, dur: 4.8, set: { mood: 'happy' } },
   ],
   ints: {
     hit10: {
@@ -278,7 +278,7 @@ const S0 = {
     return lines;
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
@@ -361,7 +361,7 @@ const S1 = {
     { say: { zh: '第一條線 y = x + c₁（一般式 x − y + c₁ = 0），自由調較兩條線參數！', en: 'Line L₁: y = x + c₁ (x − y + c₁ = 0) — adjust L₁ and L₂ freely!' }, dur: 3.6 },
     { say: { zh: '試齊相交、平行、重合三種結局，亦可以切換垂直線 x = k！', en: 'Try intersecting, parallel, coincident, or vertical line x = k!' }, dur: 999, ctrl: 'line2', wait: 'three', mood: 'think' },
     { say: { zh: '平行（斜率相同、截距不同）嘅時候，聯立方程有幾個解？', en: 'When two distinct lines are parallel, how many solutions exist?' }, dur: 999, ctrl: 'predict', wait: 'predict', mood: 'think' },
-    { say: { zh: '0 個解——平行線永遠唔相交。一般式連垂直線 x = k 都處理到！', en: '0 solutions! General form Ax+By+C=0 also handles vertical lines x = k cleanly.' }, dur: 4.2, set: { mood: 'happy' } },
+    { say: { zh: '0 個解——平行線永遠唔相交。一般式 [[Ax + By + C = 0]] 連垂直線 x = k 都處理到！', en: '0 solutions! General form [[Ax + By + C = 0]] also handles vertical lines x = k cleanly.' }, dur: 4.2, set: { mood: 'happy' } },
   ],
   ints: {
     three: {
@@ -443,7 +443,7 @@ const S1 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const p = (this._p = new Plot(c, W, H, -6, 6, -6, 6, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
@@ -542,7 +542,7 @@ const S2 = {
     { say: { zh: '仲記得 Plan B 嘅月費公式嗎？m 係斜率，c 係 y-截距。', en: 'Recall Plan B: m is the slope (rate), c is the y-intercept.' }, dur: 3.0, set: { phase: 'mc' } },
     { say: { zh: '拖動 m 同 c 砌返 y = 60x + 400（留意 Rise/Run 斜率三角形）。', en: 'Set m = 60 and c = 400 to match y = 60x + 400.' }, dur: 999, ctrl: 'mc', wait: 'planB', mood: 'think' },
     { say: { zh: '兩條線幾時會垂直？睇清楚 m₁ × m₂！', en: 'When are two lines perpendicular? Watch m₁ × m₂!' }, dur: 3.4, set: { phase: 'perp', hvPair: false, m1: 0.5, m2: -0.5, mood: 'think' } },
-    { say: { zh: '自由調整 m₁ 同 m₂，令乘積 m₁ × m₂ = −1。', en: 'Adjust m₁ and m₂ until product m₁ × m₂ = −1.' }, dur: 999, ctrl: 'm2', wait: 'perp', mood: 'think' },
+    { say: { zh: '自由調整 m₁ 同 m₂，令乘積 [[m₁ × m₂ = −1]]。', en: 'Adjust m₁ and m₂ until product [[m₁ × m₂ = −1]].' }, dur: 999, ctrl: 'm2', wait: 'perp', mood: 'think' },
     { say: { zh: '小測試：邊條線與 y = 0.5x + 1 垂直？（選後畫布即時畫出！）', en: 'Quick Check: Which line is ⊥ to y = 0.5x + 1? (Plots live on selection!)' }, dur: 999, ctrl: 'q', wait: 'q', set: { phase: 'q', qChoice: 0 }, mood: 'think' },
     { say: { zh: '喺畫布直接拖動 P₁ 同 P₂（或下面四個坐標滑桿）！睇斜率分數、一般式同過 P₁ 垂線！', en: 'Drag P₁ & P₂ (or use coordinate sliders below) to see fraction slope & ⊥ through P₁!' }, dur: 999, ctrl: 'twopoint', wait: 'twoPointMoved', set: { phase: 'twopoint', showPerp: true, moved2pt: false }, mood: 'think' },
     { say: { zh: '0.5 × (−2) = −1！一般式 Ax+By+C=0 兼顧水平、垂直同過已知點垂線。', en: '0.5 × (−2) = −1! General form handles vertical lines and perpendiculars through any point.' }, dur: 4.4, set: { mood: 'happy' } },
@@ -767,7 +767,7 @@ const S2 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     this._handles = [];
     const compact = W < 860;
@@ -924,7 +924,7 @@ const S3 = {
     { say: { zh: '去圍一個靠牆長方形花園：總圍欄 P m，闊 x，長 P − 2x。', en: 'Fencing a rectangular garden against a wall: total fence P, width x.' }, dur: 3.8, set: { phase: 'garden', showEq: 1 } },
     { say: { zh: '拖動闊度 x 或總圍欄長度：睇實實物花園點樣同面積拋物線同步連動！', en: 'Drag width x or fence length P: watch the real garden PiP sync with A(x)!' }, dur: 999, ctrl: 'gx', wait: 'maxArea', mood: 'think' },
     { say: { zh: '試下整出開口向下、頂點喺 (2, 3) 嘅拋物線（試拖 a=0 睇退化情況）。', en: 'Build a downward parabola with vertex (2, 3) — also try a = 0!' }, dur: 999, ctrl: 'vertex', wait: 'vertexGoal', mood: 'think', set: { phase: 'vertex', a: 1, h: -1, k: 0 } },
-    { say: { zh: '判別式 Δ：拖水平線 y = L 或按「一鍵相切」驗證 Δ = 0！', en: 'Discriminant Δ: drag y = L or click Analytic Tangent (Δ = 0)!' }, dur: 999, ctrl: 'delta', wait: 'tangent', mood: 'think', set: { phase: 'delta', L: 2 } },
+    { say: { zh: '判別式 Δ：拖水平線 y = L 或按「一鍵相切」驗證 [[Δ = 0]]！', en: 'Discriminant Δ: drag y = L or click Analytic Tangent ([[Δ = 0]])!' }, dur: 999, ctrl: 'delta', wait: 'tangent', mood: 'think', set: { phase: 'delta', L: 2 } },
     { say: { zh: '配方法頂點、定義域同判別式——同一條拋物線嘅三大工具。', en: 'Completing the square, domain, and discriminant all describe one curve.' }, dur: 4.0, set: { mood: 'happy' } },
   ],
   ints: {
@@ -1085,7 +1085,7 @@ const S3 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
@@ -1245,7 +1245,7 @@ const S4 = {
   },
   beats: [
     { say: { zh: '揀選非對稱函數，先真正分清水平縮放 1/b 同垂直縮放 a！', en: 'Use an asymmetric function + Point Mapping P → P′ to distinguish horizontal vs vertical scaling!' }, dur: 3.8, set: { phase: 'build', family: 'asym', a: 1, b: 1, h: 0, k: 0 } },
-    { say: { zh: '拖動 a, b, h, k（或直接拖點 P）：觀察點 P 映射到 P′ = (h + x₀/b, a·y₀ + k)！', en: 'Adjust a, b, h, k (or drag P!) and trace P → P′ = (h + x₀/b, a·y₀ + k)!' }, dur: 999, ctrl: 'build', wait: 'buildGoal', mood: 'think' },
+    { say: { zh: '拖動 a, b, h, k（或直接拖點 P）：觀察 [[P → P′]] = (h + x₀/b, a·y₀ + k)！', en: 'Adjust a, b, h, k (or drag P!) and trace [[P → P′]] = (h + x₀/b, a·y₀ + k)!' }, dur: 999, ctrl: 'build', wait: 'buildGoal', mood: 'think' },
     { say: { zh: '再試排次序：由 y = x² 變去 y = 2(x − 2)² + 3，三步點排？', en: 'Now order the 3 steps from y = x² to y = 2(x − 2)² + 3:' }, dur: 999, ctrl: 'order', wait: 'orderGoal', set: { phase: 'order', order: [] }, mood: 'think' },
     { say: { zh: '點映射 P → P′ 令每次平移、縮放與反射都一目了然！', en: 'Point mapping P → P′ makes scaling, reflection & translation crystal clear!' }, dur: 4.0, set: { mood: 'happy' } },
   ],
@@ -1380,7 +1380,7 @@ const S4 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     this._handles = [];
     const compact = W < 860;
@@ -1461,7 +1461,7 @@ const S5 = {
     { say: { zh: '三點來自冪函數 y = k·xⁿ。雙軸轉做 log 拉直佢！亦可以切換指數 y=k·aˣ！', en: 'Points follow power law y = k·xⁿ. Switch axes to log, or toggle Exp y = k·aˣ!' }, dur: 999, ctrl: 'axes', wait: 'straight', mood: 'think' },
     { say: { zh: '留意！試下切換底數 log₁₀ 同 log₂，或者調整係數 k 與次數 n／底數 a！', en: 'Try switching base 10 vs 2, or varying k, exponent n / base a!' }, dur: 4.4 },
     { say: { zh: '小預測：若數據係 y = k·aˣ，邊種對數圖會成直線？', en: 'Quick Check: For y = k·aˣ, which plot becomes a straight line?' }, dur: 999, ctrl: 'q1', wait: 'q1', mood: 'think' },
-    { say: { zh: 'log y = (log a)x + log k：對 x 畫直線！真數必須 > 0（x=0 喺 log x 會被自動剔除）。', en: 'log y vs x is linear! Always enforce arguments > 0 (x = 0 is excluded if log x is applied).' }, dur: 4.0, set: { mood: 'happy' } },
+    { say: { zh: 'log y = (log a)x + log k：對 x 畫直線！[[真數必須 > 0]]（x=0 喺 log x 會被自動剔除）。', en: 'log y vs x is linear! Always enforce [[arguments > 0]] (x = 0 is excluded if log x is applied).' }, dur: 4.0, set: { mood: 'happy' } },
   ],
   ints: {
     straight: {
@@ -1579,7 +1579,7 @@ const S5 = {
     return lines;
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
@@ -1691,6 +1691,14 @@ function resolveS6Config(st) {
       tol: 0.25,
     };
   }
+  if (mode === 'apollonius') {
+    return {
+      A: { x: st.locusAx ?? 2, y: st.locusAy ?? 0 },
+      B: { x: st.locusBx ?? 1, y: st.locusBy ?? 5 },
+      k: st.locusRatio ?? 2,
+      tol: 0.25,
+    };
+  }
   return {
     focus: { x: st.locusFocusX ?? 3, y: st.locusFocusY ?? 4 },
     dirK: st.locusDirK ?? 0,
@@ -1769,15 +1777,34 @@ const S6 = {
         st.seenParabola = true;
       },
     },
+    {
+      id: 'G',
+      label: { zh: 'Apollonius PA=k·PB', en: 'Apollonius PA=k·PB' },
+      isActive: (st) => st.mode === 'apollonius',
+      apply: (st) => {
+        st.mode = 'apollonius';
+        st.locusAx = 2;
+        st.locusAy = 0;
+        st.locusBx = 1;
+        st.locusBy = 5;
+        st.locusRatio = 2;
+        st.px = 3.8;
+        st.py = 7.5;
+        st.trail = [];
+        st.showFullLocus = true;
+      },
+    },
   ],
   presets: [
-    { id: 's6-bisector', pedagogy: 'P1', label: { zh: 'PA = PB (垂平線)', en: 'PA = PB (Bisector)' }, vals: { mode: 'bisector', px: 1.5, py: 3.5, locusAx: 0, locusAy: 0, locusBx: 6, locusBy: 0, trail: [], seenBis: true } },
+    { id: 's6-bisector', pedagogy: 'P1', label: { zh: 'PA = PB (垂平線)', en: 'PA = PB (Bisector)' }, vals: { mode: 'bisector', px: 1.5, py: 3.5, locusAx: 0, locusAy: 0, locusBx: 6, locusBy: 0, showAlgProof: false, trail: [], seenBis: true } },
     { id: 's6-circle', pedagogy: 'P2', label: { zh: 'PA = 3 (圓)', en: 'PA = 3 (Circle)' }, vals: { mode: 'circle', px: 3, py: 0, locusAx: 0, locusAy: 0, locusR: 3, trail: [], seenCircle: true } },
     { id: 's6-diameter', pedagogy: 'P3', label: { zh: '★ 直徑 ∠APB=90° (除 A,B)', en: '★ Diameter ∠APB=90° (excl. A,B)' }, vals: { mode: 'diameter', px: 3, py: 5, locusAx: 0, locusAy: 2, locusBx: 6, locusBy: 2, trail: [], seenDiameter: true } },
     { id: 's6-parallel', pedagogy: 'P4', label: { zh: '到定線距離 d=2 (兩平行線)', en: 'Dist=2 to Line (2 Parallel)' }, vals: { mode: 'parallel', px: 3, py: 4, locusM: 0, locusD: 2, locusRefK: 2, trail: [], seenPar: true } },
     { id: 's6-midline', pedagogy: 'P6', label: { zh: '兩平行線中線 (2018)', en: 'Parallel Midline (2018)' }, vals: { mode: 'midline', px: 2, py: 3, locusM: 0.5, locusC1: 5, locusC2: -1, trail: [], seenMid: true } },
     { id: 's6-angle', pedagogy: 'P3', label: { zh: '雙角平分線', en: 'Two Bisectors' }, vals: { mode: 'angle', px: 2.5, py: -2.5, locusOx: 0, locusOy: 0, locusA1Deg: 0, locusAngleDeg: 90, trail: [], seenAngle: true } },
     { id: 's6-parabola', pedagogy: 'P7', label: { zh: '拋物線 PA = d(P, L)', en: 'Parabola PA = d(P, L)' }, vals: { mode: 'parabola', px: 3, py: 2, locusFocusX: 3, locusFocusY: 4, locusDirK: 0, parabolaWide: false, trail: [], seenParabola: true } },
+    { id: 's6-dse2015', pedagogy: 'P6', label: { zh: '2015 垂平線 A(2,0), B(1,5)', en: '2015 Bisector A(2,0), B(1,5)' }, vals: { mode: 'bisector', locusAx: 2, locusAy: 0, locusBx: 1, locusBy: 5, px: 5, py: 3.2, showAlgProof: true, trail: [], seenBis: true } },
+    { id: 's6-apollonius', pedagogy: 'P7', label: { zh: 'PA = 2PB (Apollonius 圓)', en: 'PA = 2PB (Apollonius)' }, vals: { mode: 'apollonius', locusAx: 2, locusAy: 0, locusBx: 1, locusBy: 5, locusRatio: 2, px: 3.8, py: 7.5, trail: [], showFullLocus: true } },
   ],
   init() {
     return {
@@ -1802,6 +1829,8 @@ const S6 = {
       locusFocusY: 4,
       locusDirK: 0,
       parabolaWide: false,
+      locusRatio: 2,
+      showAlgProof: false,
       locusMethod: 'geo',
       showFullLocus: true,
       teacherShowLocus: false,
@@ -1819,8 +1848,8 @@ const S6 = {
     };
   },
   beats: [
-    { say: { zh: '點 P 而家可以喺整個平面自由移動！拖佢周圍行，搵 PA = PB 嘅位置！', en: 'Point P now drags FREELY across the plane! Move P to find where PA = PB!' }, dur: 999, ctrl: 'conds', wait: 'bisector', set: { mode: 'bisector', px: 1.2, py: 3.2, locusAx: 0, locusAy: 0, locusBx: 6, locusBy: 0, trail: [] }, mood: 'think' },
-    { say: { zh: '試齊 HKDSE 六類軌跡條件：垂平線、定距圓／直徑圓（剔除端點）、定距兩平行線、平行線中線、雙角平分線同拋物線！', en: 'Explore all 6 HKDSE locus types: perp. bisector, circle/diameter (excl. endpoints), parallel pair, midline, 2 bisectors & parabola!' }, dur: 999, ctrl: 'conds', wait: 'allModes', mood: 'think' },
+    { say: { zh: '點 P 而家可以喺整個平面自由移動！拖佢周圍行，搵 [[PA = PB]] 嘅位置！', en: 'Point P now drags FREELY across the plane! Move P to find where [[PA = PB]]!' }, dur: 999, ctrl: 'conds', wait: 'bisector', set: { mode: 'bisector', px: 1.2, py: 3.2, locusAx: 0, locusAy: 0, locusBx: 6, locusBy: 0, trail: [] }, mood: 'think' },
+    { say: { zh: '試齊 HKDSE 軌跡條件（含 [[Apollonius 圓]]）：垂平線、定距圓／直徑圓（剔除端點）、定距兩平行線、平行線中線、雙角平分線同拋物線！', en: 'Explore all 6 HKDSE locus types: perp. bisector, circle/diameter (excl. endpoints), parallel pair, midline, 2 bisectors & parabola!' }, dur: 999, ctrl: 'conds', wait: 'allModes', mood: 'think' },
     { say: { zh: '條件 → 方程 → 圖形：兩相交線角平分線與定距平行線都成對；弦垂平線更必定穿過圓心！', en: 'Condition → Equation → Graph: intersecting bisectors & equidistant parallel lines always come in pairs!' }, dur: 4.2, set: { mood: 'happy' } },
   ],
   ints: {
@@ -1887,11 +1916,29 @@ const S6 = {
 
       if (st.mode === 'bisector' || st.mode === 'diameter') {
         const sBx = sliderCtrl({
-          label: 'B.x', min: 2, max: 8, step: 0.5, value: st.locusBx ?? 6,
+          label: 'B.x', min: 0, max: 8, step: 0.5, value: st.locusBx ?? 6,
           onInput: (v) => { st.locusBx = v; st.trail = []; api.explore(); api.check(); },
         });
         refSliders.bx = sBx;
         extraCtrls.push(sBx.wrap);
+        if (st.mode === 'bisector') {
+          const algBtn = choiceBtn(
+            st.showAlgProof
+              ? (lang === 'en' ? 'Algebra Cancel: ON' : '代數對消步驟：開')
+              : (lang === 'en' ? 'Algebra Cancel: OFF' : '代數對消步驟：關'),
+            () => { st.showAlgProof = !st.showAlgProof; api.explore(); api.refresh(); },
+            { cls: st.showAlgProof ? 'on' : '', color: 'var(--amber)' }
+          );
+          algBtn.id = 'btn-alg-proof';
+          extraCtrls.push(algBtn);
+        }
+      } else if (st.mode === 'apollonius') {
+        const sK = sliderCtrl({
+          label: 'k = PA/PB', ariaLabel: 'Apollonius Ratio k', min: 0.5, max: 3, step: 0.25, value: st.locusRatio ?? 2,
+          onInput: (v) => { st.locusRatio = v; st.trail = []; api.explore(); api.check(); },
+        });
+        refSliders.ratio = sK;
+        extraCtrls.push(sK.wrap);
       } else if (st.mode === 'circle') {
         const sR = sliderCtrl({
           label: lang === 'en' ? 'Radius r' : '半徑 r', min: 1, max: 6, step: 0.5, value: st.locusR ?? 3,
@@ -1962,10 +2009,11 @@ const S6 = {
         extraCtrls.push(sFy.wrap, sDir.wrap);
       }
 
-      const pxMin = isWideParabola ? -2 : -2.5;
-      const pxMax = isWideParabola ? 18 : 9.5;
-      const pyMin = isWideParabola ? -4 : -3.5;
-      const pyMax = isWideParabola ? 16 : 8.5;
+      const isApollonius = st.mode === 'apollonius';
+      const pxMin = isWideParabola ? -2 : isApollonius ? -3 : -2.5;
+      const pxMax = isWideParabola ? 18 : isApollonius ? 7 : 9.5;
+      const pyMin = isWideParabola ? -4 : isApollonius ? -1 : -3.5;
+      const pyMax = isWideParabola ? 16 : isApollonius ? 11 : 8.5;
       const sPx = sliderCtrl({
         label: 'P.x', min: pxMin, max: pxMax, step: 0.25, value: Math.max(pxMin, Math.min(pxMax, st.px)),
         onInput: (v) => { st.px = v; api.explore(); api.check(); },
@@ -1982,6 +2030,11 @@ const S6 = {
           { id: 'bis-slash', zh: '斜線 AB', en: 'Slanted AB', vals: { locusAx: -1, locusAy: -1, locusBx: 5, locusBy: 3, px: 0, py: 4, trail: [] } },
           { id: 'bis-horiz', zh: 'AB 水平', en: 'Horizontal AB', vals: { locusAx: 0, locusAy: 2, locusBx: 6, locusBy: 2, px: 3, py: 6, trail: [] } },
           { id: 'bis-vert', zh: 'AB 鉛直', en: 'Vertical AB', vals: { locusAx: 3, locusAy: -1, locusBx: 3, locusBy: 5, px: 7, py: 2, trail: [] } },
+        ],
+        apollonius: [
+          { id: 'apo-k2', zh: 'k = 2 圓', en: 'k = 2 Circle', vals: { locusRatio: 2, px: 3.8, py: 7.5, trail: [] } },
+          { id: 'apo-k1', zh: 'k = 1 垂平線', en: 'k = 1 Bisector', vals: { locusRatio: 1, px: 4, py: 3, trail: [] } },
+          { id: 'apo-k05', zh: 'k = 0.5 繞 A 圓', en: 'k = 0.5 Around A', vals: { locusRatio: 0.5, px: 4.5, py: 0.5, trail: [] } },
         ],
         parallel: [
           { id: 'par-slash', zh: '斜線 L', en: 'Slanted L', vals: { locusM: 0.5, locusRefK: 1, locusD: 2, px: 2, py: 4.24, trail: [] } },
@@ -2195,6 +2248,19 @@ const S6 = {
           const a = Math.atan2(wy - ctr.y, wx - ctr.x);
           wx = ctr.x + pre.r * Math.cos(a);
           wy = ctr.y + pre.r * Math.sin(a);
+        } else if (mode === 'apollonius') {
+          if (pre.isPerpBisector && pre.line) {
+            const ln = pre.line;
+            const normSq = ln.A * ln.A + ln.B * ln.B;
+            const sd = ln.A * wx + ln.B * wy + ln.C;
+            wx -= (ln.A * sd) / normSq;
+            wy -= (ln.B * sd) / normSq;
+          } else if (pre.center && pre.r) {
+            const ctr = pre.center;
+            const a = Math.atan2(wy - ctr.y, wx - ctr.x);
+            wx = ctr.x + pre.r * Math.cos(a);
+            wy = ctr.y + pre.r * Math.sin(a);
+          }
         } else if ((mode === 'angle' || mode === 'parallel') && pre.lines && pre.lines.length) {
           const ln = pre.lines[pre.closerBranch ?? 0] || pre.lines[0];
           const normSq = ln.A * ln.A + ln.B * ln.B;
@@ -2370,6 +2436,37 @@ const S6 = {
       ];
     }
 
+    if (mode === 'apollonius') {
+      const kVal = cfg.k ?? 2;
+      const ratioTxt = ev.ratio != null ? fmtN(ev.ratio) : '—';
+      if (ev.isPerpBisector) {
+        return [
+          { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PB=${fmtN(ev.PB)} | PA/PB=${ratioTxt}`, color: PAL.cyan, size: 12.8, bold: true, mono: true },
+          { t: lang === 'en' ? 'k = 1 → Collapses to Perp. Bisector!' : 'k = 1 → 退化為垂直平分線！', color: PAL.gold, size: 12.5, bold: true },
+          {
+            t: ev.onLocus
+              ? (lang === 'en' ? 'PA ≈ PB ✓ (On Bisector)' : 'PA ≈ PB ✓（位於垂直平分線）')
+              : (lang === 'en' ? `|PA − PB| = ${fmtN(ev.diff)}` : `|PA − PB| = ${fmtN(ev.diff)}`),
+            color: ev.onLocus ? PAL.green : PAL.amber, size: 12.3, bold: true,
+          },
+          maskEq ? hiddenLine : { t: ev.line ? ev.line.label : '—', color: PAL.pink, size: 12.8, bold: true, mono: true },
+        ];
+      }
+      return [
+        { t: `P(${fmtN(P.x)}, ${fmtN(P.y)}) | PA=${fmtN(ev.PA)}, PB=${fmtN(ev.PB)} | PA/PB=${ratioTxt}`, color: PAL.cyan, size: 12.6, bold: true, mono: true },
+        ev.valid
+          ? { t: `C(${ev.centerFrac.x}, ${ev.centerFrac.y}) · r = ${fmtN(ev.r)} (k = ${fmtN(kVal)})`, color: PAL.gold, size: 12.2, bold: true, mono: true }
+          : { t: lang === 'en' ? 'Invalid A, B or k' : 'A、B 或 k 無效', color: PAL.pink, size: 12.2, bold: true },
+        {
+          t: ev.onLocus
+            ? (lang === 'en' ? `PA ≈ ${fmtN(kVal)}·PB ✓ (On Apollonius Circle)` : `PA ≈ ${fmtN(kVal)}·PB ✓（位於 Apollonius 圓）`)
+            : (lang === 'en' ? `|PA − ${fmtN(kVal)}·PB| = ${fmtN(Math.abs(ev.PA - kVal * ev.PB))}` : `|PA − ${fmtN(kVal)}·PB| = ${fmtN(Math.abs(ev.PA - kVal * ev.PB))}`),
+          color: ev.onLocus ? PAL.green : PAL.amber, size: 12.2, bold: true,
+        },
+        maskEq ? hiddenLine : { t: ev.valid ? ev.stdFracEq : '—', color: PAL.pink, size: 12.2, bold: true, mono: true },
+      ];
+    }
+
     const labels = ev.lines ? ev.lines.map((l) => l.label).join('  &  ') : 'y = x & y = −x';
     const brTxt = ev.closerBranch === 0 ? 'Γ₁' : 'Γ₂';
     const acuteTxt = ev.acuteAngleDeg != null ? `${fmtN(ev.acuteAngleDeg)}°` : '—';
@@ -2380,7 +2477,7 @@ const S6 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
@@ -2390,10 +2487,13 @@ const S6 = {
     const isWideParabola = mode === 'parabola' && Boolean(
       st.parabolaWide || (st.locusFocusX ?? 3) > 6 || (st.locusFocusY ?? 4) > 6 || (st.locusDirK ?? 0) < -2.5
     );
+    const isApollonius = mode === 'apollonius';
     const p = (this._p = isWideParabola
       ? new Plot(c, W, H, -2, 18, -4, 16, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 })
-      : new Plot(c, W, H, -3, 10, -4, 9, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
-    p.grid(isWideParabola ? 10 : 13, isWideParabola ? 10 : 13).axes({ stepX: isWideParabola ? 4 : 2, stepY: isWideParabola ? 4 : 2 });
+      : isApollonius
+        ? new Plot(c, W, H, -3, 7, -1, 11, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 })
+        : new Plot(c, W, H, -3, 10, -4, 9, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    p.grid(isWideParabola || isApollonius ? 10 : 13, isWideParabola || isApollonius ? 10 : 13).axes({ stepX: isWideParabola ? 4 : 2, stepY: isWideParabola ? 4 : 2 });
 
     const P = { x: st.px, y: st.py };
     const cfg = resolveS6Config(st);
@@ -2402,12 +2502,12 @@ const S6 = {
 
     if (mode === 'bisector') {
       const A = cfg.A, B = cfg.B;
-      p.seg(A.x, A.y, B.x, B.y, 'rgba(226,232,240,.42)', { w: 2 });
+      p.seg(A.x, A.y, B.x, B.y, 'rgba(246,231,204,.46)', { w: 2 });
       p.dot(A.x, A.y, PAL.cyan, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -12, dy: 14 });
       p.dot(B.x, B.y, PAL.cyan, 6, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 14 });
       extraHandles.push({ id: 'A', x: p.X(A.x), y: p.Y(A.y) }, { id: 'B', x: p.X(B.x), y: p.Y(B.y) });
       if (revealLocus && ev.valid && ev.line) {
-        p.generalLine(ev.line.A, ev.line.B, ev.line.C, 'rgba(244,114,182,.72)', { dash: [6, 6], w: 2.2 });
+        p.generalLine(ev.line.A, ev.line.B, ev.line.C, 'rgba(255,156,134,.78)', { dash: [6, 6], w: 2.3 });
         const len = Math.hypot(-ev.line.B, ev.line.A) || 1;
         const ux = -ev.line.B / len, uy = ev.line.A / len;
         const mid = ev.midpoint;
@@ -2415,16 +2515,46 @@ const S6 = {
         p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / abLen, y: (B.y - A.y) / abLen }, { x: ux, y: uy }, PAL.amber, 0.45);
         p.dot(mid.x, mid.y, PAL.white, 4, { label: `M(${fmtN(mid.x)},${fmtN(mid.y)})`, dx: -10, dy: -14, align: 'right', size: 11 });
         const s = -4 + loopT * 8;
-        dot(c, p.X(mid.x + s * ux), p.Y(mid.y + s * uy), 'rgba(244,114,182,.85)', 4.5, 12);
+        dot(c, p.X(mid.x + s * ux), p.Y(mid.y + s * uy), 'rgba(255,213,138,.88)', 4.5, 12);
       }
-      p.seg(P.x, P.y, A.x, A.y, 'rgba(148,180,220,.55)', { dash: [4, 5], w: 1.4 });
-      p.seg(P.x, P.y, B.x, B.y, 'rgba(148,180,220,.55)', { dash: [4, 5], w: 1.4 });
+      p.seg(P.x, P.y, A.x, A.y, 'rgba(156,201,255,.58)', { dash: [4, 5], w: 1.4 });
+      p.seg(P.x, P.y, B.x, B.y, 'rgba(156,201,255,.58)', { dash: [4, 5], w: 1.4 });
       if (ev.onLocus && ev.valid) {
         p.tick(P.x, P.y, A.x, A.y, 1, PAL.amber);
         p.tick(P.x, P.y, B.x, B.y, 1, PAL.amber);
       }
       p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, { dx: -8, dy: -10, size: 12, color: PAL.cyan, align: 'right' });
       p.label(`PB=${fmtN(ev.PB)}`, (P.x + B.x) / 2, (P.y + B.y) / 2, { dx: 8, dy: -10, size: 12, color: PAL.cyan });
+    } else if (mode === 'apollonius') {
+      const A = cfg.A, B = cfg.B, kVal = cfg.k ?? 2;
+      p.seg(A.x, A.y, B.x, B.y, 'rgba(246,231,204,.46)', { w: 2 });
+      if (revealLocus && ev.valid) {
+        if (ev.isPerpBisector && ev.line) {
+          p.generalLine(ev.line.A, ev.line.B, ev.line.C, PAL.pink, { dash: [6, 6], w: 2.5, label: `k=1: ${ev.line.label}`, labelX: -2.2 });
+          const len = Math.hypot(-ev.line.B, ev.line.A) || 1;
+          const ux = -ev.line.B / len, uy = ev.line.A / len;
+          const mid = ev.midpoint;
+          const abLen = ev.ABLen || Math.hypot(B.x - A.x, B.y - A.y) || 1;
+          p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / abLen, y: (B.y - A.y) / abLen }, { x: ux, y: uy }, PAL.gold, 0.45);
+          p.dot(mid.x, mid.y, PAL.cream, 4, { label: `M(${fmtN(mid.x)},${fmtN(mid.y)})`, dx: -10, dy: -14, align: 'right', size: 11 });
+        } else if (ev.center && ev.r) {
+          p.arc(ev.center.x, ev.center.y, ev.r, PAL.pink, { w: 2.4 });
+          p.dot(ev.center.x, ev.center.y, PAL.gold, 4.5, { label: `C(${ev.centerFrac.x},${ev.centerFrac.y})`, dx: -8, dy: -14, align: 'right', size: 11 });
+          const theta = loopT * Math.PI * 2;
+          dot(c, p.X(ev.center.x + ev.r * Math.cos(theta)), p.Y(ev.center.y + ev.r * Math.sin(theta)), 'rgba(255,213,138,.9)', 4.6, 12);
+        }
+      }
+      p.dot(A.x, A.y, PAL.blue, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: 8, dy: 14 });
+      p.dot(B.x, B.y, PAL.cyan, 6, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: -10, dy: -12, align: 'right' });
+      extraHandles.push({ id: 'A', x: p.X(A.x), y: p.Y(A.y) }, { id: 'B', x: p.X(B.x), y: p.Y(B.y) });
+      p.seg(P.x, P.y, A.x, A.y, 'rgba(156,201,255,.65)', { dash: [4, 5], w: 1.5 });
+      p.seg(P.x, P.y, B.x, B.y, 'rgba(155,238,255,.65)', { dash: [4, 5], w: 1.5 });
+      p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, { dx: 8, dy: 4, size: 11.5, color: PAL.blue });
+      p.label(`PB=${fmtN(ev.PB)}`, (P.x + B.x) / 2, (P.y + B.y) / 2, { dx: -8, dy: -6, size: 11.5, color: PAL.cyan, align: 'right' });
+      const badgeTxt = ev.isPerpBisector
+        ? (lang === 'en' ? 'k = 1 → Straight Line (Bisector)' : 'k = 1 → 瞬間拉直為垂直平分線')
+        : (lang === 'en' ? `PA = ${fmtN(kVal)}·PB → Apollonius Circle` : `PA = ${fmtN(kVal)}·PB → Apollonius 圓`);
+      txt(c, badgeTxt, p.a.x + 8, p.a.y + 18, { size: 11.5, color: PAL.gold, align: 'left', bold: true, pill: true, pillBorder: 'rgba(255,213,138,.48)', clampRect: p.a });
     } else if (mode === 'circle') {
       const A = cfg.A, r = cfg.r;
       p.dot(A.x, A.y, PAL.cyan, 6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -12, dy: 14 });
@@ -2649,6 +2779,52 @@ const S6 = {
       label: ev.onLocus ? 'P ✓' : (lang === 'en' ? 'P (Drag)' : 'P（拖動）'), dx: 12, dy: -12, glow: 16,
     });
     this._handles = [{ id: 'P', x: p.X(P.x), y: p.Y(P.y) }, ...extraHandles];
+    if (mode === 'bisector' && st.showAlgProof && !compact && !hideInfo && ev.valid && ev.line) {
+      const A = cfg.A, B = cfg.B;
+      const is2015 = Math.abs(A.x - 2) < 1e-6 && Math.abs(A.y) < 1e-6 && Math.abs(B.x - 1) < 1e-6 && Math.abs(B.y - 5) < 1e-6;
+      const fmtSq = (v, axis) => {
+        if (Math.abs(v) < 1e-6) return `${axis}²`;
+        const sign = v > 0 ? '−' : '+';
+        return `(${axis} ${sign} ${fmtN(Math.abs(v))})²`;
+      };
+      const fmtLin = (v, axis) => {
+        if (Math.abs(v) < 1e-6) return '';
+        const c2 = Math.abs(2 * v);
+        return ` ${v > 0 ? '−' : '+'} ${fmtN(c2)}${axis}`;
+      };
+      const fmtC = (v) => (Math.abs(v) < 1e-6 ? '' : ` + ${fmtN(v * v)}`);
+      const lines = is2015
+        ? [
+            'PA = PB  ⇒  PA² = PB²',
+            '(x − 2)² + y² = (x − 1)² + (y − 5)²',
+            '~~x²~~ − 4x + 4 + ~~y²~~ = ~~x²~~ − 2x + 1 + ~~y²~~ − 10y + 25',
+            '−4x + 4 = −2x − 10y + 26',
+            '==x − 5y + 11 = 0==',
+          ]
+        : [
+            'PA = PB  ⇒  PA² = PB²',
+            `${fmtSq(A.x, 'x')} + ${fmtSq(A.y, 'y')} = ${fmtSq(B.x, 'x')} + ${fmtSq(B.y, 'y')}`,
+            `~~x²~~${fmtLin(A.x, 'x')}${fmtC(A.x)} + ~~y²~~${fmtLin(A.y, 'y')}${fmtC(A.y)} = ~~x²~~${fmtLin(B.x, 'x')}${fmtC(B.x)} + ~~y²~~${fmtLin(B.y, 'y')}${fmtC(B.y)}`,
+            `==${ev.line.label}==`,
+          ];
+      const cardY = Math.max(72, Math.min(H - 190, 92));
+      const box = drawAlgebraCard(c, 16, cardY, lines, {
+        title: lang === 'en'
+          ? (is2015 ? '2015 P2 Q24 · x², y² Cancel' : 'PA² = PB² · x², y² Cancel')
+          : (is2015 ? '2015 P2 Q24 · 二次項對消板書' : 'PA² = PB² · 二次項對消板書'),
+        maxW: Math.min(395, Math.max(260, W * 0.34)),
+        lh: 22,
+        pad: 10,
+        progress: opts.reducedMotion ? 1 : Math.min(1, 0.38 + loopT * 1.1),
+      });
+      drawStamp(
+        c,
+        16 + box.w - 56,
+        cardY + box.h - 14,
+        lang === 'en' ? 'Perp. Bisector' : '垂直平分線',
+        { size: 13.5 }
+      );
+    }
     panelR(c, W, 80, this.getTelemetry(st, lang, { teacherMode: opts.teacherMode }), { hidden: hideInfo });
   },
 };
@@ -2710,7 +2886,7 @@ const S7 = {
     };
   },
   beats: [
-    { say: { zh: '一般式配方唔一定次次出圓！注意 r² > 0、= 0（點圓）同 < 0（虛圓），仲有 2x²+2y² 陷阱！', en: 'Watch r² > 0 (circle), r² = 0 (point circle), r² < 0 (empty), and leading coeff k!' }, dur: 999, ctrl: 'def', wait: 'circleGoal', mood: 'think' },
+    { say: { zh: '一般式配方唔一定次次出圓！注意 [[r² > 0]]、= 0（點圓）同 < 0（虛圓），仲有 2x²+2y² 陷阱！', en: 'Watch [[r² > 0]] (circle), r² = 0 (point circle), r² < 0 (empty), and leading coeff k!' }, dur: 999, ctrl: 'def', wait: 'circleGoal', mood: 'think' },
     { say: { zh: '拖動直線 y = mx + b 或按「✨ 一鍵解析相切 (Δ=0)」，睇 Δ 同圓心距離 d 點樣同步！', en: 'Drag y = mx + b or click Analytic Tangent (Δ=0) and compare Δ with d vs r!' }, dur: 999, ctrl: 'lineCtrl', wait: 'tangent', set: { phase: 'line', lineKind: 'slope', lineM: 1, lineB: 3 }, mood: 'think' },
     { say: { zh: '代入聯立 x² + (x+1)² = 25 ⇒ (3, 4) 同 (−4, −3)，同序幕一脈相承！', en: 'Substituting y = x + 1 yields (3, 4) and (−4, −3) — the same intersection idea!' }, dur: 4.2, set: { lineKind: 'slope', lineM: 1, lineB: 1, mood: 'happy' } },
   ],
@@ -2956,7 +3132,7 @@ const S7 = {
     ];
   },
   render(c, W, H, st, _time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
     this._handles = [];
     const compact = W < 860;
@@ -3225,7 +3401,7 @@ const S8 = {
   },
   beats: [
     { say: { zh: '探索、作圖定係條件鎖定：睇清楚邊啲心會喺鈍角三角形飛出形外！', en: 'Try Explore, Construction, or Constraint mode — watch BOTH O & H exit obtuse triangles!' }, dur: 999, ctrl: 'hearts', wait: 'allHearts', mood: 'think' },
-    { say: { zh: '拖動頂點（或按鈍角預設）：留意鈍角時外心 O 同垂心 H 一齊走出形外！', en: 'Drag a vertex into an obtuse angle: BOTH Circumcentre O AND Orthocentre H exit △ABC!' }, dur: 999, ctrl: 'hearts', wait: 'obtuse', set: { showAll: 1 }, mood: 'think' },
+    { say: { zh: '拖動頂點（或按鈍角預設）：留意鈍角時外心 [[O]] 同垂心 [[H]] 一齊走出形外！', en: 'Drag a vertex into an obtuse angle: BOTH Circumcentre [[O]] AND Orthocentre [[H]] exit △ABC!' }, dur: 999, ctrl: 'hearts', wait: 'obtuse', set: { showAll: 1 }, mood: 'think' },
     { say: { zh: '最後配對：將每句條件連去對應嗰顆心。', en: 'Final Match: pair each geometric condition with its Centre.' }, dur: 999, ctrl: 'match', wait: 'match', mood: 'think' },
     { say: { zh: '由序幕兩條線交一點，到終點三條條件鎖一心——完美首尾呼應！', en: 'From 2 lines meeting at 1 point to 3 geometric conditions locking 1 Centre!' }, dur: 4.2, set: { mood: 'happy' } },
   ],
@@ -3494,7 +3670,7 @@ const S8 = {
     return lines;
   },
   render(c, W, H, st, time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time, reducedMotion: opts.reducedMotion });
     this._st = st;
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
@@ -3817,7 +3993,7 @@ const S9 = {
     ];
   },
   render(c, W, H, st, time, lang, opts = {}) {
-    bg(c, W, H);
+    bg(c, W, H, { time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
@@ -3836,7 +4012,7 @@ const S9 = {
       pos.push({ x: mx + t * (W - 2 * mx), y: baseY - Math.sin(Math.PI * t) * amp + (i % 2 ? 12 : -12) });
     }
     c.save();
-    c.strokeStyle = 'rgba(125,211,252,.35)';
+    c.strokeStyle = 'rgba(255,213,138,.36)';
     c.lineWidth = 2;
     c.beginPath();
     pos.forEach((q, i) => { if (i === 0) c.moveTo(q.x, q.y); else c.lineTo(q.x, q.y); });
@@ -3871,7 +4047,7 @@ const S9 = {
         const omt = 1 - u;
         const pxT = omt * omt * q1.x + 2 * omt * u * cxP + u * u * q2.x;
         const pyT = omt * omt * (q1.y - 8) + 2 * omt * u * cyP + u * u * (q2.y - 8);
-        dot(c, pxT, pyT, '#fff', 4.5, 16);
+        dot(c, pxT, pyT, '#fff1d6', 4.5, 16);
       }
     }
     const mf = st.mapFilter || 'all';

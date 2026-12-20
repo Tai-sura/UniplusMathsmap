@@ -246,7 +246,7 @@ def main():
                 html_lang = page.evaluate("() => document.documentElement.lang")
                 footer_en = page.text_content("#footer-text")
                 assert html_lang == "en", f"MAT-030 <html lang> not updated: {html_lang}"
-                assert "All Rights Reserved" in footer_en, f"Footer not translated to EN: {footer_en}"
+                assert "HKEAA" in footer_en and "Uni+ Education" in footer_en, f"Footer not translated to EN: {footer_en}"
                 for bad in ("tai-sura", "github", "一個點嘅旅程.html"):
                     assert bad not in footer_en.lower(), f"Footer en leaked {bad}: {footer_en}"
                 assert post_lang_state["sceneIdx"] == pre_lang_state["sceneIdx"]
@@ -746,7 +746,7 @@ def main():
                     page.locator(f"#dock-pills-1 .dock-pill[data-scene-idx='{s_i}']").click()
                     page.wait_for_timeout(60)
                     p_labels = page.evaluate("""() => Array.from(document.querySelectorAll('#dock-pills-3 .dock-pill')).map(el => el.textContent.trim())""")
-                    assert 3 <= len(p_labels) <= 7, f"[{browser_name}] Station {s_i} preset count invalid: {p_labels}"
+                    assert 3 <= len(p_labels) <= 9, f"[{browser_name}] Station {s_i} preset count invalid: {p_labels}"
                     for lbl in p_labels:
                         assert re.search(r"\bP[1-8]\b", lbl) is None, f"[{browser_name}] Station {s_i} leaked Pn prefix: {lbl}"
 
@@ -826,8 +826,8 @@ def main():
                     return { text: m.innerText, verified, pending, refs };
                 }""")
                 assert "Centroid (divides each median 2:1)" in gl_check["text"], f"[{browser_name}] Missing aligned EN Centroid in glossary"
-                assert len(gl_check["verified"]) == 3 and "Verified Papers" in gl_check["verified"][0], f"[{browser_name}] Bad verified badge: {gl_check['verified']}"
-                assert len(gl_check["pending"]) == 5, f"[{browser_name}] Unexpected pending badges: {gl_check['pending']}"
+                assert len(gl_check["verified"]) == 8 and "Verified Papers" in gl_check["verified"][0], f"[{browser_name}] Bad verified badge: {gl_check['verified']}"
+                assert len(gl_check["pending"]) == 0, f"[{browser_name}] Unexpected pending badges: {gl_check['pending']}"
                 for rtxt in gl_check["refs"]:
                     assert re.search(r"[\u4e00-\u9fff]", rtxt) is None, f"[{browser_name}] CJK leaked into EN .p-refs: {rtxt}"
                 if browser_name == "chromium":
@@ -856,7 +856,7 @@ def main():
                 page.set_viewport_size({"width": 1280, "height": 800})
                 page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
                 page.wait_for_timeout(100)
-                assert page.locator("#dock-pills-2 .dock-pill[data-mode-id]").count() == 6, f"[{browser_name}] S6 expected 6 modes A-F"
+                assert page.locator("#dock-pills-2 .dock-pill[data-mode-id]").count() == 7, f"[{browser_name}] S6 expected 7 modes A-G"
 
                 page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-diameter']").click()
                 page.wait_for_timeout(100)
@@ -1598,6 +1598,136 @@ def main():
                         if browser_name == "chromium" and dw == 1280 and lng == "zh":
                             page.screenshot(path=str(SHOTS_DIR / "51_desktop_v32_s6_clean_labels.png"))
                 page.evaluate("() => window.__sim.setLanguage('zh')")
+
+                # 11m. V4.0 Warm Cinema, Darwin Bird Mascot, Apollonius, 12 DSE Cards & Teacher Handbook
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.goto(base_url, wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(180)
+                v4_env = page.evaluate("""async () => {
+                    const bg = getComputedStyle(document.body).backgroundColor;
+                    await document.fonts.ready;
+                    const hasCaveat = Array.from(document.fonts).some(f => f.family.toLowerCase().includes('caveat'));
+                    const mascotFiles = ['darwin_idle.webp','darwin_fly.webp','darwin_happy.webp','darwin_think.webp','darwin_victory.webp','darwin_warn.webp'];
+                    const statuses = await Promise.all(mascotFiles.map(async (mf) => {
+                        const r = await fetch('./assets/mascot/' + mf);
+                        return { mf, status: r.status };
+                    }));
+                    return { bg, hasCaveat, statuses };
+                }""")
+                assert v4_env["bg"] == "rgb(7, 6, 5)", f"[{browser_name}] V4 body bg not warm #070605: {v4_env['bg']}"
+                assert v4_env["hasCaveat"], f"[{browser_name}] V4 Caveat font not registered in document.fonts: {v4_env}"
+                for st_obj in v4_env["statuses"]:
+                    assert st_obj["status"] == 200, f"[{browser_name}] V4 mascot HTTP != 200: {st_obj}"
+
+                # S6 s6-dse2015 with Algebra Cancel proof card + Darwin Bird mascot
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-dse2015']").click()
+                page.wait_for_timeout(300)
+                alg_state = page.evaluate("""() => ({
+                    showAlg: window.__sim.getState().st.showAlgProof,
+                    btnTxt: (document.getElementById('btn-alg-proof')?.textContent || '').trim(),
+                    mascot: window.__sim.getState().tutorState?.mascot || null,
+                    subKeys: document.querySelectorAll('#subtitle .sub-key').length
+                })""")
+                assert alg_state["showAlg"] is True and "開" in alg_state["btnTxt"], f"[{browser_name}] V4 s6-dse2015 alg card state fail: {alg_state}"
+                assert alg_state["mascot"] is not None, f"[{browser_name}] V4 Darwin Bird snapshot.mascot missing: {alg_state}"
+                assert alg_state["subKeys"] >= 1, f"[{browser_name}] V4 subtitle keyword highlight missing: {alg_state}"
+                assert_layout_clean(page, f"{browser_name}-v4-s6-dse2015")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "53_v4_desktop_s6_hook_alg_darwin.png"))
+
+                # S6 s6-apollonius: k=2 -> slide k=1 (collapses to perp. bisector, keeps Row 3 pill lit!) -> back to k=2
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-apollonius']").click()
+                page.wait_for_timeout(180)
+                set_range("#controls input[aria-label='Apollonius Ratio k']", 1)
+                page.wait_for_timeout(160)
+                apo_k1 = page.evaluate("""() => ({
+                    k: window.__sim.getState().st.locusRatio,
+                    ap: window.__sim.getState().st.activePreset,
+                    onCnt: document.querySelectorAll("#dock-pills-3 .pill-preset[data-preset-id='s6-apollonius'].on").length,
+                    tele: window.__sim.getTelemetry().map(x => x.t || '').join(' | ')
+                })""")
+                assert apo_k1["k"] == 1 and apo_k1["ap"] == "s6-apollonius" and apo_k1["onCnt"] == 1, f"[{browser_name}] V4 Apollonius k=1 preset did not stay lit: {apo_k1}"
+                assert "垂直平分線" in apo_k1["tele"], f"[{browser_name}] V4 Apollonius k=1 collapse telemetry missing: {apo_k1}"
+                set_range("#controls input[aria-label='Apollonius Ratio k']", 2)
+                page.wait_for_timeout(200)
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "54_v4_desktop_s6_apollonius.png"))
+
+                # Teacher Mode ON -> #teacher-cue-bar visible + #notes-modal defaults to Teacher Handbook tab
+                page.click("#btn-teacher")
+                page.wait_for_timeout(120)
+                cue_ok = page.evaluate("""() => {
+                    const bar = document.getElementById('teacher-cue-bar');
+                    return { hidden: bar.hidden, disp: getComputedStyle(bar).display, txt: (bar.textContent || '').trim() };
+                }""")
+                assert cue_ok["hidden"] is False and cue_ok["disp"] != "none" and len(cue_ok["txt"]) > 10, f"[{browser_name}] V4 #teacher-cue-bar not visible: {cue_ok}"
+                page.click("#btn-notes")
+                page.wait_for_timeout(140)
+                hb_ok = page.evaluate("""() => ({
+                    tabOn: document.querySelector('#notes-modal [data-notes-main="handbook"]')?.classList.contains('on'),
+                    flowCards: document.querySelectorAll('#notes-modal .hb-grid .hb-card').length,
+                    hasBoard: Boolean(document.querySelector('#notes-modal .hb-board')),
+                    exitCards: document.querySelectorAll('#notes-modal .hb-exit-grid .hb-exit-card').length
+                })""")
+                assert hb_ok["tabOn"] and hb_ok["flowCards"] >= 3 and hb_ok["hasBoard"] and hb_ok["exitCards"] == 3, f"[{browser_name}] V4 Teacher Handbook failed: {hb_ok}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "55_v4_desktop_teacher_handbook.png"))
+                page.click("#btn-notes-close")
+                page.wait_for_timeout(80)
+                page.click("#btn-teacher")
+                page.wait_for_timeout(80)
+
+                # #glossary-modal 12 DSE Locus Cards + family filters + jump button
+                page.click("#btn-glossary")
+                page.wait_for_timeout(140)
+                cnt_all = page.locator("#dse-locus-cards .dse-card").count()
+                page.locator("#dse-locus-cards button[data-dse-fam='circle']").click()
+                page.wait_for_timeout(60)
+                cnt_cir = page.locator("#dse-locus-cards .dse-card").count()
+                page.locator("#dse-locus-cards button[data-dse-fam='bisector']").click()
+                page.wait_for_timeout(60)
+                cnt_bis = page.locator("#dse-locus-cards .dse-card").count()
+                assert (cnt_all, cnt_cir, cnt_bis) == (12, 4, 6), f"[{browser_name}] V4 DSE card filter counts mismatch: {(cnt_all, cnt_cir, cnt_bis)}"
+                page.locator("#dse-locus-cards button[data-dse-jump='s6-dse2015']").first.click()
+                page.wait_for_timeout(120)
+                assert page.locator("#glossary-modal.open").count() == 0, f"[{browser_name}] V4 DSE card jump did not close glossary"
+                assert page.evaluate("() => window.__sim.getState().sceneIdx === 6 && window.__sim.getState().st.activePreset === 's6-dse2015'"), f"[{browser_name}] V4 DSE card jump target wrong"
+
+                # Deep-link ?s=6&beat=2&still=1 lands paused at beatIdx 1
+                page.goto(f"{base_url}?s=6&beat=2&still=1", wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(100)
+                dl_v4 = page.evaluate("() => ({ s: window.__sim.getState().sceneIdx, b: window.__sim.getState().beatIdx, playing: window.__sim.getState().playing })")
+                assert dl_v4 == {"s": 6, "b": 1, "playing": False}, f"[{browser_name}] V4 ?s=6&beat=2&still=1 failed: {dl_v4}"
+
+                # S8 warm four centres screenshot
+                page.goto(base_url, wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
+                page.wait_for_timeout(200)
+                assert_layout_clean(page, f"{browser_name}-v4-s8-warm")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "56_v4_desktop_s8_centres_warm.png"))
+
+                # Mobile 390x844 warm cinema + Theatre clearRatio + WA safe zone
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.wait_for_timeout(180)
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(120)
+                page.locator("#dock-pills-3 .dock-pill[data-preset-id='s6-dse2015']").click()
+                page.wait_for_timeout(220)
+                assert_layout_clean(page, f"{browser_name}-v4-mobile-390-warm")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "57_v4_mobile_390_warm.png"))
+                page.click("#btn-theatre")
+                page.wait_for_timeout(140)
+                v4_th = check_theatre_metrics(page, browser_name, "v4-390-warm")
+                assert v4_th["clearRatio"] >= 0.68, f"[{browser_name}] V4 mobile theatre clearRatio < 0.68: {v4_th}"
+                page.click("#btn-theatre-exit")
+                page.wait_for_timeout(80)
 
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")
