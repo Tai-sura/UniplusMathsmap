@@ -196,11 +196,14 @@ export function txt(c, s, x, y, o = {}) {
 }
 
 export function panel(c, x, y, lines, opt = {}) {
-  const lh = opt.lh || 25;
+  const useHand = opt.hand !== false;
+  const lineSize = (l) => (useHand ? Math.round((l.size || 14) * 1.24 * 10) / 10 : (l.size || 14));
+  const fontOpts = (l) => (useHand ? { ...l, hand: true, mono: false } : l);
+  const lh = opt.lh || (useHand ? 26 : 25);
   const pad = opt.pad || 12;
   let w = 0;
   for (const l of lines) {
-    setFont(c, l.size || 14, l);
+    setFont(c, lineSize(l), fontOpts(l));
     w = Math.max(w, c.measureText(l.t).width);
   }
   const h = pad * 2 + lines.length * lh;
@@ -220,11 +223,11 @@ export function panel(c, x, y, lines, opt = {}) {
   c.restore();
   lines.forEach((l, i) => {
     txt(c, l.t, x + pad, y + pad + lh * (i + 0.5), {
-      size: l.size || 14,
+      size: lineSize(l),
       color: l.color || PAL.white,
       bold: l.bold,
-      mono: l.mono,
-      hand: l.hand,
+      mono: useHand ? false : l.mono,
+      hand: useHand ? true : l.hand,
       maxWidth: bw - pad * 2,
     });
   });
@@ -238,11 +241,13 @@ export function panel(c, x, y, lines, opt = {}) {
  */
 export function panelR(c, W, y, lines, opt = {}) {
   if (opt.hidden || W < 860 || !lines || !lines.length) return { x: W, w: 0, h: 0 };
-  const lh = opt.lh || 25;
+  const useHand = opt.hand !== false;
+  const lineSize = (l) => (useHand ? Math.round((l.size || 14) * 1.24 * 10) / 10 : (l.size || 14));
+  const fontOpts = (l) => (useHand ? { ...l, hand: true, mono: false } : l);
   const pad = opt.pad || 12;
   let w = 0;
   for (const l of lines) {
-    setFont(c, l.size || 14, l);
+    setFont(c, lineSize(l), fontOpts(l));
     w = Math.max(w, c.measureText(l.t).width);
   }
   const bw = Math.min(w + pad * 2, opt.maxW || 360);
