@@ -884,7 +884,13 @@ export function initApp() {
       updateTeacherCueBar();
     }
     if (!telemetryBarEl || !E.sc || !E.st) return;
-    const lines = typeof E.sc.getTelemetry === 'function' ? E.sc.getTelemetry(E.st, E.lang, { teacherMode: E.teacherMode }) : [];
+    let lines = [];
+    try {
+      lines = typeof E.sc.getTelemetry === 'function' ? E.sc.getTelemetry(E.st, E.lang, { teacherMode: E.teacherMode }) : [];
+    } catch (err) {
+      showErr(err);
+      return;
+    }
     telemetryBarEl.innerHTML = '';
     lines.forEach((l) => {
       const item = document.createElement('div');
@@ -1149,6 +1155,10 @@ export function initApp() {
           if (!E.st) return;
           clearErr();
           E.st.activePreset = null;
+          if (E.tourMode && E.waiting) {
+            E.waiting = false;
+            clearFeedback();
+          }
           m.apply(E.st);
           if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
             E.loopTime = 0;
@@ -2932,6 +2942,8 @@ export function initApp() {
             if (kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
               E.st.px = kp.x;
               E.st.py = kp.y;
+              if (E.sc._pSliders?.px?.input?.isConnected) E.sc._pSliders.px.set(kp.x, { expand: true });
+              if (E.sc._pSliders?.py?.input?.isConnected) E.sc._pSliders.py.set(kp.y, { expand: true });
             }
             E.st.kineticDemo = false;
             if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
@@ -2942,12 +2954,12 @@ export function initApp() {
             const pose = E.sc._lastKineticPose;
             if (E.st.phase === 'cross' && E.st.crossKind === 'tangent2024' && h.id === 'U') {
               if (pose?.U && Number.isFinite(pose.U.x) && Number.isFinite(pose.U.y)) {
-                const ux = Math.max(-10, Math.min(14, Math.round(pose.U.x * 2) / 2));
-                const uy = Math.max(-12, Math.min(10, Math.round(pose.U.y * 2) / 2));
+                const ux = Math.round(pose.U.x * 2) / 2;
+                const uy = Math.round(pose.U.y * 2) / 2;
                 E.st.extUx = ux;
                 E.st.extUy = uy;
-                if (E.sc._crossSliders?.ux?.input?.isConnected) E.sc._crossSliders.ux.set(ux);
-                if (E.sc._crossSliders?.uy?.input?.isConnected) E.sc._crossSliders.uy.set(uy);
+                if (E.sc._crossSliders?.ux?.input?.isConnected) E.sc._crossSliders.ux.set(ux, { expand: true });
+                if (E.sc._crossSliders?.uy?.input?.isConnected) E.sc._crossSliders.uy.set(uy, { expand: true });
               }
               E.st.kineticDemo = false;
               if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
@@ -2955,8 +2967,8 @@ export function initApp() {
               if (pose && Number.isFinite(pose.angA) && Number.isFinite(pose.angB)) {
                 const normA = ((pose.angA % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
                 const normB = ((pose.angB % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-                E.st.chordAngA = Math.round(normA * 20) / 20;
-                E.st.chordAngB = Math.round(normB * 20) / 20;
+                E.st.chordAngA = Math.min(6.28, Math.round(normA * 20) / 20);
+                E.st.chordAngB = Math.min(6.28, Math.round(normB * 20) / 20);
                 if (E.sc._crossSliders?.angA?.input?.isConnected) E.sc._crossSliders.angA.set(E.st.chordAngA);
                 if (E.sc._crossSliders?.angB?.input?.isConnected) E.sc._crossSliders.angB.set(E.st.chordAngB);
               }
@@ -2966,10 +2978,10 @@ export function initApp() {
               if (pose?.phase === 'line') {
                 if (pose.lineKind === 'vertical' && Number.isFinite(pose.xVert)) {
                   E.st.xVert = Math.round(pose.xVert * 100) / 100;
-                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.xVert);
+                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.xVert, { expand: true });
                 } else if (Number.isFinite(pose.lineB)) {
                   E.st.lineB = Math.round(pose.lineB * 1000) / 1000;
-                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.lineB);
+                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.lineB, { expand: true });
                 }
               }
               E.st.kineticDemo = false;
@@ -2980,8 +2992,8 @@ export function initApp() {
             if (pose?.mode === 'swing' && pose.C && Number.isFinite(pose.C.x) && Number.isFinite(pose.C.y)) {
               E.st.cx = Math.round(pose.C.x * 10) / 10;
               E.st.cy = Math.round(pose.C.y * 10) / 10;
-              if (E.sc._vtxSliders?.cx?.input?.isConnected) E.sc._vtxSliders.cx.set(E.st.cx);
-              if (E.sc._vtxSliders?.cy?.input?.isConnected) E.sc._vtxSliders.cy.set(E.st.cy);
+              if (E.sc._vtxSliders?.cx?.input?.isConnected) E.sc._vtxSliders.cx.set(E.st.cx, { expand: true });
+              if (E.sc._vtxSliders?.cy?.input?.isConnected) E.sc._vtxSliders.cy.set(E.st.cy, { expand: true });
             }
             E.st.kineticDemo = false;
             if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
@@ -3153,6 +3165,7 @@ export function initApp() {
         reducedMotion: reducedMotion(),
         view: E.view,
       });
+      if (errEl && errEl.style.display !== 'none') clearErr();
     } catch (err) {
       showErr(err);
     }
@@ -3699,6 +3712,10 @@ export function initApp() {
       const pr = E.sc.presets.find((p) => p.id === id);
       if (!pr) return false;
       clearErr();
+      if (E.tourMode && E.waiting) {
+        E.waiting = false;
+        clearFeedback();
+      }
       Object.assign(E.st, pr.vals);
       E.st.activePreset = id;
       if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
