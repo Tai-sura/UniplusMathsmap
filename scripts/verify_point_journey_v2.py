@@ -1613,12 +1613,17 @@ def main():
                         const r = await fetch('./assets/mascot/' + mf);
                         return { mf, status: r.status };
                     }));
-                    return { bg, hasCaveat, statuses };
+                    const teleFont = getComputedStyle(document.querySelector('.tele-line') || document.body).fontFamily;
+                    return { bg, hasCaveat, teleFont, statuses };
                 }""")
                 assert v4_env["bg"] == "rgb(7, 6, 5)", f"[{browser_name}] V4 body bg not warm #070605: {v4_env['bg']}"
                 assert v4_env["hasCaveat"], f"[{browser_name}] V4 Caveat font not registered in document.fonts: {v4_env}"
+                assert "caveat" in v4_env["teleFont"].lower(), f"[{browser_name}] V4 .tele-line font not Caveat: {v4_env['teleFont']}"
                 for st_obj in v4_env["statuses"]:
                     assert st_obj["status"] == 200, f"[{browser_name}] V4 mascot HTTP != 200: {st_obj}"
+                if browser_name == "chromium":
+                    page.wait_for_timeout(160)
+                    page.screenshot(path=str(SHOTS_DIR / "58_v4_desktop_s0_hand_panel.png"))
 
                 # S6 s6-dse2015 with Algebra Cancel proof card + Darwin Bird mascot
                 page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()

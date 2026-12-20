@@ -3482,5 +3482,8 @@ export function initApp() {
 
   audioEngine.resetMonotonicClock(performance.now());
   draw();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { if (E.sc && E.st) draw(); });
+  }
   _rafId = requestAnimationFrame(frame);
 }
