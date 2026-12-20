@@ -277,34 +277,44 @@ const S0 = {
     }
     return lines;
   },
+  getContentBounds(st) {
+    const res = M.solvePlans(st.rateA, st.baseB, st.rateB, st.x);
+    const ix = res.intersection.classification === 'valid_practical' ? res.intersection.x : 10;
+    const xMax = Math.max(20, Math.min(80, Math.max(st.x ?? 0, ix) * 1.15));
+    const iy = res.intersection.classification === 'valid_practical' ? res.intersection.y : 1000;
+    const yMax = Math.max(2400, Math.min(12000, Math.max(res.yA ?? 0, res.yB ?? 0, iy) * 1.15));
+    return { x0: 0, x1: xMax, y0: 0, y1: yMax };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
-    const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(10, 8).axes({ xLabel: lang === 'en' ? 'Usage (GB)' : '用量（GB）', yLabel: lang === 'en' ? 'Fee ($)' : '月費（$）', stepX: 2, stepY: 400 });
     const res = M.solvePlans(st.rateA, st.baseB, st.rateB, st.x);
     p.line(st.rateA, 0, PAL.amber, { progress: st.pA, w: 3, label: 'A', labelX: 4 });
     p.line(st.rateB, st.baseB, PAL.pink, { progress: st.pB, w: 3, label: 'B', labelX: 16 });
-    const scanX = (opts.loopFrac ?? 0) * 20;
-    if (scanX > 0.05) {
+    const scanMin = Math.max(0, p.x0);
+    const scanMax = Math.max(scanMin + 0.1, p.x1);
+    const scanX = scanMin + (opts.loopFrac ?? 0) * (scanMax - scanMin);
+    if (scanX > scanMin + 0.05) {
       const scanA = st.rateA * scanX;
       const scanB = st.baseB + st.rateB * scanX;
-      p.seg(scanX, 0, scanX, Math.min(2400, Math.max(scanA, scanB)), 'rgba(34,211,238,.28)', { dash: [3, 4], w: 1.3 });
-      dot(c, p.X(scanX), p.Y(Math.min(2400, scanA)), 'rgba(251,191,36,.72)', 3.8, 10);
-      dot(c, p.X(scanX), p.Y(Math.min(2400, scanB)), 'rgba(244,114,182,.72)', 3.8, 10);
+      p.seg(scanX, Math.max(0, p.y0), scanX, Math.max(scanA, scanB), 'rgba(34,211,238,.28)', { dash: [3, 4], w: 1.3 });
+      p.pulseDot(scanX, scanA, 'rgba(251,191,36,.72)', 3.8, 10);
+      p.pulseDot(scanX, scanB, 'rgba(244,114,182,.72)', 3.8, 10);
     }
     p.seg(st.x, 0, st.x, Math.max(res.yA, res.yB), 'rgba(148,180,220,.42)', { dash: [4, 6], w: 1.6 });
     p.dot(st.x, res.yA, PAL.amber, 5.5);
     p.dot(st.x, res.yB, PAL.pink, 5.5);
-    if (!st.hideIntersection && st.showX > 0 && res.intersection.classification === 'valid_practical' && res.intersection.x <= 20) {
+    if (!st.hideIntersection && st.showX > 0 && res.intersection.classification === 'valid_practical') {
       const ix = res.intersection.x;
       const iy = res.intersection.y;
-      dot(c, p.X(ix), p.Y(iy), PAL.green, 7, 18);
+      if (p.isInside(ix, iy, 6)) p.pulseDot(ix, iy, PAL.green, 7, 18);
       p.dot(ix, iy, PAL.green, 5.5, { label: `(${fmtN(ix)} GB, $${fmtN(iy)})`, dx: -12, dy: -16, align: 'right', pill: true });
     } else if (res.intersection.classification === 'negative_algebraic_only') {
-      txt(c, lang === 'en' ? 'No break-even for x ≥ 0 (algebraic x < 0)' : 'x ≥ 0 範圍內無打和點（代數交點為負）', p.X(10), p.Y(2150), {
-        size: compact ? 12 : 14, color: PAL.amber, align: 'center', bold: true,
+      txt(c, lang === 'en' ? 'No break-even for x ≥ 0 (algebraic x < 0)' : 'x ≥ 0 範圍內無打和點（代數交點為負）', p.a.x + p.a.w / 2, p.a.y + 22, {
+        size: compact ? 12 : 14, color: PAL.amber, align: 'center', bold: true, pill: true, clampRect: p.a,
       });
     }
     panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
@@ -442,11 +452,25 @@ const S1 = {
       { t: res.perpendicular ? (lang === 'en' ? 'Perpendicular (A₁A₂+B₁B₂=0) ✓' : '兩線垂直 ✓') : 'Ax + By + C = 0', color: res.perpendicular ? PAL.green : PAL.dim, size: 12.5, bold: true },
     ];
   },
+  getContentBounds(st) {
+    const c1 = st.c1 ?? 2;
+    const L1 = M.lineGeneralFromSlopeIntercept(1, c1);
+    const L2 = st.lineKind === 'vertical' ? M.verticalLine(st.x0) : M.lineGeneralFromSlopeIntercept(st.m2, st.c2);
+    const res = M.classifyGeneralLines(L1, L2);
+    let x0 = -6, x1 = 6, y0 = -6, y1 = 6;
+    if (res.classification === 'unique' && res.intersection && Number.isFinite(res.intersection.x) && Number.isFinite(res.intersection.y)) {
+      const ix = Math.max(-40, Math.min(40, res.intersection.x));
+      const iy = Math.max(-40, Math.min(40, res.intersection.y));
+      x0 = Math.min(x0, ix); x1 = Math.max(x1, ix);
+      y0 = Math.min(y0, iy); y1 = Math.max(y1, iy);
+    }
+    return { x0, x1, y0, y1 };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
-    const p = (this._p = new Plot(c, W, H, -6, 6, -6, 6, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, -6, 6, -6, 6, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(12, 12).axes({ stepX: 2, stepY: 2 });
     const c1 = st.c1 ?? 2;
     const L1 = M.lineGeneralFromSlopeIntercept(1, c1);
@@ -455,14 +479,13 @@ const S1 = {
     p.generalLine(L2.A, L2.B, L2.C, PAL.pink, { w: 3, label: 'L₂' });
     const res = M.classifyGeneralLines(L1, L2);
     const loopT = opts.loopFrac ?? 0;
-    const pulseS = -5 + loopT * 10;
-    const pulse1Y = pulseS + c1;
-    if (pulse1Y >= -6 && pulse1Y <= 6) dot(c, p.X(pulseS), p.Y(pulse1Y), 'rgba(34,211,238,.78)', 4.2, 12);
+    const pulseS = p.x0 + loopT * (p.x1 - p.x0);
+    const pulseY = p.y1 - loopT * (p.y1 - p.y0);
+    p.pulseDot(pulseS, pulseS + c1, 'rgba(34,211,238,.78)', 4.2, 12);
     if (st.lineKind === 'vertical') {
-      dot(c, p.X(st.x0), p.Y(-pulseS), 'rgba(244,114,182,.78)', 4.2, 12);
+      p.pulseDot(st.x0, pulseY, 'rgba(244,114,182,.78)', 4.2, 12);
     } else {
-      const p2Y = st.m2 * pulseS + st.c2;
-      if (p2Y >= -6 && p2Y <= 6) dot(c, p.X(pulseS), p.Y(p2Y), 'rgba(244,114,182,.78)', 4.2, 12);
+      p.pulseDot(pulseS, st.m2 * pulseS + st.c2, 'rgba(244,114,182,.78)', 4.2, 12);
     }
     if (res.classification === 'unique') {
       p.dot(res.intersection.x, res.intersection.y, PAL.green, 6.5, {
@@ -474,8 +497,8 @@ const S1 = {
         res.classification === 'parallel'
           ? (lang === 'en' ? 'Parallel: 0 solutions' : '平行：無解')
           : (lang === 'en' ? 'Coincident: ∞ solutions' : '重合：無限多解'),
-        p.X(0), p.Y(4.8),
-        { size: 15, color: res.classification === 'parallel' ? PAL.amber : PAL.violet, align: 'center', bold: true }
+        p.a.x + p.a.w / 2, p.a.y + 24,
+        { size: 15, color: res.classification === 'parallel' ? PAL.amber : PAL.violet, align: 'center', bold: true, pill: true, clampRect: p.a }
       );
     }
     panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
@@ -766,6 +789,37 @@ const S2 = {
       { t: cls.perpendicular ? (lang === 'en' ? 'Perpendicular (90°) ✓' : '垂直 (90°) ✓') : (lang === 'en' ? 'Need m₁m₂ = −1' : '垂直條件：m₁m₂ = −1'), color: cls.perpendicular ? PAL.green : PAL.dim, size: 13, bold: true },
     ];
   },
+  getContentBounds(st) {
+    if (st.phase === 'mc') {
+      const c = st.c ?? 400;
+      const m = st.m ?? 60;
+      return { x0: 0, x1: 20, y0: 0, y1: Math.max(2400, Math.min(10000, Math.max(c, m * 20 + c) * 1.1)) };
+    }
+    let x0 = -6, x1 = 6, y0 = -6, y1 = 6;
+    if (st.phase === 'twopoint') {
+      for (const pt of [{ x: st.x1 ?? 0, y: st.y1 ?? 1 }, { x: st.x2 ?? 4, y: st.y2 ?? 3 }]) {
+        x0 = Math.min(x0, pt.x); x1 = Math.max(x1, pt.x);
+        y0 = Math.min(y0, pt.y); y1 = Math.max(y1, pt.y);
+      }
+      return { x0, x1, y0, y1 };
+    }
+    if (!st.hvPair) {
+      const m1 = st.phase === 'q' ? 0.5 : (st.m1 ?? 0.5);
+      const hasLine2 = st.phase !== 'q' || st.qChoice > 0;
+      if (hasLine2) {
+        const m2 = st.phase === 'q' ? (st.qChoice === 1 ? 0.5 : st.qChoice === 2 ? -2 : 2) : st.m2;
+        const c2 = st.phase === 'q' ? (st.qChoice === 1 ? -3 : st.qChoice === 2 ? 4 : 1) : 1;
+        const cls = M.classifyGeneralLines(M.lineGeneralFromSlopeIntercept(m1, 1), M.lineGeneralFromSlopeIntercept(m2, c2));
+        if (cls.intersection && Number.isFinite(cls.intersection.x) && Number.isFinite(cls.intersection.y)) {
+          const ix = Math.max(-40, Math.min(40, cls.intersection.x));
+          const iy = Math.max(-40, Math.min(40, cls.intersection.y));
+          x0 = Math.min(x0, ix); x1 = Math.max(x1, ix);
+          y0 = Math.min(y0, iy); y1 = Math.max(y1, iy);
+        }
+      }
+    }
+    return { x0, x1, y0, y1 };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
@@ -774,24 +828,23 @@ const S2 = {
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
     if (st.phase === 'mc') {
-      const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+      const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(10, 8).axes({ xLabel: 'x (GB)', yLabel: 'y ($)', stepX: 2, stepY: 400 });
       p.dashed((x) => 60 * x + 400, 'rgba(244,114,182,.5)');
       p.line(st.m, st.c, PAL.cyan, { w: 3 });
       const xA = 4, xB = 10, yA = st.m * xA + st.c, yB = st.m * xB + st.c;
       p.seg(xA, yA, xB, yA, PAL.amber, { dash: [4, 4], w: 1.8 });
       p.seg(xB, yA, xB, yB, PAL.green, { dash: [4, 4], w: 1.8 });
-      txt(c, `${lang === 'en' ? 'Run' : '橫距'} = 6`, (p.X(xA) + p.X(xB)) / 2, p.Y(yA) + 14, { size: 11.5, color: PAL.amber, align: 'center', pill: true });
-      txt(c, `${lang === 'en' ? 'Rise' : '縱距'} = ${fmtN(yB - yA)}`, p.X(xB) + 8, (p.Y(yA) + p.Y(yB)) / 2, { size: 11.5, color: PAL.green, pill: true });
-      const lx = loopT * 20;
-      const ly = st.m * lx + st.c;
-      if (ly >= 0 && ly <= 2400) dot(c, p.X(lx), p.Y(ly), PAL.cyan, 4.5, 14);
+      p.label(`${lang === 'en' ? 'Run' : '橫距'} = 6`, (xA + xB) / 2, yA, { dy: 14, size: 11.5, color: PAL.amber, align: 'center', pill: true });
+      p.label(`${lang === 'en' ? 'Rise' : '縱距'} = ${fmtN(yB - yA)}`, xB, (yA + yB) / 2, { dx: 8, size: 11.5, color: PAL.green, pill: true });
+      const lx = Math.max(0, p.x0) + loopT * Math.max(0.1, p.x1 - Math.max(0, p.x0));
+      p.pulseDot(lx, st.m * lx + st.c, PAL.cyan, 4.5, 14);
       p.dot(0, st.c, PAL.amber, 6, { label: `c = ${fmtN(st.c)}`, dx: 10, dy: -12 });
       panelR(c, W, 80, this.getTelemetry(st, lang, opts), { hidden: hideInfo });
       return;
     }
 
-    const p = (this._p = new Plot(c, W, H, -6, 6, -6, 6, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, -6, 6, -6, 6, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(12, 12).axes({ stepX: 2, stepY: 2 });
 
     if (st.phase === 'twopoint') {
@@ -802,12 +855,12 @@ const S2 = {
         p.generalLine(L.A, L.B, L.C, PAL.cyan, { w: 3, label: 'L' });
         const pxT = P1.x + (P2.x - P1.x) * loopT;
         const pyT = P1.y + (P2.y - P1.y) * loopT;
-        dot(c, p.X(pxT), p.Y(pyT), 'rgba(34,211,238,.78)', 4.5, 12);
+        p.pulseDot(pxT, pyT, 'rgba(34,211,238,.78)', 4.5, 12);
         if (!L.isVertical && !L.isHorizontal) {
           p.seg(P1.x, P1.y, P2.x, P1.y, PAL.amber, { dash: [4, 4], w: 1.6 });
           p.seg(P2.x, P1.y, P2.x, P2.y, PAL.green, { dash: [4, 4], w: 1.6 });
-          txt(c, `Δx=${fmtN(P2.x - P1.x)}`, (p.X(P1.x) + p.X(P2.x)) / 2, p.Y(P1.y) + 14, { size: 11, color: PAL.amber, align: 'center', pill: true });
-          txt(c, `Δy=${fmtN(P2.y - P1.y)}`, p.X(P2.x) + 8, (p.Y(P1.y) + p.Y(P2.y)) / 2, { size: 11, color: PAL.green, pill: true });
+          p.label(`Δx=${fmtN(P2.x - P1.x)}`, (P1.x + P2.x) / 2, P1.y, { dy: 14, size: 11, color: PAL.amber, align: 'center', pill: true });
+          p.label(`Δy=${fmtN(P2.y - P1.y)}`, P2.x, (P1.y + P2.y) / 2, { dx: 8, size: 11, color: PAL.green, pill: true });
         }
         if (st.showPerp) {
           const perp = M.perpendicularThroughPoint(L, P1);
@@ -819,7 +872,7 @@ const S2 = {
           }
         }
       } else {
-        txt(c, lang === 'en' ? 'P₁ = P₂ (drag points apart)' : '兩點重合（請拉開 P₁ 與 P₂）', p.X(0), p.Y(4.5), { size: 14, color: PAL.pink, align: 'center', bold: true, pill: true });
+        txt(c, lang === 'en' ? 'P₁ = P₂ (drag points apart)' : '兩點重合（請拉開 P₁ 與 P₂）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 14, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       }
       p.dot(P1.x, P1.y, PAL.green, 7.5, { label: `P₁(${fmtN(P1.x)},${fmtN(P1.y)})`, dx: 8, dy: -12, glow: 14 });
       p.dot(P2.x, P2.y, PAL.amber, 7.5, { label: `P₂(${fmtN(P2.x)},${fmtN(P2.y)})`, dx: 8, dy: 14, glow: 14 });
@@ -1084,6 +1137,42 @@ const S3 = {
       },
     ];
   },
+  getContentBounds(st) {
+    if (st.phase === 'garden') {
+      const P = st.fenceLen ?? 24;
+      const maxW = P / 2;
+      const maxA = (P * P) / 8;
+      const g = M.analyzeGarden(P, st.x);
+      return {
+        x0: Math.min(-1, g.width ?? 0),
+        x1: Math.max(maxW + 2.5, (g.width ?? 0) + 1),
+        y0: Math.min(-Math.max(18, maxA * 0.22), g.area ?? 0),
+        y1: Math.max(84, maxA * 1.18),
+      };
+    }
+    if (st.phase === 'vertex') {
+      const h = st.h ?? 0;
+      const k = st.k ?? 0;
+      return {
+        x0: Math.min(-6, h - 2),
+        x1: Math.max(6, h + 2),
+        y0: Math.min(-6, k - 2),
+        y1: Math.max(12, k + 2),
+      };
+    }
+    const dA = st.deltaA ?? 1;
+    const dK = st.deltaK ?? -1;
+    const L = st.L ?? 0;
+    let x0 = -2, x1 = 6, y0 = Math.min(-4, dK - 2, L - 1), y1 = Math.max(8, dK + 2, L + 1);
+    if (Math.abs(dA) >= 1e-9) {
+      const qRes = M.solveQuadraticHorizontal(dA, -4 * dA, 4 * dA + dK, L);
+      for (const pt of qRes.points) {
+        x0 = Math.min(x0, pt.x - 1);
+        x1 = Math.max(x1, pt.x + 1);
+      }
+    }
+    return { x0: Math.max(-40, x0), x1: Math.min(40, x1), y0: Math.max(-60, y0), y1: Math.min(60, y1) };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
@@ -1098,17 +1187,18 @@ const S3 = {
       const stacked = W < 540 || (W < 860 && H > 500);
       let garden, area;
       if (stacked) {
-        garden = { x: 14, y: 58, w: W - 28, h: 96 };
-        area = { x: 38, y: 174, w: W - 58, h: Math.max(120, H - 174 - 78) };
+        garden = { x: 14, y: 82, w: W - 28, h: 82 };
+        area = { x: 38, y: 186, w: W - 58, h: Math.max(120, H - 186 - 74) };
       } else {
         const rightRes = (W < 860 || hideInfo) ? 24 : 388;
         const gW = W < 860 ? Math.min(220, Math.round(W * 0.34)) : 300;
-        garden = { x: 24, y: W < 860 ? 52 : 84, w: gW, h: Math.max(120, H - (W < 860 ? 100 : 180)) };
+        const compY = H < 250 ? 44 : 74;
+        garden = { x: 24, y: W < 860 ? compY : 84, w: gW, h: Math.max(100, H - (W < 860 ? (compY + 48) : 180)) };
         area = {
           x: garden.x + garden.w + 34,
-          y: W < 860 ? 56 : 74,
+          y: W < 860 ? compY : 74,
           w: Math.max(200, W - (garden.x + garden.w + 34) - rightRes),
-          h: Math.max(120, H - (W < 860 ? 114 : 186)),
+          h: Math.max(100, H - (W < 860 ? (compY + 58) : 186)),
         };
       }
       const wallY = garden.y + 16;
@@ -1150,12 +1240,12 @@ const S3 = {
         txt(c, lang === 'en' ? `Invalid Garden (need 0 < x < ${fmtN(maxW)})` : `非有效花園（須滿足 0 < x < ${fmtN(maxW)}）`, garden.x + garden.w / 2, wallY + 42, { size: 13, color: PAL.pink, align: 'center', bold: true, pill: true });
       }
 
-      const p = (this._p = new Plot(c, W, H, -1, maxW + 2.5, -Math.max(18, maxA * 0.22), Math.max(84, maxA * 1.18), { area }));
+      const p = (this._p = new Plot(c, W, H, -1, maxW + 2.5, -Math.max(18, maxA * 0.22), Math.max(84, maxA * 1.18), { area, view: opts.view }));
       p.grid(14, 9).axes({ xLabel: 'x (m)', yLabel: 'A (m²)', stepX: maxW > 14 ? 4 : 2, stepY: maxA > 120 ? 40 : 20 });
-      p.dashed((x) => x * (P - 2 * x), 'rgba(244,114,182,.55)', { xMin: -1, xMax: 0 });
-      p.dashed((x) => x * (P - 2 * x), 'rgba(244,114,182,.55)', { xMin: maxW, xMax: maxW + 1.5 });
+      p.dashed((x) => x * (P - 2 * x), 'rgba(244,114,182,.55)', { xMin: p.x0, xMax: 0 });
+      p.dashed((x) => x * (P - 2 * x), 'rgba(244,114,182,.55)', { xMin: maxW, xMax: p.x1 });
       p.curve((x) => x * (P - 2 * x), PAL.amber, { xMin: 0, xMax: maxW, w: 3 });
-      dot(c, p.X(scanWidth), p.Y(scanWidth * (P - 2 * scanWidth)), 'rgba(251,191,36,.78)', 4, 10);
+      p.pulseDot(scanWidth, scanWidth * (P - 2 * scanWidth), 'rgba(251,191,36,.78)', 4, 10);
       for (const k of st.trace) p.dot(k, k * (P - 2 * k), 'rgba(34,211,238,.6)', 3);
       p.dot(g.width, g.area, g.domainStatus === 'valid' ? PAL.green : PAL.pink, 6.5);
       p.dot(optX, maxA, PAL.green, 5.5, { label: `(${fmtN(optX)}, ${fmtN(maxA)})`, dx: 8, dy: -14 });
@@ -1164,22 +1254,22 @@ const S3 = {
     }
 
     if (st.phase === 'vertex') {
-      const p = (this._p = new Plot(c, W, H, -6, 6, -6, 12, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+      const p = (this._p = new Plot(c, W, H, -6, 6, -6, 12, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(12, 9).axes({ stepX: 1, stepY: 2 });
       p.dashed((x) => x * x, 'rgba(148,163,184,.35)');
       const pInfo = M.analyzeParabola(st.a, st.h, st.k);
       if (!pInfo.isQuadratic) {
         p.generalLine(0, 1, -st.k, PAL.pink, { w: 3, label: `y = ${fmtN(st.k)}` });
-        txt(c, lang === 'en' ? 'a = 0 → Degenerate Line (No Vertex)' : 'a = 0 → 退化直線（無頂點）', p.X(0), p.Y(10.2), { size: 14, color: PAL.pink, align: 'center', bold: true, pill: true });
+        txt(c, lang === 'en' ? 'a = 0 → Degenerate Line (No Vertex)' : 'a = 0 → 退化直線（無頂點）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 14, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       } else {
         p.curve((x) => st.a * (x - st.h) * (x - st.h) + st.k, PAL.cyan, { w: 3 });
-        p.seg(st.h, -6, st.h, 12, 'rgba(244,114,182,.5)', { dash: [5, 6], w: 1.4 });
+        p.seg(st.h, p.y0, st.h, p.y1, 'rgba(244,114,182,.5)', { dash: [5, 6], w: 1.4 });
         const symDx = 0.4 + loopT * 2.4;
         const symY = st.a * symDx * symDx + st.k;
-        if (symY >= -6 && symY <= 12) {
+        if (symY >= p.y0 && symY <= p.y1) {
           p.seg(st.h - symDx, symY, st.h + symDx, symY, 'rgba(251,191,36,.35)', { dash: [3, 3], w: 1.2 });
-          dot(c, p.X(st.h - symDx), p.Y(symY), 'rgba(34,211,238,.75)', 3.8, 10);
-          dot(c, p.X(st.h + symDx), p.Y(symY), 'rgba(34,211,238,.75)', 3.8, 10);
+          p.pulseDot(st.h - symDx, symY, 'rgba(34,211,238,.75)', 3.8, 10);
+          p.pulseDot(st.h + symDx, symY, 'rgba(34,211,238,.75)', 3.8, 10);
         }
         p.dot(st.h, st.k, PAL.amber, 6, { label: `(${fmtN(st.h)}, ${fmtN(st.k)})`, dx: 10, dy: -14 });
       }
@@ -1189,15 +1279,15 @@ const S3 = {
 
     const dA = st.deltaA ?? 1;
     const dK = st.deltaK ?? -1;
-    const p = (this._p = new Plot(c, W, H, -2, 6, -4, 8, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, -2, 6, -4, 8, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(8, 12).axes({ stepX: 1, stepY: 2 });
     if (Math.abs(dA) < 1e-9) {
       p.generalLine(0, 1, -dK, PAL.cyan, { w: 3, label: `y = ${fmtN(dK)}` });
     } else {
       p.curve((x) => dA * (x - 2) * (x - 2) + dK, PAL.cyan, { w: 3 });
     }
-    p.seg(-2, st.L, 6, st.L, PAL.pink, { w: 2.4 });
-    dot(c, p.X(-2 + loopT * 8), p.Y(st.L), 'rgba(244,114,182,.75)', 4, 10);
+    p.generalLine(0, 1, -st.L, PAL.pink, { w: 2.4 });
+    p.pulseDot(p.x0 + loopT * (p.x1 - p.x0), st.L, 'rgba(244,114,182,.75)', 4, 10);
     if (Math.abs(dA) >= 1e-9) {
       const qRes = M.solveQuadraticHorizontal(dA, -4 * dA, 4 * dA + dK, st.L);
       for (const pt of qRes.points) {
@@ -1379,6 +1469,31 @@ const S4 = {
       },
     ];
   },
+  getContentBounds(st) {
+    let x0 = -8, x1 = 8, y0 = -8, y1 = 12;
+    if (st.phase === 'order') {
+      const r = M.seqOrderTransforms(st.order);
+      if (Number.isFinite(r.H) && Number.isFinite(r.K)) {
+        const rx = Math.max(-40, Math.min(40, r.H));
+        const ry = Math.max(-40, Math.min(40, r.K));
+        x0 = Math.min(x0, rx - 2); x1 = Math.max(x1, rx + 2);
+        y0 = Math.min(y0, ry - 2); y1 = Math.max(y1, ry + 2);
+      }
+    } else {
+      const xRef = st.refX ?? 4;
+      const yRef = M.evalFunctionFamily(st.family, xRef);
+      const mapped = M.transformPoint(xRef, yRef, st);
+      if (Number.isFinite(xRef) && Number.isFinite(yRef)) {
+        x0 = Math.min(x0, Math.max(-40, xRef - 1)); x1 = Math.max(x1, Math.min(40, xRef + 1));
+        y0 = Math.min(y0, Math.max(-40, yRef - 1)); y1 = Math.max(y1, Math.min(40, yRef + 1));
+      }
+      if (mapped.valid && Number.isFinite(mapped.x) && Number.isFinite(mapped.y)) {
+        x0 = Math.min(x0, Math.max(-40, mapped.x - 1)); x1 = Math.max(x1, Math.min(40, mapped.x + 1));
+        y0 = Math.min(y0, Math.max(-40, mapped.y - 1)); y1 = Math.max(y1, Math.min(40, mapped.y + 1));
+      }
+    }
+    return { x0, x1, y0, y1 };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
@@ -1386,7 +1501,7 @@ const S4 = {
     const compact = W < 860;
     const hideInfo = opts.showInfo === false;
     const loopT = opts.loopFrac ?? 0;
-    const p = (this._p = new Plot(c, W, H, -8, 8, -8, 12, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, -8, 8, -8, 12, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(16, 10).axes({ stepX: 2, stepY: 2 });
     if (st.phase === 'order') {
       const r = M.seqOrderTransforms(st.order);
@@ -1404,11 +1519,11 @@ const S4 = {
         p.seg(x0, y0, mapped.x, mapped.y, PAL.green, { dash: [4, 5], w: 1.6 });
         const pulseX = x0 + (mapped.x - x0) * loopT;
         const pulseY = y0 + (mapped.y - y0) * loopT;
-        dot(c, p.X(pulseX), p.Y(pulseY), 'rgba(52,211,153,.88)', 4.5, 14);
+        p.pulseDot(pulseX, pulseY, 'rgba(52,211,153,.88)', 4.5, 14);
         p.dot(mapped.x, mapped.y, PAL.green, 7, { label: `P′(${fmtN(mapped.x)}, ${fmtN(mapped.y)})`, dx: 8, dy: 14 });
       } else {
         p.dot(x0, y0, PAL.dim, 6.5, { label: `P(${fmtN(x0)}, ${fmtN(y0)})`, dx: 8, dy: -12 });
-        txt(c, lang === 'en' ? 'b = 0 invalid for horizontal scaling' : 'b = 0 時無法進行水平變換', p.X(0), p.Y(8), { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true });
+        txt(c, lang === 'en' ? 'b = 0 invalid for horizontal scaling' : 'b = 0 時無法進行水平變換', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       }
       this._handles = [{ id: 'P', x: p.X(x0), y: p.Y(y0) }];
     }
@@ -1578,6 +1693,20 @@ const S5 = {
     }
     return lines;
   },
+  getContentBounds(st) {
+    const lx = st.sx === 'log', ly = st.sy === 'log';
+    const b = st.base || 10;
+    const ds = st.dataset || 'power';
+    const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
+    const info = M.analyzeLogDataset(ds, b, st.sx, st.sy, lp);
+    const maxValidY = info.validPoints.reduce((acc, pt) => Math.max(acc, pt.y), 10);
+    const maxValidV = info.validPoints.reduce((acc, pt) => Math.max(acc, pt.v), 1);
+    const minU = ds === 'exp' ? (lx ? -0.3 : -0.4) : (lx ? -0.2 : 0);
+    const maxU = ds === 'exp' ? (lx ? (b === 2 ? 2.5 : 0.9) : 4.6) : (lx ? (b === 2 ? 3.5 : 1.1) : 10);
+    const minV = ds === 'exp' ? (ly ? -0.1 : 0) : (ly ? -0.2 : 0);
+    const maxV = ly ? Math.max(b === 2 ? 8 : 2.5, maxValidV * 1.18) : Math.max(ds === 'exp' ? 52 : 185, maxValidY * 1.15);
+    return { x0: minU, x1: maxU, y0: minV, y1: maxV };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     const compact = W < 860;
@@ -1589,17 +1718,12 @@ const S5 = {
     const lp = ds === 'exp' ? { k: st.expK ?? 3, aBase: st.expA ?? 2 } : { k: st.powerK ?? 2, n: st.powerN ?? 2 };
     const info = M.analyzeLogDataset(ds, b, st.sx, st.sy, lp);
 
-    const maxValidY = info.validPoints.reduce((acc, pt) => Math.max(acc, pt.y), 10);
-    const maxValidV = info.validPoints.reduce((acc, pt) => Math.max(acc, pt.v), 1);
-    const minU = ds === 'exp' ? (lx ? -0.3 : -0.4) : (lx ? -0.2 : 0);
-    const maxU = ds === 'exp' ? (lx ? (b === 2 ? 2.5 : 0.9) : 4.6) : (lx ? (b === 2 ? 3.5 : 1.1) : 10);
-    const minV = ds === 'exp' ? (ly ? -0.1 : 0) : (ly ? -0.2 : 0);
-    const maxV = ly ? Math.max(b === 2 ? 8 : 2.5, maxValidV * 1.18) : Math.max(ds === 'exp' ? 52 : 185, maxValidY * 1.15);
-    const p = (this._p = new Plot(c, W, H, minU, maxU, minV, maxV, { reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const { x0: minU, x1: maxU, y0: minV, y1: maxV } = this.getContentBounds(st);
+    const p = (this._p = new Plot(c, W, H, minU, maxU, minV, maxV, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(10, 8).axes({ xLabel: lx ? `log${b === 2 ? '₂' : ''} x` : 'x', yLabel: ly ? `log${b === 2 ? '₂' : ''} y` : 'y' });
     if (!lx && !ly) {
-      if (ds === 'exp') p.dashed((x) => lp.k * Math.pow(lp.aBase, x), 'rgba(34,211,238,.45)', { xMin: 0, xMax: 4.3 });
-      else p.dashed((x) => lp.k * Math.pow(Math.max(0, x), lp.n), 'rgba(34,211,238,.45)', { xMin: 0, xMax: 9.8 });
+      if (ds === 'exp') p.dashed((x) => lp.k * Math.pow(lp.aBase, Math.min(20, x)), 'rgba(34,211,238,.45)', { xMin: Math.max(0, p.x0), xMax: Math.min(18, Math.max(4.3, p.x1)) });
+      else p.dashed((x) => lp.k * Math.pow(Math.max(0, x), lp.n), 'rgba(34,211,238,.45)', { xMin: Math.max(0, p.x0), xMax: Math.min(40, Math.max(9.8, p.x1)) });
     }
     if (info.isLinearized && info.validPoints.length >= 2) {
       const vp = info.validPoints;
@@ -1608,7 +1732,7 @@ const S5 = {
         p.generalLine(L.A, L.B, L.C, PAL.green, { w: 2.8 });
         const scanU = vp[0].u + (vp[vp.length - 1].u - vp[0].u) * loopT;
         const scanV = vp[0].v + (vp[vp.length - 1].v - vp[0].v) * loopT;
-        dot(c, p.X(scanU), p.Y(scanV), 'rgba(52,211,153,.9)', 4.5, 14);
+        p.pulseDot(scanU, scanV, 'rgba(52,211,153,.9)', 4.5, 14);
       }
     }
     for (const pt of info.validPoints) {
@@ -1619,9 +1743,9 @@ const S5 = {
       txt(
         c,
         lang === 'en' ? `Domain guard: excluded ${badList} (x ≤ 0 undefined for log x)` : `正數定義域保護：已剔除 ${badList}（log x 須 x > 0）`,
-        p.X((minU + maxU) / 2),
-        p.Y(minV + (maxV - minV) * 0.88),
-        { size: compact ? 11 : 13, color: PAL.pink, align: 'center', bold: true, pill: true }
+        p.a.x + p.a.w / 2,
+        p.a.y + 22,
+        { size: compact ? 11 : 13, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a }
       );
     }
     panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
@@ -2010,10 +2134,11 @@ const S6 = {
       }
 
       const isApollonius = st.mode === 'apollonius';
-      const pxMin = isWideParabola ? -2 : isApollonius ? -3 : -2.5;
-      const pxMax = isWideParabola ? 18 : isApollonius ? 7 : 9.5;
-      const pyMin = isWideParabola ? -4 : isApollonius ? -1 : -3.5;
-      const pyMax = isWideParabola ? 16 : isApollonius ? 11 : 8.5;
+      const isCircle = st.mode === 'circle';
+      const pxMin = isWideParabola ? -2 : isApollonius ? -3 : isCircle ? -7 : -2.5;
+      const pxMax = isWideParabola ? 18 : isApollonius ? 7 : isCircle ? 7 : 9.5;
+      const pyMin = isWideParabola ? -4 : isApollonius ? -1 : isCircle ? -7 : -3.5;
+      const pyMax = isWideParabola ? 16 : isApollonius ? 11 : isCircle ? 7 : 8.5;
       const sPx = sliderCtrl({
         label: 'P.x', min: pxMin, max: pxMax, step: 0.25, value: Math.max(pxMin, Math.min(pxMax, st.px)),
         onInput: (v) => { st.px = v; api.explore(); api.check(); },
@@ -2516,6 +2641,70 @@ const S6 = {
       { t: ev.onLocus ? (lang === 'en' ? 'Equidistant to both lines ✓' : '與兩相交線等距 ✓') : (lang === 'en' ? 'Drag onto either bisector' : '拖至任一角平分線體驗等距'), color: ev.onLocus ? PAL.green : PAL.amber, size: 12.5, bold: true },
     ];
   },
+  getContentBounds(st) {
+    const mode = st.mode || 'bisector';
+    const P = { x: st.px ?? 0, y: st.py ?? 0 };
+    const cfg = resolveS6Config(st);
+    const ev = M.evaluateLocus(mode, P, cfg);
+    const box = { x0: P.x, x1: P.x, y0: P.y, y1: P.y };
+    const inc = (x, y) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      const cx = Math.max(-50, Math.min(50, x));
+      const cy = Math.max(-50, Math.min(50, y));
+      box.x0 = Math.min(box.x0, cx); box.x1 = Math.max(box.x1, cx);
+      box.y0 = Math.min(box.y0, cy); box.y1 = Math.max(box.y1, cy);
+    };
+    if (mode === 'circle' && cfg.A && Number.isFinite(cfg.r)) {
+      const r = Math.max(0.5, Math.min(40, cfg.r));
+      inc(cfg.A.x - r, cfg.A.y - r);
+      inc(cfg.A.x + r, cfg.A.y + r);
+    } else if (mode === 'diameter' && ev.valid && ev.center) {
+      const r = Math.min(40, ev.r);
+      inc(ev.center.x - r, ev.center.y - r);
+      inc(ev.center.x + r, ev.center.y + r);
+    } else if (mode === 'apollonius') {
+      inc(cfg.A.x, cfg.A.y);
+      inc(cfg.B.x, cfg.B.y);
+      if (ev.valid && !ev.isPerpBisector && ev.center) {
+        const r = Math.min(40, ev.r);
+        inc(ev.center.x - r, ev.center.y - r);
+        inc(ev.center.x + r, ev.center.y + r);
+      } else if (ev.midpoint) {
+        inc(ev.midpoint.x - 3, ev.midpoint.y - 3);
+        inc(ev.midpoint.x + 3, ev.midpoint.y + 3);
+      }
+    } else if (mode === 'bisector') {
+      inc(cfg.A.x, cfg.A.y);
+      inc(cfg.B.x, cfg.B.y);
+      if (ev.midpoint) { inc(ev.midpoint.x - 2, ev.midpoint.y - 2); inc(ev.midpoint.x + 2, ev.midpoint.y + 2); }
+    } else if (mode === 'parallel') {
+      if (ev.foot) inc(ev.foot.x, ev.foot.y);
+      const m = st.locusM ?? 0, k = st.locusRefK ?? 2, d = st.locusD ?? 2;
+      inc(0, k + d); inc(6, m * 6 + k - d); inc(0, k - d); inc(6, m * 6 + k + d);
+    } else if (mode === 'midline') {
+      if (ev.foot1) inc(ev.foot1.x, ev.foot1.y);
+      if (ev.foot2) inc(ev.foot2.x, ev.foot2.y);
+      inc(0, st.locusC1 ?? 5); inc(0, st.locusC2 ?? -1);
+      inc(6, (st.locusM ?? 0.5) * 6 + (st.locusC1 ?? 5));
+      inc(6, (st.locusM ?? 0.5) * 6 + (st.locusC2 ?? -1));
+    } else if (mode === 'parabola' && ev.valid) {
+      inc(cfg.focus.x, cfg.focus.y);
+      inc(ev.vertex.x, ev.vertex.y);
+      inc(cfg.focus.x, cfg.dirK);
+      const span = Math.abs(cfg.focus.y - cfg.dirK) * 1.6 + 3;
+      const xl = cfg.focus.x - span, xr = cfg.focus.x + span;
+      inc(xl, ev.a * xl * xl + ev.b * xl + ev.c);
+      inc(xr, ev.a * xr * xr + ev.b * xr + ev.c);
+    } else {
+      const Ox = st.locusOx ?? 0, Oy = st.locusOy ?? 0;
+      inc(Ox - 4, Oy - 4); inc(Ox + 4, Oy + 4);
+      if (ev.foot1) inc(ev.foot1.x, ev.foot1.y);
+      if (ev.foot2) inc(ev.foot2.x, ev.foot2.y);
+    }
+    if (box.x1 - box.x0 < 2) { box.x0 -= 1; box.x1 += 1; }
+    if (box.y1 - box.y0 < 2) { box.y0 -= 1; box.y1 += 1; }
+    return box;
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
@@ -2528,12 +2717,24 @@ const S6 = {
       st.parabolaWide || (st.locusFocusX ?? 3) > 6 || (st.locusFocusY ?? 4) > 6 || (st.locusDirK ?? 0) < -2.5
     );
     const isApollonius = mode === 'apollonius';
+    const isCircle = mode === 'circle';
+    const showAlgCard = mode === 'bisector' && Boolean(st.showAlgProof) && !compact && !hideInfo;
+    const algMaxW = Math.min(395, Math.max(260, W * 0.34));
+    const plotOpt = {
+      square: true,
+      reserveLeft: showAlgCard ? (16 + algMaxW + 14) : 0,
+      reserveRight: (compact || hideInfo) ? 0 : 290,
+      view: opts.view,
+    };
     const p = (this._p = isWideParabola
-      ? new Plot(c, W, H, -2, 18, -4, 16, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 })
+      ? new Plot(c, W, H, -2, 18, -4, 16, plotOpt)
       : isApollonius
-        ? new Plot(c, W, H, -3, 7, -1, 11, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 })
-        : new Plot(c, W, H, -3, 10, -4, 9, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
-    p.grid(isWideParabola || isApollonius ? 10 : 13, isWideParabola || isApollonius ? 10 : 13).axes({ stepX: isWideParabola ? 4 : 2, stepY: isWideParabola ? 4 : 2 });
+        ? new Plot(c, W, H, -3, 7, -1, 11, plotOpt)
+        : isCircle
+          ? new Plot(c, W, H, -7, 7, -7, 7, plotOpt)
+          : new Plot(c, W, H, -3, 10, -4, 9, plotOpt));
+    p.grid(isWideParabola || isApollonius ? 10 : isCircle ? 14 : 13, isWideParabola || isApollonius ? 10 : isCircle ? 14 : 13)
+      .axes({ stepX: isWideParabola ? 4 : 2, stepY: isWideParabola ? 4 : 2 });
 
     const P = { x: st.px, y: st.py };
     const cfg = resolveS6Config(st);
@@ -2563,7 +2764,7 @@ const S6 = {
         p.rightAngle(mid.x, mid.y, { x: (B.x - A.x) / abLen, y: (B.y - A.y) / abLen }, { x: ux, y: uy }, PAL.amber, 0.45);
         p.dot(mid.x, mid.y, PAL.white, 4, { label: `M(${fmtN(mid.x)},${fmtN(mid.y)})`, dx: -10, dy: -14, align: 'right', size: 11, pill: true });
         const s = -4 + loopT * 8;
-        dot(c, p.X(mid.x + s * ux), p.Y(mid.y + s * uy), 'rgba(255,213,138,.88)', 4.5, 12);
+        p.pulseDot(mid.x + s * ux, mid.y + s * uy, 'rgba(255,213,138,.88)', 4.5, 12);
       }
       p.seg(P.x, P.y, A.x, A.y, 'rgba(156,201,255,.58)', { dash: [4, 5], w: 1.4 });
       p.seg(P.x, P.y, B.x, B.y, 'rgba(156,201,255,.58)', { dash: [4, 5], w: 1.4 });
@@ -2601,7 +2802,7 @@ const S6 = {
           p.arc(ev.center.x, ev.center.y, ev.r, PAL.pink, { w: 2.4 });
           p.dot(ev.center.x, ev.center.y, PAL.gold, 4.5, { label: `C(${ev.centerFrac.x},${ev.centerFrac.y})`, dx: -8, dy: -14, align: 'right', size: 11 });
           const theta = loopT * Math.PI * 2;
-          dot(c, p.X(ev.center.x + ev.r * Math.cos(theta)), p.Y(ev.center.y + ev.r * Math.sin(theta)), 'rgba(255,213,138,.9)', 4.6, 12);
+          p.pulseDot(ev.center.x + ev.r * Math.cos(theta), ev.center.y + ev.r * Math.sin(theta), 'rgba(255,213,138,.9)', 4.6, 12);
         }
       }
       const cAboveB = Boolean(!ev.isPerpBisector && ev.center && ev.center.y >= B.y);
@@ -2637,10 +2838,13 @@ const S6 = {
       if (revealLocus && ev.valid) {
         p.arc(A.x, A.y, r, PAL.pink, { w: 2.2 });
         const theta = loopT * Math.PI * 2;
-        dot(c, p.X(A.x + r * Math.cos(theta)), p.Y(A.y + r * Math.sin(theta)), 'rgba(244,114,182,.85)', 4.5, 12);
+        p.pulseDot(A.x + r * Math.cos(theta), A.y + r * Math.sin(theta), 'rgba(244,114,182,.85)', 4.5, 12);
       }
       p.seg(P.x, P.y, A.x, A.y, 'rgba(148,180,220,.55)', { dash: [4, 5], w: 1.4 });
-      p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, { dx: 8, dy: 0, size: 12, color: PAL.cyan });
+      const paHoriz = Math.abs(P.x - A.x) >= Math.abs(P.y - A.y);
+      p.label(`PA=${fmtN(ev.PA)}`, (P.x + A.x) / 2, (P.y + A.y) / 2, {
+        dx: paHoriz ? 0 : 16, dy: paHoriz ? -16 : 0, size: 12, color: PAL.cyan, align: 'center', pill: true,
+      });
     } else if (mode === 'diameter') {
       const A = cfg.A, B = cfg.B;
       p.seg(A.x, A.y, B.x, B.y, 'rgba(226,232,240,.5)', { w: 2 });
@@ -2648,7 +2852,7 @@ const S6 = {
         p.arc(ev.center.x, ev.center.y, ev.r, PAL.pink, { w: 2.2 });
         p.dot(ev.center.x, ev.center.y, PAL.white, 3.8, { label: `M(${fmtN(ev.center.x)},${fmtN(ev.center.y)})`, dx: 0, dy: 16, align: 'center', size: 11 });
         const theta = loopT * Math.PI * 2;
-        dot(c, p.X(ev.center.x + ev.r * Math.cos(theta)), p.Y(ev.center.y + ev.r * Math.sin(theta)), 'rgba(244,114,182,.85)', 4.5, 12);
+        p.pulseDot(ev.center.x + ev.r * Math.cos(theta), ev.center.y + ev.r * Math.sin(theta), 'rgba(244,114,182,.85)', 4.5, 12);
       }
       p.seg(P.x, P.y, A.x, A.y, 'rgba(148,180,220,.6)', { dash: [4, 5], w: 1.5 });
       p.seg(P.x, P.y, B.x, B.y, 'rgba(148,180,220,.6)', { dash: [4, 5], w: 1.5 });
@@ -2661,16 +2865,21 @@ const S6 = {
         );
       }
       for (const [lbl, pt] of [[`A(${fmtN(A.x)},${fmtN(A.y)})`, A], [`B(${fmtN(B.x)},${fmtN(B.y)})`, B]]) {
-        c.save();
-        c.beginPath();
-        c.arc(p.X(pt.x), p.Y(pt.y), 6.5, 0, Math.PI * 2);
-        c.fillStyle = '#03050a';
-        c.fill();
-        c.lineWidth = 2.4;
-        c.strokeStyle = PAL.pink;
-        c.stroke();
-        c.restore();
-        p.label(lbl, pt.x, pt.y, { dx: pt === A ? -8 : 8, dy: 15, size: 11.5, color: PAL.pink, align: pt === A ? 'right' : 'left' });
+        if (p.isInside(pt.x, pt.y, 8)) {
+          c.save();
+          c.beginPath();
+          c.rect(p.a.x - 10, p.a.y - 10, p.a.w + 20, p.a.h + 20);
+          c.clip();
+          c.beginPath();
+          c.arc(p.X(pt.x), p.Y(pt.y), 6.5, 0, Math.PI * 2);
+          c.fillStyle = '#03050a';
+          c.fill();
+          c.lineWidth = 2.4;
+          c.strokeStyle = PAL.pink;
+          c.stroke();
+          c.restore();
+          p.label(lbl, pt.x, pt.y, { dx: pt === A ? -8 : 8, dy: 15, size: 11.5, color: PAL.pink, align: pt === A ? 'right' : 'left' });
+        }
       }
       if (ev.isExcludedEndpoint) {
         txt(
@@ -2700,7 +2909,7 @@ const S6 = {
           const ux = -ln.B / len, uy = ln.A / len;
           const lx = 3 + (-2 + loopT * 7) * ux;
           const rx = ln.B !== 0 ? (-ln.C - ln.A * lx) / ln.B : -ln.C / ln.A;
-          dot(c, p.X(lx), p.Y(rx), active ? 'rgba(244,114,182,.9)' : 'rgba(244,114,182,.5)', active ? 4.4 : 3.4, 10);
+          p.pulseDot(lx, rx, active ? 'rgba(244,114,182,.9)' : 'rgba(244,114,182,.5)', active ? 4.4 : 3.4, 10);
         });
       }
       if (ev.foot) {
@@ -2730,9 +2939,9 @@ const S6 = {
       p.dot(0, c2, PAL.cyan, 4.5);
       if (revealLocus && ev.valid && ev.line) {
         p.generalLine(ev.line.A, ev.line.B, ev.line.C, PAL.pink, { dash: [6, 6], w: 2.5, label: `Γ: ${ev.line.label}`, labelX: 5.2 });
-        const sx = -1 + loopT * 9;
+        const sx = p.x0 + loopT * (p.x1 - p.x0);
         const sy = m * sx + (c1 + c2) / 2;
-        dot(c, p.X(sx), p.Y(sy), 'rgba(244,114,182,.85)', 4.5, 12);
+        p.pulseDot(sx, sy, 'rgba(244,114,182,.85)', 4.5, 12);
       }
       const n1 = Math.hypot(L1.A, L1.B) || 1;
       if (ev.foot1) {
@@ -2766,9 +2975,9 @@ const S6 = {
       if (revealLocus && ev.valid) {
         p.curve((x) => ev.a * x * x + ev.b * x + ev.c, PAL.pink, { xMin: p.x0, xMax: p.x1, dash: [6, 5], w: 2.4 });
         p.dot(ev.vertex.x, ev.vertex.y, PAL.white, 4.2, { label: `V(${fmtN(ev.vertex.x)},${fmtN(ev.vertex.y)})`, dx: -8, dy: ev.opens === 'up' ? 14 : -14, align: 'right', size: 11 });
-        const sx = fx - (isWideParabola ? 7 : 4) + loopT * (isWideParabola ? 14 : 8);
+        const sx = p.x0 + loopT * (p.x1 - p.x0);
         const sy = ev.a * sx * sx + ev.b * sx + ev.c;
-        if (sy >= p.y0 && sy <= p.y1) dot(c, p.X(sx), p.Y(sy), 'rgba(244,114,182,.85)', 4.5, 12);
+        p.pulseDot(sx, sy, 'rgba(244,114,182,.85)', 4.5, 12);
       }
       const N = { x: P.x, y: dk };
       p.seg(P.x, P.y, fx, fy, PAL.amber, { dash: [4, 5], w: 1.5 });
@@ -2815,8 +3024,9 @@ const S6 = {
           p.generalLine(bis.A, bis.B, bis.C, col, { dash: [6, 6], w: active ? 2.8 : 1.8, label: `Γ${idx === 0 ? '₁' : '₂'}: ${bis.label}`, labelX: isNeg ? -1.4 : 6.0 });
           const len = Math.hypot(-bis.B, bis.A) || 1;
           const ux = -bis.B / len, uy = bis.A / len;
-          const s = -3 + loopT * 8;
-          dot(c, p.X(inter.x + s * ux), p.Y(inter.y + s * uy), active ? 'rgba(244,114,182,.9)' : 'rgba(244,114,182,.5)', active ? 4.3 : 3.2, 10);
+          const span = Math.max(p.x1 - p.x0, p.y1 - p.y0);
+          const s = -span * 0.45 + loopT * span * 0.9;
+          p.pulseDot(inter.x + s * ux, inter.y + s * uy, active ? 'rgba(244,114,182,.9)' : 'rgba(244,114,182,.5)', active ? 4.3 : 3.2, 10);
         });
         if (ev.lines.length === 2 && ev.lines[0].dir && ev.lines[1].dir) {
           p.rightAngle(inter.x, inter.y, ev.lines[0].dir, ev.lines[1].dir, PAL.pink, 0.42);
@@ -3206,6 +3416,54 @@ const S7 = {
       { t: `${res.points.length} ${lang === 'en' ? 'intersections' : '個交點'} (${relLabel})`, color: col, size: 13, bold: true },
     ];
   },
+  getContentBounds(st) {
+    if (st.phase === 'cross') {
+      if (st.crossKind === 'tangent2024') {
+        const G = { h: 3, k: -5, r: Math.sqrt(65) };
+        const U = { x: st.extUx ?? 10, y: st.extUy ?? 4 };
+        let x0 = Math.min(G.h - G.r, U.x - 1), x1 = Math.max(G.h + G.r, U.x + 1);
+        let y0 = Math.min(G.k - G.r, U.y - 1), y1 = Math.max(G.k + G.r, U.y + 1);
+        const tan = M.solveExternalTangents(G, U);
+        if (tan.valid && Number.isFinite(tan.circumRadius)) {
+          const cr = Math.min(40, tan.circumRadius);
+          x0 = Math.min(x0, tan.circumCenter.x - cr);
+          x1 = Math.max(x1, tan.circumCenter.x + cr);
+          y0 = Math.min(y0, tan.circumCenter.y - cr);
+          y1 = Math.max(y1, tan.circumCenter.y + cr);
+        }
+        return { x0: Math.max(-50, x0), x1: Math.min(50, x1), y0: Math.max(-50, y0), y1: Math.min(50, y1) };
+      }
+      return { x0: -7, x1: 13, y0: -8, y1: 12 };
+    }
+    if (st.phase === 'general') {
+      const ci = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff);
+      if (ci.status === 'real_circle' && Number.isFinite(ci.r)) {
+        const r = Math.max(1, Math.min(40, ci.r));
+        return { x0: ci.h - r, x1: ci.h + r, y0: ci.k - r, y1: ci.k + r };
+      }
+      if (ci.status === 'point_circle' && Number.isFinite(ci.h) && Number.isFinite(ci.k)) {
+        return { x0: ci.h - 4, x1: ci.h + 4, y0: ci.k - 4, y1: ci.k + 4 };
+      }
+      return { x0: -8, x1: 12, y0: -8, y1: 12 };
+    }
+    const m = st.lineM ?? 1;
+    const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert) : M.lineGeneralFromSlopeIntercept(m, st.lineB);
+    const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+    let x0 = -8, x1 = 8, y0 = -8, y1 = 8;
+    if (res.foot && Number.isFinite(res.foot.x) && Number.isFinite(res.foot.y)) {
+      x0 = Math.min(x0, Math.max(-40, res.foot.x - 1));
+      x1 = Math.max(x1, Math.min(40, res.foot.x + 1));
+      y0 = Math.min(y0, Math.max(-40, res.foot.y - 1));
+      y1 = Math.max(y1, Math.min(40, res.foot.y + 1));
+    }
+    for (const pt of res.points) {
+      x0 = Math.min(x0, Math.max(-40, pt.x - 1));
+      x1 = Math.max(x1, Math.min(40, pt.x + 1));
+      y0 = Math.min(y0, Math.max(-40, pt.y - 1));
+      y1 = Math.max(y1, Math.min(40, pt.y + 1));
+    }
+    return { x0, x1, y0, y1 };
+  },
   render(c, W, H, st, _time, lang, opts = {}) {
     bg(c, W, H, { time: _time, reducedMotion: opts.reducedMotion });
     this._st = st;
@@ -3215,7 +3473,7 @@ const S7 = {
     const loopT = opts.loopFrac ?? 0;
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
-        const p = (this._p = new Plot(c, W, H, -10, 18, -16, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+        const p = (this._p = new Plot(c, W, H, -10, 18, -16, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
         p.grid(14, 14).axes({ stepX: 4, stepY: 4 });
         const G = { h: 3, k: -5, r: Math.sqrt(65) };
         const U = { x: st.extUx ?? 10, y: st.extUy ?? 4 };
@@ -3248,7 +3506,7 @@ const S7 = {
         return;
       }
 
-      const p = (this._p = new Plot(c, W, H, -9, 15, -10, 14, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+      const p = (this._p = new Plot(c, W, H, -9, 15, -10, 14, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(12, 12).axes({ stepX: 4, stepY: 4 });
       const G = { x: 3, y: 2 };
       const r = 10;
@@ -3279,28 +3537,28 @@ const S7 = {
       return;
     }
     if (st.phase === 'general') {
-      const p = (this._p = new Plot(c, W, H, -8, 12, -8, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+      const p = (this._p = new Plot(c, W, H, -8, 12, -8, 12, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
       p.grid(10, 10).axes({ stepX: 2, stepY: 2 });
       const ci = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff);
       if (ci.status === 'invalid') {
-        txt(c, lang === 'en' ? 'k = 0: Linear equation (not a circle)' : 'k = 0：退化為直線（並非圓方程）', p.X(2), p.Y(10), { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true });
+        txt(c, lang === 'en' ? 'k = 0: Linear equation (not a circle)' : 'k = 0：退化為直線（並非圓方程）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       } else if (ci.status === 'real_circle') {
         p.arc(ci.h, ci.k, ci.r, PAL.cyan, { w: 3 });
         const ang = loopT * Math.PI * 2;
         const rx = ci.h + ci.r * Math.cos(ang), ry = ci.k + ci.r * Math.sin(ang);
         p.seg(ci.h, ci.k, rx, ry, PAL.green, { dash: [5, 5], w: 1.6 });
-        dot(c, p.X(rx), p.Y(ry), 'rgba(52,211,153,.88)', 4.5, 12);
+        p.pulseDot(rx, ry, 'rgba(52,211,153,.88)', 4.5, 12);
         p.dot(ci.h, ci.k, PAL.amber, 6, { label: `(${fmtN(ci.h)}, ${fmtN(ci.k)}), r=${fmtN(ci.r)}`, dx: 8, dy: -14 });
       } else if (ci.status === 'point_circle') {
         p.dot(ci.h, ci.k, PAL.amber, 8, { label: lang === 'en' ? `Point Circle (${fmtN(ci.h)}, ${fmtN(ci.k)})` : `點圓 (${fmtN(ci.h)}, ${fmtN(ci.k)})`, dx: 10, dy: -14, glow: 18 });
       } else {
-        txt(c, lang === 'en' ? 'r² < 0: No Real Circle (Empty Locus)' : 'r² < 0：虛圓（沒有實數軌跡）', p.X(2), p.Y(10), { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true });
+        txt(c, lang === 'en' ? 'r² < 0: No Real Circle (Empty Locus)' : 'r² < 0：虛圓（沒有實數軌跡）', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       }
       panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
       return;
     }
 
-    const p = (this._p = new Plot(c, W, H, -8, 8, -8, 8, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+    const p = (this._p = new Plot(c, W, H, -8, 8, -8, 8, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(16, 16).axes({ stepX: 2, stepY: 2 });
     p.arc(0, 0, 5, PAL.cyan, { w: 3 });
     p.dot(0, 0, PAL.amber, 5, { label: 'O', dx: 8, dy: 12 });
@@ -3322,7 +3580,7 @@ const S7 = {
       }
     }
     const circAng = loopT * Math.PI * 2;
-    dot(c, p.X(5 * Math.cos(circAng)), p.Y(5 * Math.sin(circAng)), 'rgba(34,211,238,.55)', 3.5, 10);
+    p.pulseDot(5 * Math.cos(circAng), 5 * Math.sin(circAng), 'rgba(34,211,238,.55)', 3.5, 10);
     for (const pt of res.points) {
       p.dot(pt.x, pt.y, res.relation === 'tangent' ? PAL.amber : PAL.green, 7, {
         label: `(${fmtN(pt.x)}, ${fmtN(pt.y)})`, dx: 8, dy: -12,
@@ -3744,6 +4002,36 @@ const S8 = {
     }
     return lines;
   },
+  getContentBounds(st) {
+    const A = { x: st.ax ?? 0, y: st.ay ?? 0 };
+    const B = { x: st.bx ?? 8, y: st.by ?? 0 };
+    const C = { x: st.cx ?? 2, y: st.cy ?? 6 };
+    let x0 = Math.min(A.x, B.x, C.x), x1 = Math.max(A.x, B.x, C.x);
+    let y0 = Math.min(A.y, B.y, C.y), y1 = Math.max(A.y, B.y, C.y);
+    const t = M.analyzeTriangleCentres(A, B, C);
+    if (t.valid) {
+      const refX = t.G.x, refY = t.G.y;
+      const incClamped = (px, py) => {
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+        const cx = Math.max(refX - 50, Math.min(refX + 50, px));
+        const cy = Math.max(refY - 50, Math.min(refY + 50, py));
+        x0 = Math.min(x0, cx); x1 = Math.max(x1, cx);
+        y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+      };
+      incClamped(t.G.x, t.G.y);
+      incClamped(t.I.x, t.I.y);
+      incClamped(t.O.x, t.O.y);
+      incClamped(t.H.x, t.H.y);
+      const showCirc = st.active === 'O' || st.showAll;
+      if (showCirc && Number.isFinite(t.R) && t.R <= 40) {
+        incClamped(t.O.x - t.R, t.O.y - t.R);
+        incClamped(t.O.x + t.R, t.O.y + t.R);
+      }
+    }
+    if (x1 - x0 < 4) { x0 -= 2; x1 += 2; }
+    if (y1 - y0 < 4) { y0 -= 2; y1 += 2; }
+    return { x0, x1, y0, y1 };
+  },
   render(c, W, H, st, time, lang, opts = {}) {
     bg(c, W, H, { time, reducedMotion: opts.reducedMotion });
     this._st = st;
@@ -3752,8 +4040,8 @@ const S8 = {
     const loopT = opts.loopFrac ?? 0;
     const wideView = st.show2019Bisector || Math.max(st.ax, st.bx, st.cx) > 10.5 || Math.max(st.ay, st.by, st.cy) > 10.5;
     const p = (this._p = wideView
-      ? new Plot(c, W, H, -2, 16, -3, 15, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 })
-      : new Plot(c, W, H, -5, 11, -5, 11, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290 }));
+      ? new Plot(c, W, H, -2, 16, -3, 15, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view })
+      : new Plot(c, W, H, -5, 11, -5, 11, { square: true, reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
     p.grid(wideView ? 18 : 16, wideView ? 18 : 16).axes({ stepX: 2, stepY: 2 });
     this._handles = [
       { id: 'A', x: p.X(st.ax), y: p.Y(st.ay) },
@@ -3764,7 +4052,7 @@ const S8 = {
     const t = M.analyzeTriangleCentres(A, B, C);
     if (!t.valid) {
       for (const h of this._handles) p.dot(h.id === 'A' ? st.ax : h.id === 'B' ? st.bx : st.cx, h.id === 'A' ? st.ay : h.id === 'B' ? st.by : st.cy, PAL.white, 6, { label: h.id, dx: -14, dy: -12 });
-      txt(c, lang === 'en' ? 'Collinear points: drag apart to form △' : '三點共線：拉開頂點以形成三角形', p.X(3), p.Y(8), { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true });
+      txt(c, lang === 'en' ? 'Collinear points: drag apart to form △' : '三點共線：拉開頂點以形成三角形', p.a.x + p.a.w / 2, p.a.y + 24, { size: 15, color: PAL.pink, align: 'center', bold: true, pill: true, clampRect: p.a });
       panelR(c, W, 80, this.getTelemetry(st, lang), { hidden: hideInfo });
       return;
     }
@@ -3842,7 +4130,7 @@ const S8 = {
         if (s >= 6) {
           p.dot(mAB.x, mAB.y, PAL.amber, 4.5, { label: 'M_AB', dx: 6, dy: 12 });
           p.seg(C.x, C.y, mAB.x, mAB.y, 'rgba(251,191,36,.55)', { dash: [4, 4], w: 1.6 });
-          txt(c, '2 : 1', p.X((A.x + t.G.x) / 2), p.Y((A.y + t.G.y) / 2) - 10, { size: 11.5, color: PAL.amber, align: 'center', bold: true, pill: true });
+          p.label('2 : 1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dy: -10, size: 11.5, color: PAL.amber, align: 'center', bold: true, pill: true });
         }
         if (s >= 7) {
           p.seg(t.G.x, t.G.y, A.x, A.y, PAL.green, { dash: [4, 4], w: 1.4 });
@@ -3906,7 +4194,7 @@ const S8 = {
           const footAB = M.footOfPerpendicular(t.I, A, B);
           if (footAB.valid) {
             p.seg(t.I.x, t.I.y, footAB.x, footAB.y, PAL.amber, { dash: [3, 4], w: 1.8 });
-            txt(c, `r = ${fmtN(t.r)}`, p.X(t.I.x) + 8, (p.Y(t.I.y) + p.Y(footAB.y)) / 2, { size: 11.5, color: PAL.amber, pill: true });
+            p.label(`r = ${fmtN(t.r)}`, t.I.x, (t.I.y + footAB.y) / 2, { dx: 8, size: 11.5, color: PAL.amber, pill: true });
           }
         }
       } else if (act === 'G') {
@@ -3919,15 +4207,18 @@ const S8 = {
         p.longLine(t.O.x, t.O.y, t.H.x - t.O.x, t.H.y - t.O.y, 'rgba(251,191,36,.75)', { dash: [6, 6], w: 1.8 });
         const ex = t.O.x + (t.H.x - t.O.x) * loopT;
         const ey = t.O.y + (t.H.y - t.O.y) * loopT;
-        dot(c, p.X(ex), p.Y(ey), 'rgba(251,191,36,.8)', 3.8, 10);
+        p.pulseDot(ex, ey, 'rgba(251,191,36,.8)', 3.8, 10);
       }
 
       const showC = (k, pt, col, dx, dy, align = 'left') => {
         if (!st.showAll && st.active !== k) return;
         const outTag = t.outside[k] ? (lang === 'en' ? ' (OUT)' : ' (形外)') : '';
         p.dot(pt.x, pt.y, col, st.active === k ? 7 : 5.5, { label: `${k}${outTag}`, dx, dy, align, glow: 14 });
-        if (st.active === k) {
+        if (st.active === k && p.isInside(pt.x, pt.y, 16)) {
           c.save();
+          c.beginPath();
+          c.rect(p.a.x - 2, p.a.y - 2, p.a.w + 4, p.a.h + 4);
+          c.clip();
           c.strokeStyle = col;
           c.lineWidth = 1.3;
           c.globalAlpha = 0.65;

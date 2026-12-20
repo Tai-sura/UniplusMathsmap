@@ -67,7 +67,17 @@ import {
 } from '../src/tutorEngine.js';
 import { resolveLabSubtitle, resolveTutorCue } from '../src/tutorCues.js';
 import { SCENES } from '../src/scenes.js';
-import { Plot } from '../src/plotEngine.js';
+import {
+  Plot,
+  VIEW_MIN_ZOOM,
+  VIEW_MAX_ZOOM,
+  normalizeView,
+  computeBaseViewport,
+  applyViewportTransform,
+  zoomViewAtPoint,
+  computeFitView,
+  isContentClipped,
+} from '../src/plotEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ENGINE_PATH = path.resolve(__dirname, '../src/mathEngine.js');
@@ -2173,6 +2183,63 @@ defineTest('MAT-080', 'evaluateLocus rejects off-locus points and accepts exact 
   approx(onApoHalf.ratio, 0.5, 1e-12, 'exact Apollonius k=0.5 ratio');
 });
 
+// MAT-081: Widescreen 1:1 viewport math, zoom/pan aspect invariance, cursor anchor & fit/clip
+defineTest('MAT-081', 'Viewport helpers maintain widescreen sx === sy, anchor zoom invariance, fit & clip detection', () => {
+  const area = { x: 74, y: 70, w: 720, h: 320 };
+  const base = computeBaseViewport(-7, 7, -7, 7, area, true);
+  assert.ok(base.x0 <= -7 && base.x1 >= 7 && base.y0 <= -7 && base.y1 >= 7, 'requested box inside base viewport');
+  approx(area.w / (base.x1 - base.x0), area.h / (base.y1 - base.y0), 1e-9, 'widescreen base sx === sy');
+  assert.ok(base.x1 - base.x0 > base.y1 - base.y0, 'world X expands to fill wide rectangle');
+
+  for (const z of [VIEW_MIN_ZOOM, 0.5, 1, 1.8, 3.5, VIEW_MAX_ZOOM]) {
+    const tr = applyViewportTransform(base, { zoom: z, panX: 2.3, panY: -1.7 });
+    approx(area.w / (tr.x1 - tr.x0), area.h / (tr.y1 - tr.y0), 1e-9, `zoom=${z} keeps sx === sy`);
+  }
+  assert.equal(normalizeView({ zoom: 0.01 }).zoom, VIEW_MIN_ZOOM);
+  assert.equal(normalizeView({ zoom: 99 }).zoom, VIEW_MAX_ZOOM);
+
+  const stub = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() {}, fillText() {}, fill() {}, rect() {}, clip() {}, arcTo() {},
+    closePath() {},
+    measureText: () => ({ width: 20 }),
+  };
+  const plot0 = new Plot(stub, 1280, 450, -7, 7, -7, 7, { square: true, reserveRight: 290, view: { zoom: 1.4, panX: 1, panY: -0.5 } });
+  const qx = plot0.a.x + plot0.a.w * 0.73;
+  const qy = plot0.a.y + plot0.a.h * 0.29;
+  const wxBefore = plot0.invX(qx);
+  const wyBefore = plot0.invY(qy);
+  const nextV = zoomViewAtPoint(plot0, { zoom: 1.4, panX: 1, panY: -0.5 }, 1.6, qx, qy);
+  const plot1 = new Plot(stub, 1280, 450, -7, 7, -7, 7, { square: true, reserveRight: 290, view: nextV });
+  approx(plot1.invX(qx), wxBefore, 1e-9, 'cursor-anchor world X invariant');
+  approx(plot1.invY(qy), wyBefore, 1e-9, 'cursor-anchor world Y invariant');
+
+  // Zoomed-in circle r=5.5 clips; computeFitView restores full visibility
+  const circleBounds = { x0: -5.5, x1: 5.5, y0: -5.5, y1: 5.5 };
+  const plotZoomed = new Plot(stub, 1280, 450, -7, 7, -7, 7, { square: true, reserveRight: 290, view: { zoom: 2.2, panX: 0, panY: 0 } });
+  assert.equal(isContentClipped(plotZoomed, circleBounds), true, 'zoom=2.2 must clip r=5.5');
+  const fitV = computeFitView(plotZoomed, circleBounds, 0.14);
+  const plotFit = new Plot(stub, 1280, 450, -7, 7, -7, 7, { square: true, reserveRight: 290, view: fitV });
+  assert.equal(isContentClipped(plotFit, circleBounds), false, 'fit view must include entire r=5.5 circle');
+  approx(plotFit.sx, plotFit.sy, 1e-9, 'fit view preserves equal aspect');
+});
+
+// MAT-082: S0-S8 export valid getContentBounds(st) & bilingual zoom UI_TEXT keys
+defineTest('MAT-082', 'S0-S8 provide finite getContentBounds and UI_TEXT has matching bilingual zoom keys', () => {
+  for (let i = 0; i < 9; i++) {
+    const sc = SCENES[i];
+    assert.equal(typeof sc.getContentBounds, 'function', `${sc.id} missing getContentBounds`);
+    const b = sc.getContentBounds(sc.init());
+    assert.ok([b.x0, b.x1, b.y0, b.y1].every(Number.isFinite), `${sc.id} bounds contain non-finite value`);
+    assert.ok(b.x0 < b.x1 && b.y0 < b.y1, `${sc.id} invalid bounds order: ${JSON.stringify(b)}`);
+  }
+  const zoomKeys = ['zoomOut', 'zoomIn', 'zoomReset', 'zoomFit', 'zoomGroupAria', 'zoomFitTip', 'zoomResetTip'];
+  for (const k of zoomKeys) {
+    assert.ok(typeof UI_TEXT.zh[k] === 'string' && UI_TEXT.zh[k].length > 0, `UI_TEXT.zh missing ${k}`);
+    assert.ok(typeof UI_TEXT.en[k] === 'string' && UI_TEXT.en[k].length > 0, `UI_TEXT.en missing ${k}`);
+  }
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2187,4 +2254,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 80 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 82 ? 0 : 1);

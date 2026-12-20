@@ -5,7 +5,16 @@
  * Mobile Theatre Mode, and Teacher Mode.
  */
 import * as M from './mathEngine.js';
-import { PAL, fmtN } from './plotEngine.js';
+import {
+  PAL,
+  VIEW_MAX_ZOOM,
+  VIEW_MIN_ZOOM,
+  computeFitView,
+  fmtN,
+  isContentClipped,
+  normalizeView,
+  zoomViewAtPoint,
+} from './plotEngine.js';
 import { SCENES } from './scenes.js';
 import { GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, UI_TEXT, DSE_LOCUS_CARDS } from './mathmapBridge.js';
 import { MASTERY_RANK, SessionStateStack, clearProgress, loadProgress, parseDeepLink, saveProgress, upgradeMastery } from './stateManager.js';
@@ -22,6 +31,11 @@ export function initApp() {
   const ctx = canvas.getContext('2d');
   const stageEl = $('stage');
   const stageScaleEl = $('stage-scale');
+  const stageZoomEl = $('stage-zoom');
+  const zoomOutBtn = $('btn-zoom-out');
+  const zoomResetBtn = $('btn-zoom-reset');
+  const zoomInBtn = $('btn-zoom-in');
+  const zoomFitBtn = $('btn-zoom-fit');
   const subEl = $('subtitle');
   const filmProgressEl = $('film-progress');
   const filmFillEl = $('film-pfill');
@@ -140,6 +154,11 @@ export function initApp() {
     lastTutorTapAt: 0,
     _lastScaleText: '',
     _lastRenderedSub: null,
+    view: { zoom: 1, panX: 0, panY: 0 },
+    panDrag: null,
+    activePointers: new Map(),
+    pinchState: null,
+    _lastZoomKey: '',
   };
   SCENES.forEach((sc) => { E.mastery[sc.id] = 'unvisited'; });
 
@@ -494,6 +513,16 @@ export function initApp() {
       dynTutorBtn.classList.toggle('on', E.tutorEnabled);
       dynTutorBtn.setAttribute('aria-pressed', E.tutorEnabled ? 'true' : 'false');
     }
+    if (stageZoomEl) stageZoomEl.setAttribute('aria-label', tUi('zoomGroupAria'));
+    if (zoomOutBtn) { zoomOutBtn.setAttribute('aria-label', tUi('zoomOut')); zoomOutBtn.title = `${tUi('zoomOut')} (−)`; }
+    if (zoomInBtn) { zoomInBtn.setAttribute('aria-label', tUi('zoomIn')); zoomInBtn.title = `${tUi('zoomIn')} (+)`; }
+    if (zoomResetBtn) { zoomResetBtn.setAttribute('aria-label', tUi('zoomReset')); zoomResetBtn.title = tUi('zoomResetTip'); }
+    if (zoomFitBtn) {
+      zoomFitBtn.textContent = tUi('zoomFit');
+      zoomFitBtn.setAttribute('aria-label', tUi('zoomFitTip'));
+      zoomFitBtn.title = tUi('zoomFitTip');
+    }
+    E._lastZoomKey = '';
     const dynResetBtn = $('btn-reset');
     if (dynResetBtn) dynResetBtn.textContent = tUi('resetBtn');
     const notesBtnEl = $('btn-notes');
@@ -589,6 +618,11 @@ export function initApp() {
     E.finished = false;
     E.tweens = [];
     E.drag = null;
+    E.panDrag = null;
+    E.pinchState = null;
+    E.activePointers.clear();
+    E.view = { zoom: 1, panX: 0, panY: 0 };
+    E._lastZoomKey = '';
     E.hoverNode = null;
     E._explicitBeatQuiz = false;
     E.beatIdx = 0;
@@ -988,6 +1022,61 @@ export function initApp() {
     }
   }
 
+  function hasCoordPlot() {
+    return Boolean(E.sc && E.sc._p && E.sc.id !== 's9');
+  }
+
+  function updateZoomUI() {
+    if (!stageZoomEl) return;
+    const show = hasCoordPlot();
+    stageZoomEl.hidden = !show;
+    if (!show) return;
+    const p = E.sc._p;
+    const z = E.view.zoom;
+    const pct = `${Math.round(z * 100)}%`;
+    const modified = Math.abs(z - 1) > 1e-3 || Math.abs(E.view.panX) > 1e-3 || Math.abs(E.view.panY) > 1e-3;
+    const needsFit = Boolean(E.sc.getContentBounds && isContentClipped(p, E.sc.getContentBounds(E.st)));
+    const atMin = z <= VIEW_MIN_ZOOM + 1e-4;
+    const atMax = z >= VIEW_MAX_ZOOM - 1e-4;
+    const key = `${pct}|${modified ? 1 : 0}|${needsFit ? 1 : 0}|${atMin ? 1 : 0}|${atMax ? 1 : 0}|${E.lang}`;
+    if (key === E._lastZoomKey) return;
+    E._lastZoomKey = key;
+    if (zoomResetBtn) {
+      zoomResetBtn.textContent = pct;
+      zoomResetBtn.classList.toggle('modified', modified);
+    }
+    if (zoomFitBtn) {
+      zoomFitBtn.textContent = tUi('zoomFit');
+      zoomFitBtn.classList.toggle('needs-fit', needsFit);
+    }
+    if (zoomOutBtn) zoomOutBtn.disabled = atMin;
+    if (zoomInBtn) zoomInBtn.disabled = atMax;
+  }
+
+  function resetView({ redraw = true } = {}) {
+    E.view = { zoom: 1, panX: 0, panY: 0 };
+    E.panDrag = null;
+    E.pinchState = null;
+    E._lastZoomKey = '';
+    if (redraw) draw();
+  }
+
+  function zoomBy(factor, anchorCssPt = null) {
+    if (!hasCoordPlot()) return;
+    const p = E.sc._p;
+    const ax = anchorCssPt && Number.isFinite(anchorCssPt.x) ? anchorCssPt.x : (p.a.x + p.a.w / 2);
+    const ay = anchorCssPt && Number.isFinite(anchorCssPt.y) ? anchorCssPt.y : (p.a.y + p.a.h / 2);
+    E.view = zoomViewAtPoint(p, E.view, factor, ax, ay);
+    draw();
+  }
+
+  function fitView() {
+    if (!hasCoordPlot() || typeof E.sc.getContentBounds !== 'function') return;
+    const bounds = E.sc.getContentBounds(E.st);
+    E.view = normalizeView(computeFitView(E.sc._p, bounds, 0.14));
+    draw();
+  }
+
   function updateChrome() {
     if (!E.sc) return;
     kickEl.textContent = E.sc.chapter[E.lang] || E.sc.chapter.zh;
@@ -1052,6 +1141,7 @@ export function initApp() {
           clearErr();
           E.st.activePreset = null;
           m.apply(E.st);
+          resetView({ redraw: false });
           tutor.requestStage('auto');
           E._explicitBeatQuiz = false;
           E._useBeatSubtitle = false;
@@ -2720,9 +2810,51 @@ export function initApp() {
       y: (e.clientY - r.top) * (VH / Math.max(1, r.height)),
     };
   }
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1 / 1.25));
+  if (zoomInBtn) zoomInBtn.addEventListener('click', () => zoomBy(1.25));
+  if (zoomResetBtn) zoomResetBtn.addEventListener('click', () => resetView());
+  if (zoomFitBtn) zoomFitBtn.addEventListener('click', () => fitView());
+
+  canvas.addEventListener('wheel', (e) => {
+    if (!hasCoordPlot()) return;
+    const q = pos(e);
+    const p = E.sc._p;
+    const insidePlot = q.x >= p.a.x - 4 && q.x <= p.a.x + p.a.w + 4 && q.y >= p.a.y - 4 && q.y <= p.a.y + p.a.h + 4;
+    if (!insidePlot) return;
+    e.preventDefault();
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;
+    const dy = Math.max(-120, Math.min(120, (e.deltaY || 0) * scale));
+    if (Math.abs(dy) < 0.01) return;
+    const factor = Math.exp(-dy * 0.0022);
+    zoomBy(factor, q);
+  }, { passive: false });
+
+  function startPinchIfReady() {
+    if (E.activePointers.size !== 2 || !hasCoordPlot()) return false;
+    const pts = Array.from(E.activePointers.values());
+    const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    const p = E.sc._p;
+    E.drag = null;
+    E.panDrag = null;
+    E.tutorPointer = null;
+    E.pinchState = {
+      dist,
+      anchorWorld: { x: p.invX(mid.x), y: p.invY(mid.y) },
+      startZoom: E.view.zoom,
+    };
+    return true;
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     const q = pos(e);
     E.pointerPos = q;
+    E.activePointers.set(e.pointerId, q);
+    if (E.activePointers.size === 2 && startPinchIfReady()) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+      return;
+    }
     if (E.tutorEnabled && !E.theatreMode) {
       const th = tutor.hit(q.x, q.y);
       if (th === 'close') {
@@ -2771,23 +2903,66 @@ export function initApp() {
         }
       }
     }
-    if (!E.sc || !E.sc.hit) return;
-    const h = E.sc.hit(q.x, q.y);
-    if (h) {
-      if (h.action === 'goto' && h.stationIdx != null) {
-        startScene(h.stationIdx);
-        draw();
+    if (E.sc && E.sc.hit) {
+      const h = E.sc.hit(q.x, q.y);
+      if (h) {
+        if (h.action === 'goto' && h.stationIdx != null) {
+          startScene(h.stationIdx);
+          draw();
+          e.preventDefault();
+          return;
+        }
+        E.drag = h.id;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         e.preventDefault();
         return;
       }
-      E.drag = h.id;
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-      e.preventDefault();
+    }
+    // Priority 3: Blank plot area pan (mouse / pen; touch single-finger stays free of accidental pan)
+    if (e.pointerType !== 'touch' && hasCoordPlot()) {
+      const p = E.sc._p;
+      if (q.x >= p.a.x && q.x <= p.a.x + p.a.w && q.y >= p.a.y && q.y <= p.a.y + p.a.h) {
+        E.panDrag = {
+          pointerId: e.pointerId,
+          startX: q.x,
+          startY: q.y,
+          startPanX: E.view.panX,
+          startPanY: E.view.panY,
+          sx: p.sx,
+          sy: p.sy,
+          maxPanX: Math.max(p.baseWorldW * 4, 200),
+          maxPanY: Math.max(p.baseWorldH * 4, 20000),
+        };
+        canvas.style.cursor = 'grabbing';
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      }
     }
   });
   canvas.addEventListener('pointermove', (e) => {
     const q = pos(e);
     E.pointerPos = q;
+    if (E.activePointers.has(e.pointerId)) E.activePointers.set(e.pointerId, q);
+    if (E.pinchState && E.activePointers.size >= 2 && hasCoordPlot()) {
+      const pts = Array.from(E.activePointers.values());
+      const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      const p = E.sc._p;
+      const factor = dist / Math.max(12, E.pinchState.dist);
+      const z1 = Math.max(VIEW_MIN_ZOOM, Math.min(VIEW_MAX_ZOOM, E.pinchState.startZoom * factor));
+      const aw = Math.max(1, p.a.w);
+      const ah = Math.max(1, p.a.h);
+      const u = (mid.x - (p.a.x + aw / 2)) / aw;
+      const v = ((p.a.y + ah / 2) - mid.y) / ah;
+      const maxPanX = Math.max(p.baseWorldW * 4, 200);
+      const maxPanY = Math.max(p.baseWorldH * 4, 20000);
+      const panX = Math.max(-maxPanX, Math.min(maxPanX, E.pinchState.anchorWorld.x - p.baseCx - u * (p.baseWorldW / z1)));
+      const panY = Math.max(-maxPanY, Math.min(maxPanY, E.pinchState.anchorWorld.y - p.baseCy - v * (p.baseWorldH / z1)));
+      E.view = { zoom: z1, panX, panY };
+      draw();
+      e.preventDefault();
+      return;
+    }
     if (E.tutorPointer) {
       if (!E.tutorPointer.moved && Math.hypot(q.x - E.tutorPointer.startX, q.y - E.tutorPointer.startY) >= 7) {
         E.tutorPointer.moved = true;
@@ -2805,6 +2980,16 @@ export function initApp() {
       }
       return;
     }
+    if (E.panDrag && E.panDrag.pointerId === e.pointerId) {
+      const dxPx = q.x - E.panDrag.startX;
+      const dyPx = q.y - E.panDrag.startY;
+      const panX = Math.max(-E.panDrag.maxPanX, Math.min(E.panDrag.maxPanX, E.panDrag.startPanX - dxPx / Math.max(1e-6, E.panDrag.sx)));
+      const panY = Math.max(-E.panDrag.maxPanY, Math.min(E.panDrag.maxPanY, E.panDrag.startPanY + dyPx / Math.max(1e-6, E.panDrag.sy)));
+      E.view = { zoom: E.view.zoom, panX, panY };
+      draw();
+      e.preventDefault();
+      return;
+    }
     if (E.drag && E.sc && E.sc.drag) {
       E.hoverNode = null;
       E.sc.drag(E.drag, q.x, q.y);
@@ -2816,7 +3001,12 @@ export function initApp() {
       E.hoverNode = (h && h.action === 'goto' && h.stationIdx != null) ? h.stationIdx : null;
       if (th === 'tutor') canvas.style.cursor = 'grab';
       else if (th === 'close' || th === 'bubble' || th === 'unpin') canvas.style.cursor = 'pointer';
-      else canvas.style.cursor = h ? (h.action === 'goto' ? 'pointer' : 'grab') : 'default';
+      else if (h) canvas.style.cursor = h.action === 'goto' ? 'pointer' : 'grab';
+      else if (hasCoordPlot() && q.x >= E.sc._p.a.x && q.x <= E.sc._p.a.x + E.sc._p.a.w && q.y >= E.sc._p.a.y && q.y <= E.sc._p.a.y + E.sc._p.a.h) {
+        canvas.style.cursor = 'grab';
+      } else {
+        canvas.style.cursor = 'default';
+      }
     }
   });
   canvas.addEventListener('pointerleave', () => {
@@ -2824,6 +3014,19 @@ export function initApp() {
     E.hoverNode = null;
   });
   function endDrag(e) {
+    if (e && e.pointerId != null) E.activePointers.delete(e.pointerId);
+    if (E.pinchState && E.activePointers.size < 2) {
+      E.pinchState = null;
+      try { if (e && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      canvas.style.cursor = 'default';
+      return;
+    }
+    if (E.panDrag && (!e || e.pointerId === E.panDrag.pointerId)) {
+      E.panDrag = null;
+      try { if (e && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      canvas.style.cursor = 'grab';
+      return;
+    }
     if (E.tutorPointer) {
       const tp = E.tutorPointer;
       E.tutorPointer = null;
@@ -2871,6 +3074,7 @@ export function initApp() {
         showInfo: E.showInfo,
         loopFrac: E.loopFrac,
         reducedMotion: reducedMotion(),
+        view: E.view,
       });
     } catch (err) {
       showErr(err);
@@ -2917,6 +3121,7 @@ export function initApp() {
       renderSubtitleText(subEl, full, n);
     }
     updateScaleBadge();
+    updateZoomUI();
     updateProgressBar();
   }
 
@@ -3165,6 +3370,10 @@ export function initApp() {
     }
     else if (e.code === 'KeyT') toggleTeacher();
     else if (e.code === 'KeyL') setLanguage(E.lang === 'zh' ? 'en' : 'zh');
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1.25); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.25); }
+    else if (e.code === 'KeyF') { e.preventDefault(); fitView(); }
+    else if (e.code === 'Numpad0') { e.preventDefault(); resetView(); }
     else if (e.code === 'KeyR') startScene(E.sceneIdx);
     else if (/^Digit[0-9]$/.test(e.code)) {
       const idx = Number(e.code.slice(5));
@@ -3336,7 +3545,28 @@ export function initApp() {
         sy: p.sy,
         equalAspect: M.checkAspectEqual(p.sx, p.sy, 1e-4),
         area: { ...p.a },
+        bounds: { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 },
+        zoom: p.zoom ?? 1,
       };
+    },
+    getView: () => ({ ...E.view }),
+    setView: (v = {}) => {
+      E.view = normalizeView({ ...E.view, ...v });
+      E._lastZoomKey = '';
+      draw();
+      return { ...E.view };
+    },
+    zoomBy: (factor, anchor = null) => {
+      zoomBy(factor, anchor);
+      return { ...E.view };
+    },
+    fitView: () => {
+      fitView();
+      return { ...E.view };
+    },
+    resetView: () => {
+      resetView();
+      return { ...E.view };
     },
     getTelemetry: () => (E.sc && typeof E.sc.getTelemetry === 'function' ? E.sc.getTelemetry(E.st, E.lang, { teacherMode: E.teacherMode }) : []),
     setLanguage: (l) => setLanguage(l),
@@ -3390,6 +3620,7 @@ export function initApp() {
       clearErr();
       Object.assign(E.st, pr.vals);
       E.st.activePreset = id;
+      resetView({ redraw: false });
       E._explicitBeatQuiz = false;
       E._useBeatSubtitle = false;
       E.durOverride = 0;
