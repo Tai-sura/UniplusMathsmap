@@ -5,7 +5,7 @@
  */
 import * as M from './mathEngine.js';
 import { PAL, Plot, bg, dot, drawAlgebraCard, drawConditionPill, drawStamp, fmtN, neon, panelR, txt } from './plotEngine.js';
-import { ROUTES } from './mathmapBridge.js';
+import { ROUTES, S8_CONSTRUCT_STEPS } from './mathmapBridge.js';
 
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -91,11 +91,18 @@ function sliderCtrl(o) {
     lastLiveVal = v;
     lastLiveText = '';
     o.onInput(v);
+    if (o.key && typeof input.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      input.dispatchEvent(new CustomEvent('mathsmap:slider', {
+        bubbles: true,
+        detail: { key: o.key, label: o.label, value: v },
+      }));
+    }
   });
   const initV = parseFloat(input.value);
   out.textContent = fmt(initV);
   syncPct(initV);
   const wrap = el('label', { cls: 'slider' }, head, input);
+  if (o.key) wrap.dataset.sliderKey = o.key;
 
   const expandFor = (v) => {
     let mn = Number(input.min);
@@ -332,7 +339,7 @@ const S0 = {
         info.textContent = `A: $${Math.round(res.yA)} · B: $${Math.round(res.yB)} (${cheaperStr})`;
       };
       const sX = sliderCtrl({
-        label: lang === 'en' ? 'Usage x (GB)' : '用量 x (GB)',
+        key: 'x',label: lang === 'en' ? 'Usage x (GB)' : '用量 x (GB)',
         min: 0, max: 20, step: 0.25, value: st.x, hardMin: 0, hardMax: 80,
         fmt: (v) => `${fmtN(v)} GB`,
         onInput: (v) => { api.set('x', v); upd(); api.explore(); api.check(); },
@@ -345,19 +352,19 @@ const S0 = {
         if (clampedX !== st.x) st.x = clampedX;
       };
       const sRateA = sliderCtrl({
-        label: lang === 'en' ? 'Plan A $/GB' : 'Plan A 每 GB',
+        key: 'rateA',label: lang === 'en' ? 'Plan A $/GB' : 'Plan A 每 GB',
         min: 20, max: 160, step: 10, value: st.rateA,
         fmt: (v) => `$${fmtN(v)}`,
         onInput: (v) => { api.set('rateA', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
       });
       const sBase = sliderCtrl({
-        label: lang === 'en' ? 'Plan B Base' : 'Plan B 月費',
+        key: 'baseB',label: lang === 'en' ? 'Plan B Base' : 'Plan B 月費',
         min: 0, max: 700, step: 50, value: st.baseB,
         fmt: (v) => `$${fmtN(v)}`,
         onInput: (v) => { api.set('baseB', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
       });
       const sRateB = sliderCtrl({
-        label: lang === 'en' ? 'Plan B $/GB' : 'Plan B 每 GB',
+        key: 'rateB',label: lang === 'en' ? 'Plan B $/GB' : 'Plan B 每 GB',
         min: 20, max: 140, step: 10, value: st.rateB,
         fmt: (v) => `$${fmtN(v)}`,
         onInput: (v) => { api.set('rateB', v); syncUsageXRange(); upd(); api.explore(); api.check(); },
@@ -546,18 +553,18 @@ const S1 = {
         api.check();
       };
       const sC1 = sliderCtrl({
-        label: 'L₁ c₁', min: -4, max: 4, step: 0.5, value: st.c1 ?? 2,
+        key: 'c1',label: 'L₁ c₁', min: -4, max: 4, step: 0.5, value: st.c1 ?? 2,
         onInput: (v) => { st.c1 = v; recordStatus(); },
       });
       if (st.lineKind === 'vertical') {
         const sX0 = sliderCtrl({
-          label: 'L₂ x₀', min: -5, max: 5, step: 0.5, value: st.x0,
+          key: 'x0',label: 'L₂ x₀', min: -5, max: 5, step: 0.5, value: st.x0,
           onInput: (v) => { st.x0 = v; recordStatus(); },
         });
         return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sC1.wrap, sX0.wrap));
       }
-      const ms = sliderCtrl({ label: 'L₂ m₂', min: -4, max: 4, step: 0.5, value: st.m2, onInput: (v) => { st.m2 = v; recordStatus(); } });
-      const cs = sliderCtrl({ label: 'L₂ c₂', min: -4, max: 4, step: 0.5, value: st.c2, onInput: (v) => { st.c2 = v; recordStatus(); } });
+      const ms = sliderCtrl({ key: 'm2',label: 'L₂ m₂', min: -4, max: 4, step: 0.5, value: st.m2, onInput: (v) => { st.m2 = v; recordStatus(); } });
+      const cs = sliderCtrl({ key: 'c2',label: 'L₂ c₂', min: -4, max: 4, step: 0.5, value: st.c2, onInput: (v) => { st.c2 = v; recordStatus(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sC1.wrap, ms.wrap, cs.wrap));
     },
     predict(api) {
@@ -753,12 +760,12 @@ const S2 = {
       S2._syncKineticSliders = null;
       S2._clearKineticSliderLive = null;
       const ms = sliderCtrl({
-        label: lang === 'en' ? 'm (slope)' : 'm (斜率)',
+        key: 'm',label: lang === 'en' ? 'm (slope)' : 'm (斜率)',
         min: 20, max: 120, step: 5, value: api.st.m,
         onInput: (v) => { api.set('m', v); api.explore(); api.check(); },
       });
       const cs = sliderCtrl({
-        label: lang === 'en' ? 'c (y-intercept)' : 'c (截距)',
+        key: 'c',label: lang === 'en' ? 'c (y-intercept)' : 'c (截距)',
         min: 0, max: 800, step: 50, value: api.st.c,
         onInput: (v) => { api.set('c', v); api.explore(); api.check(); },
       });
@@ -770,12 +777,12 @@ const S2 = {
       const lang = api.lang;
       const st = api.st;
       const s1 = sliderCtrl({
-        label: lang === 'en' ? 'L₁ slope m₁' : 'L₁ 斜率 m₁',
+        key: 'm1',label: lang === 'en' ? 'L₁ slope m₁' : 'L₁ 斜率 m₁',
         min: -3, max: 3, step: 0.25, value: st.m1 ?? 0.5,
         onInput: (v) => { st.hvPair = false; st.m1 = v; api.explore(); api.check(); },
       });
       const s2 = sliderCtrl({
-        label: lang === 'en' ? 'L₂ slope m₂' : 'L₂ 斜率 m₂',
+        key: 'm2',label: lang === 'en' ? 'L₂ slope m₂' : 'L₂ 斜率 m₂',
         min: -4, max: 4, step: 0.05, value: st.m2,
         onInput: (v) => {
           st.hvPair = false;
@@ -828,7 +835,7 @@ const S2 = {
       const mkPtSlider = (lbl, key) => {
         const cur = st[key] ?? 0;
         return sliderCtrl({
-          label: lbl,
+          key,label: lbl,
           min: Math.min(-5, Math.floor(cur - 1)),
           max: Math.max(5, Math.ceil(cur + 1)),
           step: 0.5, value: cur, hardMin: -30, hardMax: 30,
@@ -1049,7 +1056,7 @@ const S2 = {
       !opts.reducedMotion &&
       !opts.teacherMode &&
       !opts.isUserDraggingMath &&
-      (opts.playing !== false || loopT > 0.001);
+      (opts.playing !== false || loopT > 0.001 || Boolean(opts.isScrubbing));
 
     if (st.phase === 'mc') {
       const p = (this._p = new Plot(c, W, H, 0, 20, 0, 2400, { reserveRight: (compact || hideInfo) ? 0 : 290, view: opts.view }));
@@ -1353,7 +1360,7 @@ const S3 = {
         info.textContent = `L=${fmtN(g.length)}m · A=${fmtN(g.area)}m²`;
       };
       const sX = sliderCtrl({
-        label: lang === 'en' ? 'Width x (m)' : '闊度 x (m)',
+        key: 'x',label: lang === 'en' ? 'Width x (m)' : '闊度 x (m)',
         min: -1, max: maxSliderX, step: 0.5, value: st.x,
         fmt: (v) => `${fmtN(v)} m`,
         onInput: (v) => {
@@ -1367,7 +1374,7 @@ const S3 = {
         },
       });
       const sFence = sliderCtrl({
-        label: lang === 'en' ? 'Fence P (m)' : '總圍欄 P (m)',
+        key: 'fenceLen',label: lang === 'en' ? 'Fence P (m)' : '總圍欄 P (m)',
         min: 12, max: 40, step: 2, value: P,
         fmt: (v) => `${fmtN(v)} m`,
         onInput: (v) => {
@@ -1385,17 +1392,17 @@ const S3 = {
     },
     vertex(api) {
       const st = api.st;
-      const a = sliderCtrl({ label: 'a', min: -2, max: 2, step: 0.5, value: st.a, onInput: (v) => { st.a = v; api.explore(); api.check(); } });
-      const h = sliderCtrl({ label: 'h', min: -4, max: 4, step: 0.5, value: st.h, onInput: (v) => { st.h = v; api.explore(); api.check(); } });
-      const k = sliderCtrl({ label: 'k', min: -4, max: 8, step: 0.5, value: st.k, onInput: (v) => { st.k = v; api.explore(); api.check(); } });
+      const a = sliderCtrl({ key: 'a',label: 'a', min: -2, max: 2, step: 0.5, value: st.a, onInput: (v) => { st.a = v; api.explore(); api.check(); } });
+      const h = sliderCtrl({ key: 'h',label: 'h', min: -4, max: 4, step: 0.5, value: st.h, onInput: (v) => { st.h = v; api.explore(); api.check(); } });
+      const k = sliderCtrl({ key: 'k',label: 'k', min: -4, max: 8, step: 0.5, value: st.k, onInput: (v) => { st.k = v; api.explore(); api.check(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, a.wrap, h.wrap, k.wrap));
     },
     delta(api) {
       const lang = api.lang;
       const st = api.st;
-      const sL = sliderCtrl({ label: 'y = L', min: -4, max: 6, step: 0.25, value: st.L, fmt: (v) => `L = ${fmtN(v)}`, onInput: (v) => { st.L = v; api.explore(); api.check(); } });
-      const sA = sliderCtrl({ label: lang === 'en' ? 'Coeff a' : '開口 a', min: -2, max: 2, step: 0.5, value: st.deltaA ?? 1, onInput: (v) => { st.deltaA = v; api.explore(); api.check(); } });
-      const sK = sliderCtrl({ label: lang === 'en' ? 'Vertex y (k)' : '頂點 y (k)', min: -3, max: 3, step: 0.5, value: st.deltaK ?? -1, onInput: (v) => { st.deltaK = v; api.explore(); api.check(); } });
+      const sL = sliderCtrl({ key: 'L',label: 'y = L', min: -4, max: 6, step: 0.25, value: st.L, fmt: (v) => `L = ${fmtN(v)}`, onInput: (v) => { st.L = v; api.explore(); api.check(); } });
+      const sA = sliderCtrl({ key: 'deltaA',label: lang === 'en' ? 'Coeff a' : '開口 a', min: -2, max: 2, step: 0.5, value: st.deltaA ?? 1, onInput: (v) => { st.deltaA = v; api.explore(); api.check(); } });
+      const sK = sliderCtrl({ key: 'deltaK',label: lang === 'en' ? 'Vertex y (k)' : '頂點 y (k)', min: -3, max: 3, step: 0.5, value: st.deltaK ?? -1, onInput: (v) => { st.deltaK = v; api.explore(); api.check(); } });
       const snapBtn = choiceBtn(lang === 'en' ? '✨ Analytic Tangent (Δ = 0)' : '✨ 一鍵解析相切 (Δ = 0)', () => {
         if (Math.abs(st.deltaA ?? 1) < 1e-6) st.deltaA = 1;
         st.L = st.deltaK ?? -1;
@@ -1711,13 +1718,13 @@ const S4 = {
           })
         )
       );
-      const a = sliderCtrl({ label: lang === 'en' ? 'a (vert)' : 'a (垂直)', min: -2, max: 2, step: 0.5, value: st.a, onInput: (v) => { st.a = v; api.explore(); api.check(); } });
-      const b = sliderCtrl({ label: lang === 'en' ? 'b (horiz)' : 'b (1/b)', min: -2, max: 2, step: 0.5, value: st.b, onInput: (v) => { st.b = v; api.explore(); api.check(); } });
-      const h = sliderCtrl({ label: 'h (x)', min: -4, max: 4, step: 0.5, value: st.h, onInput: (v) => { st.h = v; api.explore(); api.check(); } });
-      const k = sliderCtrl({ label: 'k (y)', min: -4, max: 4, step: 0.5, value: st.k, onInput: (v) => { st.k = v; api.explore(); api.check(); } });
+      const a = sliderCtrl({ key: 'a',label: lang === 'en' ? 'a (vert)' : 'a (垂直)', min: -2, max: 2, step: 0.5, value: st.a, onInput: (v) => { st.a = v; api.explore(); api.check(); } });
+      const b = sliderCtrl({ key: 'b',label: lang === 'en' ? 'b (horiz)' : 'b (1/b)', min: -2, max: 2, step: 0.5, value: st.b, onInput: (v) => { st.b = v; api.explore(); api.check(); } });
+      const h = sliderCtrl({ key: 'h',label: 'h (x)', min: -4, max: 4, step: 0.5, value: st.h, onInput: (v) => { st.h = v; api.explore(); api.check(); } });
+      const k = sliderCtrl({ key: 'k',label: 'k (y)', min: -4, max: 4, step: 0.5, value: st.k, onInput: (v) => { st.k = v; api.explore(); api.check(); } });
       const curRef = st.refX ?? 4;
       const sRef = sliderCtrl({
-        label: lang === 'en' ? 'Point P.x' : '取樣點 P.x',
+        key: 'refX',label: lang === 'en' ? 'Point P.x' : '取樣點 P.x',
         min: Math.min(-5, Math.floor(curRef - 1)),
         max: Math.max(5, Math.ceil(curRef + 1)),
         step: 0.5, value: curRef, hardMin: -30, hardMax: 30,
@@ -1964,12 +1971,12 @@ const S5 = {
         )
       );
       if (ds === 'exp') {
-        const sK = sliderCtrl({ label: 'k', min: 1, max: 10, step: 0.5, value: st.expK ?? 3, onInput: (v) => { st.expK = v; api.explore(); api.check(); } });
-        const sA = sliderCtrl({ label: lang === 'en' ? 'Base a' : '底數 a', min: 1.5, max: 4.5, step: 0.5, value: st.expA ?? 2, onInput: (v) => { st.expA = v; api.explore(); api.check(); } });
+        const sK = sliderCtrl({ key: 'expK',label: 'k', min: 1, max: 10, step: 0.5, value: st.expK ?? 3, onInput: (v) => { st.expK = v; api.explore(); api.check(); } });
+        const sA = sliderCtrl({ key: 'expA',label: lang === 'en' ? 'Base a' : '底數 a', min: 1.5, max: 4.5, step: 0.5, value: st.expA ?? 2, onInput: (v) => { st.expA = v; api.explore(); api.check(); } });
         return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, dsGroup, baseGroup, sK.wrap, sA.wrap));
       }
-      const sK = sliderCtrl({ label: 'k', min: 1, max: 10, step: 0.5, value: st.powerK ?? 2, onInput: (v) => { st.powerK = v; api.explore(); api.check(); } });
-      const sN = sliderCtrl({ label: lang === 'en' ? 'Power n' : '冪次 n', min: 0.5, max: 3.5, step: 0.5, value: st.powerN ?? 2, onInput: (v) => { st.powerN = v; api.explore(); api.check(); } });
+      const sK = sliderCtrl({ key: 'powerK',label: 'k', min: 1, max: 10, step: 0.5, value: st.powerK ?? 2, onInput: (v) => { st.powerK = v; api.explore(); api.check(); } });
+      const sN = sliderCtrl({ key: 'powerN',label: lang === 'en' ? 'Power n' : '冪次 n', min: 0.5, max: 3.5, step: 0.5, value: st.powerN ?? 2, onInput: (v) => { st.powerN = v; api.explore(); api.check(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, dsGroup, baseGroup, sK.wrap, sN.wrap));
     },
     q1(api) {
@@ -2453,7 +2460,7 @@ const S6 = {
       if (st.mode === 'bisector' || st.mode === 'diameter') {
         const curBx = st.locusBx ?? 6;
         const sBx = sliderCtrl({
-          label: 'B.x',
+          key: 'locusBx',label: 'B.x',
           min: Math.min(-4, Math.floor(curBx - 1)),
           max: Math.max(10, Math.ceil(curBx + 1)),
           step: 0.5,
@@ -2496,7 +2503,7 @@ const S6 = {
         }
       } else if (st.mode === 'apollonius') {
         const sK = sliderCtrl({
-          label: 'k = PA/PB', ariaLabel: 'Apollonius Ratio k', min: 0.5, max: 3, step: 0.25, value: st.locusRatio ?? 2,
+          key: 'locusRatio',label: 'k = PA/PB', ariaLabel: 'Apollonius Ratio k', min: 0.5, max: 3, step: 0.25, value: st.locusRatio ?? 2,
           onInput: (v) => { st.locusRatio = v; st.trail = []; api.explore(); api.check(); },
         });
         refSliders.ratio = sK;
@@ -2504,7 +2511,7 @@ const S6 = {
       } else if (st.mode === 'circle') {
         const curR = st.locusR ?? 3;
         const sR = sliderCtrl({
-          label: lang === 'en' ? 'Radius r' : '半徑 r',
+          key: 'locusR',label: lang === 'en' ? 'Radius r' : '半徑 r',
           min: 1, max: Math.max(6, Math.ceil(curR + 1)), step: 0.5, value: curR,
           hardMin: 0.5, hardMax: 20,
           onInput: (v) => { st.locusR = v; st.trail = []; api.explore(); api.check(); },
@@ -2514,18 +2521,18 @@ const S6 = {
       } else if (st.mode === 'parallel') {
         const curRefK = st.locusRefK ?? 2;
         const sD = sliderCtrl({
-          label: lang === 'en' ? 'Dist d' : '距離 d', min: 0.5, max: 4, step: 0.5, value: st.locusD ?? 2,
+          key: 'locusD',label: lang === 'en' ? 'Dist d' : '距離 d', min: 0.5, max: 4, step: 0.5, value: st.locusD ?? 2,
           onInput: (v) => { st.locusD = v; st.trail = []; api.explore(); api.check(); },
         });
         const sK = sliderCtrl({
-          label: lang === 'en' ? 'Line c' : '定線截距 c',
+          key: 'locusRefK',label: lang === 'en' ? 'Line c' : '定線截距 c',
           min: Math.min(-2, Math.floor(curRefK - 1)),
           max: Math.max(6, Math.ceil(curRefK + 1)),
           step: 0.5, value: curRefK, hardMin: -30, hardMax: 30,
           onInput: (v) => { st.locusRefK = v; st.trail = []; api.explore(); api.check(); },
         });
         const sM = sliderCtrl({
-          label: lang === 'en' ? 'Slope m' : '斜率 m', min: -1.5, max: 1.5, step: 0.25, value: st.locusM ?? 0,
+          key: 'locusM',label: lang === 'en' ? 'Slope m' : '斜率 m', min: -1.5, max: 1.5, step: 0.25, value: st.locusM ?? 0,
           onInput: (v) => { st.locusM = v; st.trail = []; api.explore(); api.check(); },
         });
         refSliders.d = sD; refSliders.refK = sK; refSliders.m = sM;
@@ -2534,11 +2541,11 @@ const S6 = {
         const curC1 = st.locusC1 ?? 5;
         const curC2 = st.locusC2 ?? -1;
         const sM = sliderCtrl({
-          label: lang === 'en' ? 'Slope m' : '斜率 m', min: -1.5, max: 1.5, step: 0.25, value: st.locusM ?? 0.5,
+          key: 'locusM',label: lang === 'en' ? 'Slope m' : '斜率 m', min: -1.5, max: 1.5, step: 0.25, value: st.locusM ?? 0.5,
           onInput: (v) => { st.locusM = v; st.trail = []; api.explore(); api.check(); },
         });
         const sC1 = sliderCtrl({
-          label: 'c₁',
+          key: 'locusC1',label: 'c₁',
           min: Math.min(1, Math.floor(curC1 - 1)),
           max: Math.max(7, Math.ceil(curC1 + 1)),
           step: 0.5, value: curC1, hardMin: -30, hardMax: 30,
@@ -2550,7 +2557,7 @@ const S6 = {
           },
         });
         const sC2 = sliderCtrl({
-          label: 'c₂',
+          key: 'locusC2',label: 'c₂',
           min: Math.min(-3, Math.floor(curC2 - 1)),
           max: Math.max(3, Math.ceil(curC2 + 1)),
           step: 0.5, value: curC2, hardMin: -30, hardMax: 30,
@@ -2565,7 +2572,7 @@ const S6 = {
         extraCtrls.push(sM.wrap, sC1.wrap, sC2.wrap);
       } else if (st.mode === 'angle') {
         const sAng = sliderCtrl({
-          label: lang === 'en' ? 'Angle (°)' : '兩線夾角', min: 20, max: 160, step: 5, value: st.locusAngleDeg ?? 90,
+          key: 'locusAngleDeg',label: lang === 'en' ? 'Angle (°)' : '兩線夾角', min: 20, max: 160, step: 5, value: st.locusAngleDeg ?? 90,
           fmt: (v) => `${fmtN(v)}°`,
           onInput: (v) => { st.locusAngleDeg = v; st.trail = []; api.explore(); api.check(); },
         });
@@ -2575,7 +2582,7 @@ const S6 = {
         const curFy = st.locusFocusY ?? 4;
         const curDir = st.locusDirK ?? 0;
         const sFy = sliderCtrl({
-          label: 'A.y',
+          key: 'locusFocusY',label: 'A.y',
           min: Math.min(-3, Math.floor(curFy - 1)),
           max: Math.max(7, Math.ceil(curFy + 1)),
           step: 0.5, value: curFy, hardMin: -30, hardMax: 30,
@@ -2590,7 +2597,7 @@ const S6 = {
           },
         });
         const sDir = sliderCtrl({
-          label: 'L: y=',
+          key: 'locusDirK',label: 'L: y=',
           min: Math.min(-3, Math.floor(curDir - 1)),
           max: Math.max(6, Math.ceil(curDir + 1)),
           step: 0.5, value: curDir, hardMin: -30, hardMax: 30,
@@ -2633,7 +2640,7 @@ const S6 = {
         }
       };
       sPx = sliderCtrl({
-        label: 'P.x', min: pxMin, max: pxMax, step: 0.05, value: st.px, hardMin: -40, hardMax: 40,
+        key: 'px',label: 'P.x', min: pxMin, max: pxMax, step: 0.05, value: st.px, hardMin: -40, hardMax: 40,
         onInput: (v) => {
           lockKineticSibling(false, true);
           st.px = v;
@@ -2645,7 +2652,7 @@ const S6 = {
         },
       });
       sPy = sliderCtrl({
-        label: 'P.y', min: pyMin, max: pyMax, step: 0.05, value: st.py, hardMin: -40, hardMax: 40,
+        key: 'py',label: 'P.y', min: pyMin, max: pyMax, step: 0.05, value: st.py, hardMin: -40, hardMax: 40,
         onInput: (v) => {
           lockKineticSibling(true, false);
           st.py = v;
@@ -3976,7 +3983,7 @@ const S7 = {
       S7._crossSliders = null;
       S7._syncKineticSliders = null;
       S7._clearKineticSliderLive = null;
-      const mk = (k, min, max) => sliderCtrl({ label: k, min, max, step: 1, value: st[k], onInput: (v) => { st[k] = v; api.explore(); api.check(); } });
+      const mk = (k, min, max) => sliderCtrl({ key: k,label: k, min, max, step: 1, value: st[k], onInput: (v) => { st[k] = v; api.explore(); api.check(); } });
       const leadGroup = el(
         'div', { cls: 'seg-group' },
         [0, 1, 2, 3].map((k) =>
@@ -4017,7 +4024,7 @@ const S7 = {
 
       if (st.lineKind === 'vertical') {
         const s = sliderCtrl({
-          label: 'x₀', min: -7.5, max: 7.5, step: 0.05, value: st.xVert, hardMin: -30, hardMax: 30,
+          key: 'xVert',label: 'x₀', min: -7.5, max: 7.5, step: 0.05, value: st.xVert, hardMin: -30, hardMax: 30,
           onInput: (v) => { st.xVert = v; stopKinetic(); api.explore(); api.check(); },
         });
         S7._lineSlider = s;
@@ -4036,11 +4043,11 @@ const S7 = {
       }
       const bLim = Math.max(16, Math.ceil(5 * Math.hypot(1, m) + 2));
       const sB = sliderCtrl({
-        label: 'b (截距)', min: -bLim, max: bLim, step: 0.05, value: st.lineB, hardMin: -40, hardMax: 40,
+        key: 'lineB',label: 'b (截距)', min: -bLim, max: bLim, step: 0.05, value: st.lineB, hardMin: -40, hardMax: 40,
         onInput: (v) => { st.lineB = v; stopKinetic(); api.explore(); api.check(); },
       });
       const sM = sliderCtrl({
-        label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, hardMin: -10, hardMax: 10,
+        key: 'lineM',label: 'm (斜率)', min: -3, max: 3, step: 0.25, value: m, hardMin: -10, hardMax: 10,
         onInput: (v) => {
           const pose = S7._lastKineticPose;
           if (st.kineticDemo !== false && pose?.phase === 'line' && Number.isFinite(pose.lineB)) {
@@ -4109,7 +4116,7 @@ const S7 = {
         };
         let sA, sB;
         sA = sliderCtrl({
-          label: 'θ_A', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngA ?? 0.45),
+          key: 'chordAngA',label: 'θ_A', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngA ?? 0.45),
           onInput: (v) => {
             const pose = S7._lastKineticPose;
             if (st.kineticDemo !== false && pose?.valid && Number.isFinite(pose.angB)) {
@@ -4124,7 +4131,7 @@ const S7 = {
           },
         });
         sB = sliderCtrl({
-          label: 'θ_B', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngB ?? 2.35),
+          key: 'chordAngB',label: 'θ_B', min: 0, max: 6.28, step: 0.02, value: Math.min(6.28, st.chordAngB ?? 2.35),
           onInput: (v) => {
             const pose = S7._lastKineticPose;
             if (st.kineticDemo !== false && pose?.valid && Number.isFinite(pose.angA)) {
@@ -4163,7 +4170,7 @@ const S7 = {
       }
       let sUx, sUy;
       sUx = sliderCtrl({
-        label: 'U.x', min: -10, max: 14, step: 0.1, value: st.extUx ?? 10, hardMin: -40, hardMax: 40,
+        key: 'extUx',label: 'U.x', min: -10, max: 14, step: 0.1, value: st.extUx ?? 10, hardMin: -40, hardMax: 40,
         onInput: (v) => {
           const pose = S7._lastKineticPose;
           if (st.kineticDemo !== false && pose?.valid && pose.U && Number.isFinite(pose.U.y)) {
@@ -4176,7 +4183,7 @@ const S7 = {
         },
       });
       sUy = sliderCtrl({
-        label: 'U.y', min: -12, max: 10, step: 0.1, value: st.extUy ?? 4, hardMin: -40, hardMax: 40,
+        key: 'extUy',label: 'U.y', min: -12, max: 10, step: 0.1, value: st.extUy ?? 4, hardMin: -40, hardMax: 40,
         onInput: (v) => {
           const pose = S7._lastKineticPose;
           if (st.kineticDemo !== false && pose?.valid && pose.U && Number.isFinite(pose.U.x)) {
@@ -4430,7 +4437,7 @@ const S7 = {
       !opts.reducedMotion &&
       !opts.teacherMode &&
       !opts.isUserDraggingMath &&
-      (opts.playing !== false || loopT > 0.001);
+      (opts.playing !== false || loopT > 0.001 || Boolean(opts.isScrubbing));
 
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
@@ -4669,89 +4676,6 @@ const S7 = {
 /* ============================================================================
  * 8 | Station 7: Triangle Four Centres + Construction + Vertex Sliders + Obtuse/Equilateral
  * ============================================================================ */
-const S8_CONSTRUCT_STEPS = {
-  O: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 找邊 AB 中點 M₁',
-      '3. 作 AB 垂直平分線（⊥＋平分）',
-      '4. 再作 BC 中點 M₂ 及垂直平分線',
-      '5. 兩線交點＝外心 O（到三頂點等距）',
-      '6. 驗證 OA = OB = OC = R',
-      '7. 畫出外接圓！',
-    ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Find midpoint M₁ of AB',
-      '3. Draw perpendicular bisector of AB',
-      '4. Find midpoint M₂ of BC & perp. bisector',
-      '5. Intersection = Circumcentre O',
-      '6. Verify OA = OB = OC = R',
-      '7. Draw Circumcircle!',
-    ],
-  },
-  I: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 標出內角 ∠A 與 ∠B',
-      '3. 作 ∠A 角平分線（到 AB, AC 等距）',
-      '4. 作 ∠B 角平分線（到 AB, BC 等距）',
-      '5. 兩線交點＝內心 I',
-      '6. 過 I 向三邊作垂足（半徑 r 相等）',
-      '7. 畫出內切圓（切三邊）！',
-    ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Highlight interior ∠A & ∠B',
-      '3. Draw angle bisector of ∠A',
-      '4. Draw angle bisector of ∠B',
-      '5. Intersection = Incentre I',
-      '6. Drop perpendiculars to 3 sides (equal r)',
-      '7. Draw Incircle (tangent to all sides)!',
-    ],
-  },
-  G: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 找邊 BC 中點 M_BC',
-      '3. 連接頂點 A 至 M_BC（第一中線）',
-      '4. 找 AC 中點 M_AC 並連 B（第二中線）',
-      '5. 兩中線交點＝重心 G',
-      '6. 補第三中線 CM_AB，顯示 AG:GM = 2:1',
-      '7. 三等分面積平衡點（恆在形內）！',
-    ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Find midpoint M_BC of BC',
-      '3. Draw median from A to M_BC',
-      '4. Find midpoint M_AC & median from B',
-      '5. Intersection = Centroid G',
-      '6. Add 3rd median CM_AB & 2:1 ratio',
-      '7. Equal-area balance point (always inside)!',
-    ],
-  },
-  H: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 確定邊 BC 所在直線（鈍角需延長）',
-      '3. 過 A 作 BC 垂線，垂足為 D',
-      '4. 過 B 作 AC 垂線，垂足為 E',
-      '5. 兩高交點＝垂心 H（鈍角出界！）',
-      '6. 補第三高 CF（含鈍角延長線）',
-      '7. 鎖定垂心 H（與 O, G 共線於歐拉線）！',
-    ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Identify base line BC (extend if obtuse)',
-      '3. Drop altitude A ⊥ BC (foot D)',
-      '4. Drop altitude B ⊥ AC (foot E)',
-      '5. Intersection = Orthocentre H',
-      '6. Add 3rd altitude CF (+ obtuse extensions)',
-      '7. Lock Orthocentre H (Euler line with O, G)!',
-    ],
-  },
-};
-
 const S8 = {
   id: 's8',
   level: 'NF',
@@ -4872,15 +4796,15 @@ const S8 = {
         }
       };
       sCx = sliderCtrl({
-        label: 'C.x', min: cxMin, max: sliderMax, step: 0.05, value: st.cx, hardMin: -30, hardMax: 30,
+        key: 'cx',label: 'C.x', min: cxMin, max: sliderMax, step: 0.05, value: st.cx, hardMin: -30, hardMax: 30,
         onInput: (v) => { lockKineticC(false, true); st.cx = v; stopKinetic(); api.explore(); api.check(); },
       });
       sCy = sliderCtrl({
-        label: 'C.y', min: cyMin, max: sliderMax, step: 0.05, value: st.cy, hardMin: -30, hardMax: 30,
+        key: 'cy',label: 'C.y', min: cyMin, max: sliderMax, step: 0.05, value: st.cy, hardMin: -30, hardMax: 30,
         onInput: (v) => { lockKineticC(true, false); st.cy = v; stopKinetic(); api.explore(); api.check(); },
       });
       sBx = sliderCtrl({
-        label: 'B.x', min: bxMin, max: sliderMax, step: 0.05, value: st.bx, hardMin: -30, hardMax: 30,
+        key: 'bx',label: 'B.x', min: bxMin, max: sliderMax, step: 0.05, value: st.bx, hardMin: -30, hardMax: 30,
         onInput: (v) => { lockKineticC(true, true); st.bx = v; stopKinetic(); api.explore(); api.check(); },
       });
       S8._vtxSliders = { cx: sCx, cy: sCy, bx: sBx };
@@ -4933,7 +4857,7 @@ const S8 = {
         const stepVal = Math.max(1, Math.min(7, st.constrStep || 1));
         const lbl = el('span', { cls: 'mini', text: stepsArr[stepVal - 1] });
         const stepSlider = sliderCtrl({
-          label: lang === 'en' ? 'Step' : '步驟',
+          key: 'constrStep',label: lang === 'en' ? 'Step' : '步驟',
           min: 1, max: 7, step: 1, value: stepVal,
           fmt: (v) => `${Math.round(v)}/7`,
           onInput: (v) => {
@@ -5207,7 +5131,7 @@ const S8 = {
           !opts.reducedMotion &&
           !opts.teacherMode &&
           !opts.isUserDraggingMath &&
-          (opts.playing !== false || loopT > 0.001)
+          (opts.playing !== false || loopT > 0.001 || Boolean(opts.isScrubbing))
         );
     const pose = isKinetic
       ? M.sampleCentresKineticPose(

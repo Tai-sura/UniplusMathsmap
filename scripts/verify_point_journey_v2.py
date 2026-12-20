@@ -2356,6 +2356,134 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "78_v42_desktop_s5_domain_trap.png"))
 
+                # V4.3: Drag-scrubbable #loop-scrub, #film-progress, #timeline + dynamic slider narration
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='2']").click()
+                page.wait_for_timeout(100)
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(100)
+
+                # Pause playback first to test pure drag-scrubbing & releasing OUTSIDE the track
+                page.click("#btn-play")
+                page.wait_for_timeout(60)
+                box_scrub = page.locator("#loop-scrub").bounding_box()
+                assert box_scrub is not None, f"[{browser_name}] #loop-scrub bounding_box missing"
+                page.mouse.move(box_scrub["x"] + box_scrub["width"] * 0.15, box_scrub["y"] + box_scrub["height"] / 2)
+                page.mouse.down()
+                page.mouse.move(box_scrub["x"] + box_scrub["width"] * 0.50, box_scrub["y"] + box_scrub["height"] / 2, steps=5)
+                page.wait_for_timeout(50)
+                sub_s2_mid = page.inner_text("#subtitle")
+                page.mouse.move(box_scrub["x"] + box_scrub["width"] * 0.72, box_scrub["y"] - 80, steps=5)
+                page.mouse.up()
+                page.wait_for_timeout(80)
+                scrub_res = page.evaluate("""() => ({
+                    scrubbing: window.__sim.isScrubbing(),
+                    frac: window.__sim.getState().loopFrac,
+                    sub: document.querySelector('#subtitle').textContent || '',
+                })""")
+                assert scrub_res["scrubbing"] is False, f"[{browser_name}] V4.3 sticky _scrubbing after outside release: {scrub_res}"
+                assert 0.55 <= scrub_res["frac"] <= 0.88, f"[{browser_name}] V4.3 #loop-scrub drag frac wrong: {scrub_res}"
+                assert len(scrub_res["sub"].strip()) >= 8 and scrub_res["sub"] != "", f"[{browser_name}] V4.3 #loop-scrub subtitle empty"
+                assert_layout_clean(page, f"{browser_name}-v43-s2-scrub")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "79_v43_desktop_s2_scrub_narr.png"))
+
+                # Drag #film-progress directly
+                box_fp = page.locator("#film-progress").bounding_box()
+                assert box_fp is not None, f"[{browser_name}] #film-progress bounding_box missing"
+                page.mouse.move(box_fp["x"] + box_fp["width"] * 0.12, box_fp["y"] + box_fp["height"] / 2)
+                page.mouse.down()
+                page.mouse.move(box_fp["x"] + box_fp["width"] * 0.78, box_fp["y"] + box_fp["height"] / 2, steps=5)
+                page.mouse.up()
+                page.wait_for_timeout(80)
+                fp_res = page.evaluate("() => ({ scrubbing: window.__sim.isScrubbing(), frac: window.__sim.getState().loopFrac })")
+                assert fp_res["scrubbing"] is False and 0.68 <= fp_res["frac"] <= 0.88, f"[{browser_name}] V4.3 #film-progress drag fail: {fp_res}"
+
+                # Dynamic parameter slider narration across S0, S2, S4, S5, S6, S7, S8 + EN toggle
+                slider_checks = [
+                    (0, None, "Plan A 每 GB", "80", "rateA", "80"),
+                    (2, "B", "L₂ 斜率 m₂", "-2", "m2", "−1"),
+                    (4, None, "b (1/b)", "2", "b", "b = 2"),
+                    (5, "B", "冪次 n", "2.5", "powerN", "2.5"),
+                    (6, None, "P.x", "3", "px", "PA = 3."),
+                    (7, "B", "b (截距)", "5", "lineB", "d ="),
+                ]
+                for s_idx, mode_id, aria_sub, val_str, expect_key, expect_txt in slider_checks:
+                    page.locator(f"#dock-pills-1 .dock-pill[data-scene-idx='{s_idx}']").click()
+                    page.wait_for_timeout(80)
+                    if mode_id:
+                        page.locator(f"#dock-pills-2 .pill-mode[data-mode-id='{mode_id}']").click()
+                        page.wait_for_timeout(80)
+                    sl_res = page.evaluate("""([ariaSub, valStr]) => {
+                        const inp = document.querySelector(`#controls input[aria-label*='${ariaSub}']`);
+                        if (!inp) return { found: false };
+                        inp.value = valStr;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        const wrap = inp.closest('.slider');
+                        return {
+                            found: true,
+                            key: wrap?.dataset?.sliderKey || '',
+                            highlighted: Boolean(wrap && wrap.classList.contains('slider-narrating')),
+                            sub: document.querySelector('#subtitle')?.textContent || '',
+                        };
+                    }""", [aria_sub, val_str])
+                    assert sl_res["found"] and sl_res["key"] == expect_key and sl_res["highlighted"], f"[{browser_name}] V4.3 slider highlight/key fail s{s_idx}.{expect_key}: {sl_res}"
+                    assert expect_txt in sl_res["sub"], f"[{browser_name}] V4.3 slider narration mismatch s{s_idx}.{expect_key}: {sl_res}"
+                    if browser_name == "chromium" and s_idx == 6:
+                        page.screenshot(path=str(SHOTS_DIR / "80_v43_desktop_s6_slider_narr.png"))
+
+                # S8 construct step slider narration
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
+                page.wait_for_timeout(80)
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(80)
+                s8_sl = page.evaluate("""() => {
+                    const inp = document.querySelector("#controls input[aria-label*='步驟']");
+                    inp.value = '5';
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                    return {
+                        highlighted: Boolean(inp.closest('.slider')?.classList.contains('slider-narrating')),
+                        sub: document.querySelector('#subtitle')?.textContent || '',
+                    };
+                }""")
+                assert s8_sl["highlighted"] and "5." in s8_sl["sub"] and "外心 O" in s8_sl["sub"], f"[{browser_name}] V4.3 S8 step narration fail: {s8_sl}"
+
+                # Tour Mode scrubbing via #loop-scrub and #timeline
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='0']").click()
+                page.wait_for_timeout(80)
+                page.click("#btn-tour")
+                page.wait_for_timeout(140)
+                box_tl = page.locator("#timeline").bounding_box()
+                assert box_tl is not None, f"[{browser_name}] #timeline bounding_box missing in tour mode"
+                page.mouse.move(box_tl["x"] + box_tl["width"] * 0.10, box_tl["y"] + box_tl["height"] / 2)
+                page.mouse.down()
+                page.mouse.move(box_tl["x"] + box_tl["width"] * 0.72, box_tl["y"] + box_tl["height"] / 2, steps=5)
+                page.mouse.up()
+                page.wait_for_timeout(100)
+                tour_res = page.evaluate("""() => ({
+                    beatIdx: window.__sim.getState().beatIdx,
+                    scrubbing: window.__sim.isScrubbing(),
+                    badge: document.querySelector('#loop-badge')?.textContent || '',
+                    scrubVal: Number(document.querySelector('#loop-scrub')?.value || 0),
+                })""")
+                assert tour_res["scrubbing"] is False and tour_res["beatIdx"] > 0 and "導覽" in tour_res["badge"] and tour_res["scrubVal"] > 45, f"[{browser_name}] V4.3 Tour timeline drag fail: {tour_res}"
+                assert_layout_clean(page, f"{browser_name}-v43-tour-scrub")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "81_v43_desktop_tour_scrub.png"))
+                page.click("#btn-tour-exit")
+                page.wait_for_timeout(80)
+
+                # Mobile 390x844 scrubber layout check
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
+                page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.scrubToFrac(0.45, true)")
+                page.wait_for_timeout(100)
+                assert_layout_clean(page, f"{browser_name}-v43-mobile-390-scrub")
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "82_v43_mobile_390_scrub.png"))
+                page.set_viewport_size({"width": 1440, "height": 900})
+
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")
                 rm_page = rm_ctx.new_page()
