@@ -267,7 +267,7 @@ export function reduceLinearCoeffs(A, B, C) {
   if (![A, B, C].every(Number.isFinite)) return { A, B, C };
   const norm = Math.hypot(A, B);
   if (norm < EPS) return { A: 0, B: 0, C: cleanZero(C) };
-  for (const sc of [1, 2, 4, 8, 10]) {
+  for (const sc of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20]) {
     const sA = A * sc;
     const sB = B * sc;
     const sC = C * sc;
@@ -380,8 +380,13 @@ export function formatGeneralCircle(leadCoeff, D, E, F, opts = {}) {
   }
   const minus = opts.ascii ? '-' : MINUS;
   if (Math.abs(leadCoeff) < EPS) {
-    if (Math.hypot(D, E) >= EPS) return formatLinearGeneral(D, E, F, opts);
-    return Math.abs(F) < EPS ? '0 = 0' : `${fmtNum(F, { dp: opts.dp ?? 2, unicodeMinus: !opts.ascii })} = 0`;
+    if (Math.hypot(D, E) >= EPS) {
+      const red = reduceLinearCoeffs(D, E, F);
+      return formatLinearGeneral(red.A, red.B, red.C, opts);
+    }
+    if (Math.abs(F) < EPS) return '0 = 0';
+    const rhs = fmtNum(Math.abs(F), { dp: opts.dp ?? 2, unicodeMinus: !opts.ascii });
+    return opts.lang === 'en' ? `No locus (0 ≠ ${rhs})` : `無軌跡（0 ≠ ${rhs}）`;
   }
   const absK = Math.abs(leadCoeff);
   const kMag = Math.abs(absK - 1) < EPS ? '' : fmtNum(absK, { dp: opts.dp ?? 2 });
@@ -1414,6 +1419,17 @@ export function evaluateLocus(mode, P, cfg = {}) {
     const dB2 = Math.abs(b2.A * P.x + b2.B * P.y + b2.C) / b2Norm;
     const cosAcute = Math.min(1, Math.max(0, Math.abs((L1.A * L2.A + L1.B * L2.B) / (n1 * n2))));
     const acuteAngleDeg = Math.acos(cosAcute) * (180 / Math.PI);
+    const formatAngleLabel = (A, B, C) => {
+      if (Math.abs(C) < 1e-6) {
+        if (Math.abs(B) > EPS && Math.abs(Math.abs(A / B) - Math.sqrt(3)) < 1e-5) {
+          return A * B > 0 ? `√3x + y = 0` : `√3x ${MINUS} y = 0`;
+        }
+        if (Math.abs(A) > EPS && Math.abs(Math.abs(B / A) - Math.sqrt(3)) < 1e-5) {
+          return A * B > 0 ? `x + √3y = 0` : `x ${MINUS} √3y = 0`;
+        }
+      }
+      return formatLinearGeneral(A, B, C, { dp: 2 });
+    };
     return {
       valid: true,
       mode: 'angle',
@@ -1422,8 +1438,8 @@ export function evaluateLocus(mode, P, cfg = {}) {
       acuteAngleDeg,
       closerBranch: dB1 <= dB2 ? 0 : 1,
       lines: [
-        { A: b1.A, B: b1.B, C: b1.C, label: formatLinearGeneral(b1.A, b1.B, b1.C), dir: { x: -b1.B / b1Norm, y: b1.A / b1Norm } },
-        { A: b2.A, B: b2.B, C: b2.C, label: formatLinearGeneral(b2.A, b2.B, b2.C), dir: { x: -b2.B / b2Norm, y: b2.A / b2Norm } },
+        { A: b1.A, B: b1.B, C: b1.C, label: formatAngleLabel(b1.A, b1.B, b1.C), dir: { x: -b1.B / b1Norm, y: b1.A / b1Norm } },
+        { A: b2.A, B: b2.B, C: b2.C, label: formatAngleLabel(b2.A, b2.B, b2.C), dir: { x: -b2.B / b2Norm, y: b2.A / b2Norm } },
       ],
       d1,
       d2,

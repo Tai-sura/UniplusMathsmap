@@ -125,7 +125,7 @@ const NUMERIC_ALLOWLIST = {
 const ENUM_ALLOWLIST = {
   phase: ['mc', 'perp', 'q', 'twopoint', 'garden', 'vertex', 'delta', 'build', 'order', 'general', 'line', 'cross', 'free', 'construct', 'constraint'],
   mode: ['bisector', 'circle', 'diameter', 'parallel', 'midline', 'angle', 'parabola', 'apollonius'],
-  locusMethod: ['geom', 'algebra'],
+  locusMethod: ['geo', 'dist', 'geom', 'algebra'],
   crossKind: ['chord2017', 'tangent2024'],
   dataset: ['power', 'exp'],
   family: ['quad', 'abs', 'cubic', 'asym'],
@@ -315,8 +315,14 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
 
   for (const [key, allowed] of Object.entries(ENUM_ALLOWLIST)) {
     if (!q.has(key)) continue;
-    const val = q.get(key);
-    if (allowed.includes(val)) out.stateOverrides[key] = val;
+    let val = q.get(key);
+    if (allowed.includes(val)) {
+      if (key === 'locusMethod') {
+        if (val === 'geom') val = 'geo';
+        else if (val === 'algebra') val = 'dist';
+      }
+      out.stateOverrides[key] = val;
+    }
   }
 
   for (const key of BOOL_ALLOWLIST) {

@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,8 +65,8 @@ for (const rel of SCAN_FILES) {
 }
 
 // Verify UI_TEXT & QUIZ_BANK bilingual parity
-const bridgeMod = await import(path.join(ROOT, 'src', 'mathmapBridge.js'));
-const notesMod = await import(path.join(ROOT, 'src', 'stationNotes.js'));
+const bridgeMod = await import(pathToFileURL(path.join(ROOT, 'src', 'mathmapBridge.js')).href);
+const notesMod = await import(pathToFileURL(path.join(ROOT, 'src', 'stationNotes.js')).href);
 const zhKeys = Object.keys(bridgeMod.UI_TEXT.zh).sort();
 const enKeys = Object.keys(bridgeMod.UI_TEXT.en).sort();
 if (JSON.stringify(zhKeys) !== JSON.stringify(enKeys)) {
@@ -166,6 +166,10 @@ if (!Array.isArray(notesMod.LONG_QUESTIONS) || notesMod.LONG_QUESTIONS.length !=
       || !lq.hint?.zh || !lq.hint?.en || !lq.answerSummary?.zh || !lq.answerSummary?.en
       || !Array.isArray(lq.steps?.zh) || lq.steps.zh.length < 1 || !Array.isArray(lq.steps?.en) || lq.steps.en.length < 1) {
       console.error(`FAIL [stationNotes.js]: incomplete bilingual long question ${lq.id}`);
+      failures++;
+    }
+    if (!Array.isArray(lq.markingPoints?.zh) || lq.markingPoints.zh.length < 1 || !Array.isArray(lq.markingPoints?.en) || lq.markingPoints.en.length < 1) {
+      console.error(`FAIL [stationNotes.js]: long question ${lq.id} missing bilingual markingPoints`);
       failures++;
     }
     if (!notesMod.QUESTION_FIGURE_IDS.includes(lq.figureId)) {
@@ -366,6 +370,23 @@ for (const mf of MASCOT_FILES) {
         failures++;
       }
     });
+  }
+}
+
+// Static audit: every tUi('...') call in src/app.js must exist in BOTH UI_TEXT.zh and UI_TEXT.en
+{
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  const zhSet = new Set(Object.keys(bridgeMod.UI_TEXT.zh));
+  const enSet = new Set(Object.keys(bridgeMod.UI_TEXT.en));
+  const usedKeys = new Set();
+  for (const m of appSrc.matchAll(/\btUi\(\s*['"]([A-Za-z0-9_]+)['"]\s*\)/g)) {
+    usedKeys.add(m[1]);
+  }
+  for (const k of usedKeys) {
+    if (!zhSet.has(k) || !enSet.has(k)) {
+      console.error(`FAIL [src/app.js]: tUi("${k}") missing in UI_TEXT.${!zhSet.has(k) ? 'zh' : 'en'}`);
+      failures++;
+    }
   }
 }
 

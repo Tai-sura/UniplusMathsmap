@@ -568,7 +568,7 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
               { zh: '將 k 拖離 1（例如 k = 2 或 0.5），即刻見到二次項保留，軌跡彎曲成 Apollonius 圓！', en: 'Move k away from 1 (e.g. k = 2 or 0.5) to watch the x² + y² terms survive and curve into a circle!' },
             ]
           : [
-              { zh: `動點保持比例 PA = ${M.fmtNum(kVal)}·PB：平方後 x²、y² 係數唔相等對消 ⇒ 形成 Apollonius 圓 ${ev.stdFracEq || ''}！`, en: `With PA = ${M.fmtNum(kVal)}·PB, x² & y² no longer cancel ⇒ Apollonius circle ${ev.stdFracEq || ''}!` },
+              { zh: `動點保持比例 PA = ${M.fmtNum(kVal)}·PB：平方後 x²、y² 係數同為 (1 − k²) ≠ 0，唔會對消 ⇒ 形成 Apollonius 圓 ${ev.stdFracEq || ''}！`, en: `With PA = ${M.fmtNum(kVal)}·PB, x² & y² no longer cancel ⇒ Apollonius circle ${ev.stdFracEq || ''}!` },
               { zh: '試拖 k 滑桿去 1：親眼見證點樣由一個圓瞬間拉直成 2015 P2 Q24 嘅垂直平分線！', en: 'Drag slider k to 1 to watch the Apollonius circle flatten smoothly into the perp. bisector!' },
             ],
         teacherQuestion: {
@@ -1132,37 +1132,48 @@ export function resolveSliderNarration(sceneId, sliderKey, st = {}, lang = 'zh')
   return '';
 }
 
-export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFrac = 0, kineticPose = null } = {}) {
+export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFrac = 0, kineticPose = null, isScrubbing = false } = {}) {
   const l = lang === 'en' ? 'en' : 'zh';
   const f = Math.max(0, Math.min(1, Number(loopFrac) || 0));
 
   if (sceneId === 's0') {
     const rA = st.rateA ?? 100, bB = st.baseB ?? 400, rB = st.rateB ?? 60;
-    const scanX = f * 20;
-    const res = M.solvePlans(rA, bB, rB, scanX);
-    const inter = res.intersection;
+    const baseRes = M.solvePlans(rA, bB, rB, st.x ?? 0);
+    const inter = baseRes.intersection;
     if (inter.classification === 'negative_algebraic_only') {
       return l === 'en'
         ? `Domain trap: lines cross at x = ${M.fmtNum(inter.x)} < 0; for practical x ≥ 0, Plan A & B never tie.`
         : `定義域陷阱：代數交點 x = ${M.fmtNum(inter.x)} < 0；現實用量 x ≥ 0 內永不打和！`;
     }
-    if (f < 0.34) {
+    if (isScrubbing) {
+      const qx = Math.round(f * 40) / 2;
+      const qRes = M.solvePlans(rA, bB, rB, qx);
+      const qxStr = Number.isInteger(qx) ? String(qx) : qx.toFixed(1);
+      const winner = Math.abs(qRes.diff) < 1e-6
+        ? (l === 'en' ? 'exact tie!' : '剛剛好打和！')
+        : (qRes.yA < qRes.yB ? (l === 'en' ? 'Plan A cheaper' : 'Plan A 較平') : (l === 'en' ? 'Plan B cheaper' : 'Plan B 較平'));
       return l === 'en'
-        ? `Scan x = ${M.fmtNum(scanX, { dp: 1 })} GB: Plan A = \$${M.fmtNum(res.yA)} vs Plan B = \$${M.fmtNum(res.yB)} (compare slope & fee).`
-        : `掃描用量 x = ${M.fmtNum(scanX, { dp: 1 })} GB：Plan A = \$${M.fmtNum(res.yA)}、Plan B = \$${M.fmtNum(res.yB)}（比較月費與斜率）。`;
+        ? `Scrub x = ${qxStr} GB: Plan A = \$${M.fmtNum(qRes.yA, { dp: 2 })}, Plan B = \$${M.fmtNum(qRes.yB, { dp: 2 })} (${winner}).`
+        : `時間軸 x = ${qxStr} GB：Plan A = \$${M.fmtNum(qRes.yA, { dp: 2 })}、Plan B = \$${M.fmtNum(qRes.yB, { dp: 2 })}（${winner}）。`;
     }
-    if (f < 0.67 && inter.classification === 'valid_practical') {
+    if (inter.classification === 'valid_practical') {
+      if (f < 0.34) {
+        return l === 'en'
+          ? `Before x = ${M.fmtNum(inter.x)} GB: Plan A has no base fee, so it starts cheaper!`
+          : `打和點前（x < ${M.fmtNum(inter.x)} GB）：Plan A 冇基本月費、起點較低，暫時較便宜！`;
+      }
+      if (f < 0.67) {
+        return l === 'en'
+          ? `Break-even found! (${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) satisfies both equations simultaneously.`
+          : `搵到打和點！(${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) 正好同時滿足兩條收費方程！`;
+      }
       return l === 'en'
-        ? `Break-even found! (${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) satisfies both equations simultaneously.`
-        : `搵到打和點！(${M.fmtNum(inter.x)} GB, \$${M.fmtNum(inter.y)}) 正好同時滿足兩條收費方程！`;
+        ? `Past ${M.fmtNum(inter.x)} GB: Plan B's flatter slope keeps it cheaper as usage grows!`
+        : `過咗 ${M.fmtNum(inter.x)} GB 後：Plan B 每 GB 斜率較緩，越用越抵！`;
     }
     return l === 'en'
-      ? (inter.classification === 'valid_practical'
-          ? `Past ${M.fmtNum(inter.x)} GB, the flatter slope wins — scrub timeline or drag sliders to compare!`
-          : `Check slopes ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}: ${inter.classification === 'parallel' ? 'parallel (no tie)' : 'identical plans'}.`)
-      : (inter.classification === 'valid_practical'
-          ? `過咗 ${M.fmtNum(inter.x)} GB 後，斜率較平嘅計劃更抵——可任意拖拉時間軸或滑桿比較！`
-          : `比較斜率 ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}：${inter.classification === 'parallel' ? '平行永不打和' : '完全重合恆等價'}。`);
+      ? `Check slopes ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}: ${inter.classification === 'parallel' ? 'parallel (no tie).' : 'identical plans.'}`
+      : `比較斜率 ${M.fmtNum(rA)} vs ${M.fmtNum(rB)}：${inter.classification === 'parallel' ? '平行永不打和。' : '完全重合恆等價。'}`;
   }
 
   if (sceneId === 's1') {
@@ -1197,9 +1208,23 @@ export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFr
       return l === 'en' ? `Step 3: general form ${fmtRatioPair(L.A, L.B, L.C)}${st.showPerp ? ' + ⊥ line through P₁ ✓' : ''}.` : `步驟 3：化為一般式 ${fmtRatioPair(L.A, L.B, L.C)}${st.showPerp ? '（已顯示過 P₁ 垂線 ✓）' : ''}。`;
     }
     if (kineticPose && kineticPose.valid && kineticPose.phase) {
-      if (kineticPose.phase === 'trap') return l === 'en' ? `Trap alert: m₂ = −m₁ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} gives m₁·m₂ = ${M.fmtNum(kineticPose.prod, { dp: 2 })} ≠ −1 (not 90°)!` : `陷阱重演：只變負號 m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} ⇒ 乘積 ${M.fmtNum(kineticPose.prod, { dp: 2 })} ≠ −1（唔係 90°）！`;
-      if (kineticPose.phase === 'lock' || kineticPose.isPerp) return l === 'en' ? `90° perpendicular lock! m₁·m₂ = −1 (m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}) ✓` : `90° 垂直鎖定！負倒數 m₁·m₂ = −1（m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}）✓`;
-      return l === 'en' ? `Rotating L₂: m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}, m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} → watch m₁·m₂ hit −1!` : `旋轉 L₂：m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}、m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}，留意乘積逼近 −1！`;
+      const m1Base = st.m1 ?? 0.5;
+      const targetPerp = Math.abs(m1Base) < 1e-6 ? 'undefined' : M.fmtNum(-1 / m1Base, { dp: 2 });
+      if (kineticPose.phase === 'trap') {
+        const trapM2 = isScrubbing ? M.fmtNum(kineticPose.m2, { dp: 2 }) : M.fmtNum(-m1Base, { dp: 2 });
+        const trapProd = isScrubbing ? M.fmtNum(kineticPose.prod, { dp: 2 }) : M.fmtNum(-m1Base * m1Base, { dp: 2 });
+        return l === 'en' ? `Trap alert: m₂ = −m₁ = ${trapM2} gives m₁·m₂ = ${trapProd} ≠ −1 (not 90°)!` : `陷阱重演：只變負號 m₂ = ${trapM2} ⇒ 乘積 ${trapProd} ≠ −1（唔係 90°）！`;
+      }
+      if (kineticPose.phase === 'lock' || kineticPose.isPerp) {
+        const lockM2 = isScrubbing ? M.fmtNum(kineticPose.m2, { dp: 2 }) : targetPerp;
+        return l === 'en' ? `90° perpendicular lock! m₁·m₂ = −1 (m₂ = ${lockM2}) ✓` : `90° 垂直鎖定！負倒數 m₁·m₂ = −1（m₂ = ${lockM2}）✓`;
+      }
+      if (isScrubbing) {
+        return l === 'en' ? `Rotating L₂: m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}, m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })} → watch m₁·m₂ hit −1!` : `旋轉 L₂：m₁ = ${M.fmtNum(kineticPose.m1, { dp: 2 })}、m₂ = ${M.fmtNum(kineticPose.m2, { dp: 2 })}，留意乘積逼近 −1！`;
+      }
+      return l === 'en'
+        ? `Rotating L₂: compare m₁·m₂ — only negative reciprocal m₂ = ${targetPerp} hits 90°!`
+        : `旋轉 L₂ 比較斜率乘積 m₁·m₂，留意負倒數 m₂ = ${targetPerp} 先至 90°！`;
     }
     return resolveLabSubtitleBaseline(sceneId, st, l);
   }
@@ -1320,9 +1345,9 @@ export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFr
   if (sceneId === 's7') {
     if (st.phase === 'cross') {
       if (st.crossKind === 'tangent2024') {
-        const U = (kineticPose && kineticPose.valid && kineticPose.U) ? kineticPose.U : { x: st.extUx ?? 10, y: st.extUy ?? 4 };
+        const U = (isScrubbing && kineticPose && kineticPose.valid && kineticPose.U) ? kineticPose.U : { x: st.extUx ?? 10, y: st.extUy ?? 4 };
         const G = { h: 3, k: -5, r: Math.sqrt(65) };
-        const tan = (kineticPose && kineticPose.valid && kineticPose.tan) ? kineticPose.tan : M.solveExternalTangents(G, U);
+        const tan = (isScrubbing && kineticPose && kineticPose.valid && kineticPose.tan) ? kineticPose.tan : M.solveExternalTangents(G, U);
         if (!tan.valid) return resolveLabSubtitleBaseline(sceneId, st, l);
         return l === 'en'
           ? `2024 P1 Q17: ∠GVU = ∠GWU = 90° ⇒ concyclic on diameter GU, Area = π(GU/2)² = ${M.fmtNum(tan.circumArea, { dp: 2 })}.`
@@ -1341,9 +1366,13 @@ export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFr
         return l === 'en' ? 'Tangent dwell! Δ = 0 and distance d = r = 5 (radius ⊥ tangent ✓)!' : '相切定格！Δ = 0 且圓心距 d = r = 5，半徑 ⊥ 切線 ✓！';
       }
       if (rObj.relation === 'secant') {
-        return l === 'en' ? `Secant sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5 (Δ > 0, 2 real crossings).` : `割線階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5（Δ > 0，穿過圓 2 點）。`;
+        return isScrubbing
+          ? (l === 'en' ? `Secant sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5 (Δ > 0, 2 real crossings).` : `割線階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} < 5（Δ > 0，穿過圓 2 點）。`)
+          : (l === 'en' ? 'Secant sweep: distance d < 5 (Δ > 0, line cuts circle at 2 real points).' : '割線階段：圓心距 d < 5（Δ > 0，直線穿過圓 2 點）。');
       }
-      return l === 'en' ? `External sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5 (Δ < 0, no real crossing).` : `外離階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5（Δ < 0，無實數交點）。`;
+      return isScrubbing
+        ? (l === 'en' ? `External sweep: d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5 (Δ < 0, no real crossing).` : `外離階段：d = ${M.fmtNum(rObj.d, { dp: 2 })} > 5（Δ < 0，無實數交點）。`)
+        : (l === 'en' ? 'External sweep: distance d > 5 (Δ < 0, no real intersections).' : '外離階段：圓心距 d > 5（Δ < 0，直線與圓無實數交點）。');
     }
     return resolveLabSubtitleBaseline(sceneId, st, l);
   }
@@ -1359,7 +1388,11 @@ export function resolveTimelineNarration(sceneId, st = {}, lang = 'zh', { loopFr
     const tObj = (kineticPose && kineticPose.t) ? kineticPose.t : M.analyzeTriangleCentres({ x: st.ax ?? 0, y: st.ay ?? 0 }, { x: st.bx ?? 6, y: st.by ?? 0 }, { x: st.cx ?? 0, y: st.cy ?? 8 });
     if (tObj && tObj.valid) {
       if (tObj.isEquilateral) return l === 'en' ? 'Equilateral △: all 4 centres merge (O = I = G = H); Euler line undefined!' : '等邊 △：四心重合 (O = I = G = H)，歐拉線不唯一定義！';
-      if (tObj.triangleType === 'obtuse') return l === 'en' ? `Obtuse △: BOTH O(${M.fmtNum(tObj.O.x)},${M.fmtNum(tObj.O.y)}) & H(${M.fmtNum(tObj.H.x)},${M.fmtNum(tObj.H.y)}) step OUTSIDE!` : `鈍角 △：外心 O 同垂心 H 一齊走出形外！內心 I 與重心 G 恆在形內。`;
+      if (tObj.triangleType === 'obtuse') {
+        return l === 'en'
+          ? 'Obtuse △: BOTH Circumcentre O & Orthocentre H step OUTSIDE while I & G stay inside!'
+          : '鈍角 △：外心 O 同垂心 H 一齊走出形外！內心 I 與重心 G 恆在形內。';
+      }
       if (tObj.triangleType === 'right') return l === 'en' ? 'Right 90° △: O hits hypotenuse midpoint; H sits at the right-angle vertex!' : '直角 90° △：外心 O 在斜邊中點，垂心 H 喺直角頂點！';
       return l === 'en' ? `Acute △: O, I, G, H all stay inside — Euler line OG : GH = 1 : 2!` : `銳角 △：四心全在形內，歐拉線滿足 OG : GH = 1 : 2！`;
     }

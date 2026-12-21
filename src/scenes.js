@@ -992,7 +992,9 @@ const S2 = {
       : (st.phase === 'q' && !st.qChoice ? (lang === 'en' ? 'L₂: Pick an option below' : 'L₂：請揀下方選項') : `L₂: ${M.formatSlopeIntercept(m2, c2)}`);
     const prodLabel = m2 === null
       ? (lang === 'en' ? 'A₁A₂ + B₁B₂ = 0 (vertical)' : 'm₁ = 0 ⊥ 垂直線')
-      : `m₁ × m₂ = ${fmtN(m1)} × ${fmtN(m2)} = ${fmtN(prod)}`;
+      : (st.phase === 'q' && !st.qChoice
+          ? (lang === 'en' ? 'm₁ × m₂ = ? (pick an option)' : 'm₁ × m₂ = ?（請先揀選項）')
+          : `m₁ × m₂ = ${fmtN(m1)} × ${fmtN(m2)} = ${fmtN(prod)}`);
     const isPerpLive = ds ? ds.isPerp : cls.perpendicular;
     const atTrapLive = ds ? ds.atTrap : false;
     return [
@@ -4332,9 +4334,11 @@ const S7 = {
       const A = dsCh ? dsCh.A : { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
       const B = dsCh ? dsCh.B : { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
       const ev = dsCh ? dsCh.ev : M.evaluateLocus('bisector', G, { A, B });
+      const bisRed = ev.line ? M.reduceLinearCoeffs(ev.line.A, ev.line.B, ev.line.C) : null;
+      const bisLbl = bisRed ? M.formatLinearGeneral(bisRed.A, bisRed.B, bisRed.C, { dp: 2 }) : '—';
       return [
         { t: 'x² + y² − 6x − 4y − 87 = 0 · G(3, 2), r = 10', color: PAL.cyan, size: 12.5, bold: true, mono: true },
-        { t: `${lang === 'en' ? 'Chord' : '弦長'} AB = ${fmtN(Math.hypot(B.x - A.x, B.y - A.y))} · ⊥: ${ev.line ? ev.line.label : '—'}`, color: PAL.pink, size: 12.5, bold: true, mono: true },
+        { t: `${lang === 'en' ? 'Chord' : '弦長'} AB = ${fmtN(Math.hypot(B.x - A.x, B.y - A.y))} · ⊥: ${bisLbl}`, color: PAL.pink, size: 12.5, bold: true, mono: true },
         { t: lang === 'en' ? '⊥ Bisector of chord ALWAYS passes G(3, 2) ✓' : '弦的垂直平分線必通過圓心 G(3, 2) ✓', color: PAL.green, size: 13, bold: true },
       ];
     }
@@ -4682,7 +4686,7 @@ const S8 = {
   chapter: { zh: '第 9 站', en: 'Station 9' },
   short: { zh: '四心', en: '4 Centres' },
   dockTitle: { zh: '四心作圖', en: '4 Centres' },
-  title: { zh: '四心：作圖、條件鎖定、鈍角 O&H 出界與等邊重合', en: 'Four Centres: Construction, Constraints & Obtuse/Equilateral' },
+  title: { zh: '三角形四心：初中概念 × DSE 乙部坐標應用（含歐拉線）', en: 'Triangle Four Centres: KS3 Core × DSE Sec B Coordinates (Euler Line)' },
   isGeometric: true,
   modes: [
     {
