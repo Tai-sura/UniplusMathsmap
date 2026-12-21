@@ -19,6 +19,7 @@ import { SCENES } from './scenes.js';
 import { GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, UI_TEXT, DSE_LOCUS_CARDS } from './mathmapBridge.js';
 import { MASTERY_RANK, SessionStateStack, clearProgress, loadProgress, parseDeepLink, saveProgress, upgradeMastery } from './stateManager.js';
 import { TourAudioEngine } from './tourAudioEngine.js';
+import { getTourCueAtTime, getTourCueEndFrac, getTourCueStartFrac, getTourCueWeights, getTourTimeline } from './tourTimeline.js';
 import { TutorController } from './tutorEngine.js';
 import { resolveLabSubtitle, resolveTutorCue } from './tutorCues.js';
 import { LONG_QUESTIONS, STATION_NOTES, TEACHER_HANDBOOK, getTeacherCue, renderQuestionFigure } from './stationNotes.js';
@@ -121,6 +122,7 @@ export function initApp() {
     pointerPos: null,
     voiceOn: false,
     tourMode: false,
+    tourTime: 0,
     viewFilter: 'all',
     showInfo: true,
     loopTime: 0,
@@ -233,33 +235,18 @@ export function initApp() {
   }
 
   function getTourBeatWeights(sc) {
-    const beats = (sc && Array.isArray(sc.beats)) ? sc.beats : [];
-    if (!beats.length) return [1];
-    return beats.map((b) => {
-      if (!isWaitBeat(b)) {
-        const d = Number(b && b.dur);
-        return Math.max(1.2, Math.min(8, (Number.isFinite(d) && d > 0) ? d : 3.5));
-      }
-      const rawSay = typeof b?.say === 'string' ? b.say : (b?.say && (b.say[E.lang] || b.say.zh)) || '';
-      const cleanLen = rawSay.replace(/\[\[|\]\]/g, '').length;
-      return Math.max(2.6, Math.min(6.0, cleanLen / 7));
-    });
+    if (!sc) return [1];
+    return getTourCueWeights(sc.id, E.lang);
   }
 
   function beatStartFrac(sc, j) {
-    const ws = getTourBeatWeights(sc);
-    const total = ws.reduce((acc, v) => acc + v, 0) || 1;
-    let sum = 0;
-    for (let i = 0; i < Math.min(j, ws.length); i++) sum += ws[i];
-    return Math.max(0, Math.min(1, sum / total));
+    if (!sc) return 0;
+    return getTourCueStartFrac(sc.id, E.lang, j);
   }
 
   function beatEndFrac(sc, j) {
-    const ws = getTourBeatWeights(sc);
-    const total = ws.reduce((acc, v) => acc + v, 0) || 1;
-    let sum = 0;
-    for (let i = 0; i <= Math.min(j, ws.length - 1); i++) sum += ws[i];
-    return Math.max(0, Math.min(1, sum / total));
+    if (!sc) return 1;
+    return getTourCueEndFrac(sc.id, E.lang, j);
   }
 
   function showErr(err) {
@@ -489,36 +476,41 @@ export function initApp() {
     return [title, hint].filter(Boolean).join('. ');
   }
 
-  function playStationVoice() {
+  function preloadNextStationVoice() {
+    if (!E.voiceOn || !E.tourMode) return;
+    let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
+    if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
+    if (nextIdx >= 0 && nextIdx !== E.sceneIdx) {
+      const trackGroup = E.lang === 'en' ? 'tour_en' : 'tour_zh';
+      audioEngine.preloadTrack(trackGroup, nextIdx);
+    }
+  }
+
+  function finishTourStation() {
+    if (!E.tourMode || E.sceneGap > 0 || !E.sc) return;
+    upgradeMastery(E.mastery, E.sc.id, 'understood');
+    saveProgress(E.mastery, E.quizAnswers);
+    renderLabDock();
+    E.sceneGap = 0.45;
+  }
+
+  function playStationVoice({ startFrac = 0 } = {}) {
     if (!E.voiceOn || !E.sc || E.teacherMode) return;
     if (quizModal.classList.contains('open') || glossaryModal.classList.contains('open') || notesModal.classList.contains('open')) return;
     const trackGroup = E.lang === 'en' ? 'tour_en' : 'tour_zh';
     const expectedScene = E.sceneIdx;
+    const cleanFrac = Math.max(0, Math.min(1, Number(startFrac) || 0));
     audioEngine.playChannel({
       channel: 'tour',
       trackGroup,
       sceneIdx: E.sceneIdx,
       lang: E.lang,
+      targetFrac: cleanFrac,
       fallbackText: E.subFull || (E.sc.title && (E.sc.title[E.lang] || E.sc.title.zh)) || '',
       rate: E.speed,
       onEnded: () => {
-        if (!E.tourMode || !E.playing || E.waiting || E.sceneIdx !== expectedScene) return;
-        const nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-        if (nextIdx >= 0) {
-          upgradeMastery(E.mastery, E.sc.id, 'understood');
-          saveProgress(E.mastery, E.quizAnswers);
-          renderLabDock();
-          E.sceneGap = 0.55;
-        } else {
-          upgradeMastery(E.mastery, E.sc.id, 'understood');
-          saveProgress(E.mastery, E.quizAnswers);
-          renderLabDock();
-          E.finished = true;
-          E.playing = false;
-          E.waiting = false;
-          buildControls(true);
-          updatePlayBtn();
-        }
+        if (!E.tourMode || !E.playing || E.sceneIdx !== expectedScene) return;
+        finishTourStation();
       },
       onAutoplayBlocked: () => {
         if (!E.tourMode || !E.voiceOn) return;
@@ -526,6 +518,7 @@ export function initApp() {
         setFeedback(tUi('audioBlockedTap'), 'audio-tap');
       },
     });
+    preloadNextStationVoice();
   }
 
   function playTutorVoice() {
@@ -739,6 +732,53 @@ export function initApp() {
     syncCanvasA11y({ immediate: true });
   }
 
+  function enterTourCue(j, { applyCumulative = false, isStart = false } = {}) {
+    if (!E.sc) return;
+    const tl = getTourTimeline(E.sc.id, E.lang);
+    const cues = tl.cues || [];
+    if (!cues.length) return;
+    const idx = Math.max(0, Math.min(cues.length - 1, j));
+    const cue = cues[idx];
+    const prevPhase = E.st ? E.st.phase : undefined;
+    const prevMode = E.st ? E.st.mode : undefined;
+    E.beatIdx = idx;
+    E.waiting = false;
+    E.durOverride = 0;
+    E._explicitBeatQuiz = false;
+    E._useBeatSubtitle = true;
+    E.goalDone = false;
+    E.tweens = [];
+    E.drag = null;
+    E.t = 0;
+    const cueDur = Math.max(0.6, (cue.tEnd || 0) - (cue.tStart || 0));
+    const tweenSpec = cue.tween ? { tween: true, dur: cueDur } : null;
+    if (isStart || applyCumulative) {
+      E.st = E.sc.init();
+      E.snapshots = [];
+      for (let k = 0; k < idx; k++) applySets(cues[k].set || {}, null);
+      applySets(cue.set || {}, applyCumulative ? null : tweenSpec);
+    } else {
+      applySets(cue.set || {}, tweenSpec);
+    }
+    if (E.st && !(cue.set && Object.prototype.hasOwnProperty.call(cue.set, 'activePreset'))) {
+      E.st.activePreset = null;
+    }
+    if (E.st && (E.st.phase !== prevPhase || E.st.mode !== prevMode)) {
+      resetView({ redraw: false });
+    }
+    tutor.resetBubble();
+    if (cue.tutorStage === 'eureka') tutor.triggerEureka(1.8);
+    else if (cue.tutorStage) tutor.requestStage(cue.tutorStage);
+    else if (idx > 0) tutor.requestStage('hop');
+    setSubtitle(cue.subtitle || '', { instant: true });
+    clearFeedback();
+    buildControls(false);
+    renderLabDock();
+    updateTimeline();
+    updateTelemetryBar();
+    syncCanvasA11y({ immediate: true });
+  }
+
   function startScene(i, { resetMastery = false, syncUrl = true } = {}) {
     clearErr();
     i = Math.max(0, Math.min(SCENES.length - 1, i));
@@ -761,6 +801,7 @@ export function initApp() {
     E.beatIdx = 0;
     E.waiting = false;
     E.t = 0;
+    E.tourTime = 0;
     E.durOverride = 0;
     E.loopTime = 0;
     E.loopFrac = 0;
@@ -774,8 +815,8 @@ export function initApp() {
     }
     E._useBeatSubtitle = E.tourMode;
     if (E.tourMode) {
-      enterBeat(0);
-      if (E.voiceOn && E.playing && !E.teacherMode) playStationVoice();
+      enterTourCue(0, { isStart: true });
+      if (E.voiceOn && E.playing && !E.teacherMode) playStationVoice({ startFrac: 0 });
     } else {
       syncLabSubtitle({ force: true });
       clearFeedback();
@@ -795,6 +836,26 @@ export function initApp() {
   }
 
   function jumpToBeat(j) {
+    if (E.tourMode && E.sc) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      const clamped = Math.max(0, Math.min(tl.cues.length - 1, j));
+      const cue = tl.cues[clamped];
+      const frac = tl.durationSec > 0 ? cue.tStart / tl.durationSec : 0;
+      E.tourTime = cue.tStart;
+      enterTourCue(clamped, { applyCumulative: true });
+      E.t = 0;
+      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+        audioEngine.seekToFraction(frac);
+        if (E.playing && !E.teacherMode && audioEngine.audio && audioEngine.audio.paused) {
+          audioEngine.resume();
+        }
+      }
+      clearFeedback();
+      syncLoopUI();
+      updateProgressBar();
+      draw();
+      return;
+    }
     const n = E.sc.beats.length;
     j = Math.max(0, Math.min(n - 1, j));
     const bTarget = E.sc.beats[j];
@@ -812,21 +873,22 @@ export function initApp() {
       E.snapshots[j] = clone(E.st);
       enterBeat(j);
     }
-    if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour') {
-      audioEngine.seekToFraction(beatStartFrac(E.sc, j));
-    }
     renderLabDock();
     clearFeedback();
   }
 
   function getTourFrac() {
     if (!E.sc) return 0;
+    if (E.tourMode) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+        const sync = audioEngine.getTourSyncSnapshot();
+        if (sync.active) return Math.max(0, Math.min(1, sync.frac));
+      }
+      return Math.max(0, Math.min(1, E.tourTime / Math.max(0.1, tl.durationSec)));
+    }
     const beats = Array.isArray(E.sc.beats) ? E.sc.beats : [];
     if (!beats.length) return 0;
-    if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour') {
-      const sync = audioEngine.getTourSyncSnapshot();
-      if (sync.active) return Math.max(0, Math.min(1, sync.frac));
-    }
     const b = beats[E.beatIdx];
     const dur = E.durOverride || (b && b.dur) || 4;
     const p = Math.min(1, Math.max(0, E.t / Math.max(0.2, Math.min(dur, 60))));
@@ -839,12 +901,22 @@ export function initApp() {
 
   function updateProgressBar() {
     if (!E.sc) return;
-    const beats = Array.isArray(E.sc.beats) ? E.sc.beats : [];
-    const b = beats[E.beatIdx];
-    const dur = E.durOverride || (b && b.dur) || 4;
-    const p = Math.min(1, Math.max(0, E.t / Math.max(0.2, Math.min(dur, 60))));
+    let p = 0;
+    let frac = 0;
+    if (E.tourMode) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      const cue = tl.cues[Math.max(0, Math.min(tl.cues.length - 1, E.beatIdx))];
+      const cueDur = Math.max(0.2, ((cue && cue.tEnd) || 0) - ((cue && cue.tStart) || 0));
+      p = Math.min(1, Math.max(0, E.t / cueDur));
+      frac = getTourFrac();
+    } else {
+      const beats = Array.isArray(E.sc.beats) ? E.sc.beats : [];
+      const b = beats[E.beatIdx];
+      const dur = E.durOverride || (b && b.dur) || 4;
+      p = Math.min(1, Math.max(0, E.t / Math.max(0.2, Math.min(dur, 60))));
+      frac = Math.max(0, Math.min(1, E.loopFrac || 0));
+    }
     if (E.curFill) E.curFill.style.transform = 'scaleX(' + p + ')';
-    const frac = (E.tourMode && beats.length > 0) ? getTourFrac() : Math.max(0, Math.min(1, E.loopFrac || 0));
     const pct = Math.max(0, Math.min(100, frac * 100));
     if (filmFillEl) filmFillEl.style.width = `${pct.toFixed(2)}%`;
     if (filmThumbEl) filmThumbEl.style.setProperty('--pct', `${pct.toFixed(2)}%`);
@@ -924,25 +996,71 @@ export function initApp() {
     const sp = E.speed || 1;
     if (!E.st) return;
 
-    if (E.tourMode || E._explicitBeatQuiz) {
+    if (E.tourMode) {
       if (E.sceneGap > 0) {
-        if (E.playing) {
+        if (E.playing && !E.teacherMode) {
           E.sceneGap -= rawDt * sp;
           if (E.sceneGap <= 0) {
-            const nextIdx = findNextMatchingScene(E.sceneIdx, 1);
+            let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
+            if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
             if (nextIdx >= 0) startScene(nextIdx);
-            else {
-              E.finished = true;
-              E.playing = false;
-              E.waiting = false;
-              audioEngine.stop();
-              buildControls(true);
-              updatePlayBtn();
-            }
           }
         }
         return;
       }
+      E.subT += rawDt * sp;
+      if (!E.playing || E.teacherMode) return;
+      for (let i = E.tweens.length - 1; i >= 0; i--) {
+        const tw = E.tweens[i];
+        tw.t += rawDt * sp;
+        const k = Math.min(1, tw.t / tw.d);
+        const ease = 1 - Math.pow(1 - k, 3);
+        E.st[tw.k] = tw.a + (tw.b - tw.a) * ease;
+        if (k >= 1) E.tweens.splice(i, 1);
+      }
+      if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id) && E.st && E.st.kineticDemo !== false) {
+        const cycle = E.loopDuration + E.loopHold;
+        E.loopTime = (E.loopTime + rawDt * sp) % cycle;
+        E.loopFrac = Math.min(1, Math.max(0, E.loopTime / E.loopDuration));
+      }
+      if (E._scrubbing) return;
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+        const sync = audioEngine.getTourSyncSnapshot();
+        if (sync.loading) return;
+        if (sync.active && !sync.paused) {
+          E.tourTime = Math.max(0, Math.min(tl.durationSec, sync.currentTime));
+          const res = getTourCueAtTime(E.sc.id, E.lang, E.tourTime);
+          if (res.index !== E.beatIdx) {
+            enterTourCue(res.index, { applyCumulative: res.index !== E.beatIdx + 1 });
+          }
+          E.t = Math.max(0, E.tourTime - res.cue.tStart);
+          syncLoopUI();
+          if (sync.ended || (sync.duration > 0.5 && sync.currentTime >= sync.duration - 0.04)) {
+            finishTourStation();
+          }
+          return;
+        }
+        if (sync.ended) {
+          finishTourStation();
+          return;
+        }
+      }
+      // Monotonic silent / voice-off / autoplay-blocked fallback: never interrupts playback
+      E.tourTime += rawDt * sp;
+      const res = getTourCueAtTime(E.sc.id, E.lang, E.tourTime);
+      if (res.index !== E.beatIdx) {
+        enterTourCue(res.index, { applyCumulative: res.index !== E.beatIdx + 1 });
+      }
+      E.t = Math.max(0, E.tourTime - res.cue.tStart);
+      syncLoopUI();
+      if (E.tourTime >= tl.durationSec) {
+        finishTourStation();
+      }
+      return;
+    }
+
+    if (E._explicitBeatQuiz) {
       E.subT += rawDt * sp;
       if (!E.playing) return;
       for (let i = E.tweens.length - 1; i >= 0; i--) {
@@ -954,46 +1072,11 @@ export function initApp() {
         if (k >= 1) E.tweens.splice(i, 1);
       }
       if (E.waiting) {
-        if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour' && audioEngine.audio && !audioEngine.audio.paused) {
-          const sync = audioEngine.getTourSyncSnapshot();
-          if (sync.active && sync.frac >= beatEndFrac(E.sc, E.beatIdx) - 0.005) {
-            audioEngine.pause();
-          }
-        }
         checkGoal();
         syncLoopUI();
         return;
       }
-      if (E.teacherMode) return;
-      if (E._scrubbing) return;
-      if (E.tourMode && E.voiceOn && audioEngine.activeChannel === 'tour') {
-        const sync = audioEngine.getTourSyncSnapshot();
-        if (sync.loading) return;
-        if (sync.active && !E.durOverride) {
-          const beats = E.sc.beats || [];
-          let targetBeat = E.beatIdx;
-          for (let j = E.beatIdx + 1; j < beats.length; j++) {
-            if (sync.frac >= beatStartFrac(E.sc, j)) {
-              targetBeat = j;
-              if (isWaitBeat(beats[j])) break;
-            } else {
-              break;
-            }
-          }
-          if (targetBeat > E.beatIdx && targetBeat < beats.length) {
-            enterBeat(targetBeat);
-          } else {
-            const bStart = beatStartFrac(E.sc, E.beatIdx);
-            const bEnd = E.beatIdx < beats.length - 1 ? beatStartFrac(E.sc, E.beatIdx + 1) : 1;
-            const bSpan = Math.max(0.01, bEnd - bStart);
-            const bCur = beats[E.beatIdx];
-            const bDur = (bCur && bCur.dur) || 4;
-            E.t = Math.max(0, Math.min(bDur, ((sync.frac - bStart) / bSpan) * bDur));
-          }
-          syncLoopUI();
-          return;
-        }
-      }
+      if (E.teacherMode || E._scrubbing) return;
       const b = E.sc.beats[E.beatIdx];
       const dur = E.durOverride || (b && b.dur) || 4;
       E.t += rawDt * sp;
@@ -1136,7 +1219,7 @@ export function initApp() {
         tRow.append(tag, txtNode);
         controlsEl.append(tRow);
         any = true;
-      } else if (E.tourMode && E.waiting && b && b.wait) {
+      } else if (!E.tourMode && E.waiting && b && b.wait) {
         const it = (E.sc.ints && E.sc.ints[b.wait]) || {};
         const gRow = document.createElement('div');
         gRow.className = 'goalrow';
@@ -1154,7 +1237,7 @@ export function initApp() {
         controlsEl.append(gRow);
         any = true;
       }
-      const useBeatCtrl = (E.tourMode || E._explicitBeatQuiz) && b && b.ctrl && E.sc.ctrls && E.sc.ctrls[b.ctrl];
+      const useBeatCtrl = (!E.tourMode && E._explicitBeatQuiz) && b && b.ctrl && E.sc.ctrls && E.sc.ctrls[b.ctrl];
       if (useBeatCtrl) {
         try {
           const node = E.sc.ctrls[b.ctrl](api);
@@ -1411,6 +1494,34 @@ export function initApp() {
     timelineEl.innerHTML = '';
     E.curFill = null;
     if (!E.sc) return;
+    if (E.tourMode) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      const cues = tl.cues || [];
+      cues.forEach((cue, i) => {
+        const inner = document.createElement('div');
+        inner.className = 'tfill';
+        const seg = document.createElement('button');
+        seg.className = 'tseg' + (i < E.beatIdx ? ' done' : i === E.beatIdx ? ' cur' : '');
+        const cleanTxt = String(cue.subtitle || '').replace(/\[\[|\]\]/g, '');
+        seg.title = cleanTxt.slice(0, 48);
+        seg.setAttribute('aria-label', `${E.lang === 'en' ? 'Step' : '第'} ${i + 1}`);
+        seg.onclick = () => { if (!E._scrubbing) jumpToBeat(i); };
+        seg.append(inner);
+        if (i === E.beatIdx) E.curFill = inner;
+        timelineEl.append(seg);
+      });
+      if (filmTicksEl) {
+        filmTicksEl.textContent = '';
+        const dur = Math.max(0.1, tl.durationSec);
+        for (let i = 1; i < cues.length; i++) {
+          const tick = document.createElement('i');
+          tick.style.left = `${((cues[i].tStart / dur) * 100).toFixed(2)}%`;
+          if (i <= E.beatIdx) tick.className = 'done';
+          filmTicksEl.append(tick);
+        }
+      }
+      return;
+    }
     E.sc.beats.forEach((b, i) => {
       const inner = document.createElement('div');
       inner.className = 'tfill';
@@ -1430,13 +1541,34 @@ export function initApp() {
       for (let i = 1; i < beats.length; i++) {
         const tick = document.createElement('i');
         tick.style.left = `${(beatStartFrac(E.sc, i) * 100).toFixed(2)}%`;
-        if (E.tourMode && i <= E.beatIdx) tick.className = 'done';
         filmTicksEl.append(tick);
       }
     }
   }
 
   function stepBeat(d) {
+    if (E.tourMode && E.sc) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      const j = E.beatIdx + d;
+      if (j < 0) {
+        let prevIdx = findNextMatchingScene(E.sceneIdx, -1);
+        if (prevIdx < 0) {
+          for (let k = SCENES.length - 1; k >= 0; k--) {
+            if (matchesViewFilter(SCENES[k])) { prevIdx = k; break; }
+          }
+        }
+        if (prevIdx >= 0) startScene(prevIdx);
+        return;
+      }
+      if (j >= tl.cues.length) {
+        let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
+        if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
+        if (nextIdx >= 0) startScene(nextIdx);
+        return;
+      }
+      jumpToBeat(j);
+      return;
+    }
     let j = E.beatIdx + d;
     if (j < 0) {
       const prevIdx = findNextMatchingScene(E.sceneIdx, -1);
@@ -1465,21 +1597,32 @@ export function initApp() {
   function setLanguage(nextLang) {
     const clean = nextLang === 'en' ? 'en' : 'zh';
     if (E.lang === clean) return;
+    const prevTourFrac = E.tourMode ? getTourFrac() : 0;
     E.lang = clean;
     saveProgress(E.mastery, E.quizAnswers, { lang: E.lang });
     syncHtmlLang();
     // Preserve exact E.sceneIdx, E.beatIdx, E.loopFrac, and E.st!
     updateChrome();
-    if (!E._useBeatSubtitle) {
+    if (E.tourMode && E.sc) {
+      const newTl = getTourTimeline(E.sc.id, E.lang);
+      E.tourTime = prevTourFrac * newTl.durationSec;
+      const res = getTourCueAtTime(E.sc.id, E.lang, E.tourTime);
+      enterTourCue(res.index, { applyCumulative: true });
+      E.t = Math.max(0, E.tourTime - res.cue.tStart);
+      if (E.voiceOn && E.playing && !E.teacherMode) playStationVoice({ startFrac: prevTourFrac });
+      syncLoopUI();
+      updateProgressBar();
+    } else if (!E._useBeatSubtitle) {
       syncLabSubtitle({ force: true });
+      buildControls(false);
+      updateTimeline();
     } else {
       const b = E.sc && E.sc.beats && E.sc.beats[E.beatIdx];
       if (b) setSubtitle(b.say || '');
+      buildControls(false);
+      updateTimeline();
     }
     syncCanvasA11y({ immediate: true });
-    if (E.tourMode && E.voiceOn && !E.teacherMode) playStationVoice();
-    buildControls(E.tourMode && E.finished);
-    updateTimeline();
     if (glossaryModal.classList.contains('open')) renderGlossaryModal();
     if (quizModal.classList.contains('open')) renderQuizModal();
     if (notesModal.classList.contains('open')) renderNotesModal();
@@ -1510,7 +1653,7 @@ export function initApp() {
       const snap = stack.pop('teacher');
       if (snap) {
         E.playing = snap.playing;
-        E.waiting = snap.waiting;
+        E.waiting = E.tourMode ? false : snap.waiting;
       }
     }
     E.teacherMode = next;
@@ -1518,9 +1661,13 @@ export function initApp() {
       E.st.teacherShowLocus = false;
     }
     syncHtmlLang();
-    buildControls(E.finished);
+    buildControls(E.tourMode ? false : E.finished);
     updateTelemetryBar();
-    if (!E._useBeatSubtitle) {
+    if (E.tourMode && E.sc) {
+      const res = getTourCueAtTime(E.sc.id, E.lang, E.tourTime);
+      setSubtitle(res.cue.subtitle || '', { instant: true });
+      if (!E.teacherMode && E.voiceOn && E.playing) playStationVoice({ startFrac: getTourFrac() });
+    } else if (!E._useBeatSubtitle) {
       syncLabSubtitle({ force: true });
     } else {
       const b = E.sc && E.sc.beats && E.sc.beats[E.beatIdx];
@@ -1539,7 +1686,7 @@ export function initApp() {
     const next = typeof force === 'boolean' ? force : !E.voiceOn;
     E.voiceOn = next;
     audioEngine.setVoiceEnabled(next);
-    if (next) playStationVoice();
+    if (next) playStationVoice({ startFrac: E.tourMode ? getTourFrac() : 0 });
     else audioEngine.stop();
     syncHtmlLang();
   }
@@ -1559,8 +1706,8 @@ export function initApp() {
   }
 
   function syncLoopUI() {
-    const beats = (E.sc && Array.isArray(E.sc.beats)) ? E.sc.beats : [];
-    const inTour = Boolean(E.tourMode && beats.length > 0);
+    const tl = (E.tourMode && E.sc) ? getTourTimeline(E.sc.id, E.lang) : null;
+    const inTour = Boolean(tl && tl.cues && tl.cues.length > 0);
     const frac = inTour ? getTourFrac() : Math.max(0, Math.min(1, E.loopFrac || 0));
     const pctFloat = frac * 100;
     const pctRound = Math.round(pctFloat);
@@ -1571,8 +1718,8 @@ export function initApp() {
     if (loopBadge) {
       if (inTour) {
         loopBadge.textContent = E.lang === 'en'
-          ? `${tUi('tourLoopPrefix')} · ${E.beatIdx + 1}/${beats.length} · ${pctRound}%`
-          : `${tUi('tourLoopPrefix')} · 第 ${E.beatIdx + 1}/${beats.length} 步 · ${pctRound}%`;
+          ? `${tUi('tourLoopPrefix')} · ${E.beatIdx + 1}/${tl.cues.length} · ${pctRound}%`
+          : `${tUi('tourLoopPrefix')} · 第 ${E.beatIdx + 1}/${tl.cues.length} 步 · ${pctRound}%`;
       } else {
         loopBadge.textContent = E.lang === 'en'
           ? `${tUi('loopPrefix')} · #${E.loopCount + 1} · ${pctRound}%`
@@ -1584,34 +1731,19 @@ export function initApp() {
   function scrubToFrac(frac, { fromUser = true } = {}) {
     const clean = Math.max(0, Math.min(1, Number(frac) || 0));
     if (!E.sc) return;
-    if (E.tourMode && Array.isArray(E.sc.beats) && E.sc.beats.length > 0) {
-      const beats = E.sc.beats;
-      let targetBeat = 0;
-      for (let i = 1; i < beats.length; i++) {
-        if (clean >= beatStartFrac(E.sc, i)) targetBeat = i;
-      }
-      const bStart = beatStartFrac(E.sc, targetBeat);
-      const bEnd = targetBeat < beats.length - 1 ? beatStartFrac(E.sc, targetBeat + 1) : 1;
-      const localFrac = Math.max(0, Math.min(1, (clean - bStart) / Math.max(0.01, bEnd - bStart)));
-      const bCur = beats[targetBeat];
-      const bDur = (bCur && bCur.dur) || 4;
-      E._explicitBeatQuiz = false;
-      E._useBeatSubtitle = true;
-      if (targetBeat !== E.beatIdx) {
-        if (!E.snapshots[targetBeat]) {
-          E.st = E.sc.init();
-          E.snapshots = [];
-          E.tweens = [];
-          for (let k = 0; k < targetBeat; k++) applySets(beats[k].set || {}, null);
-          E.snapshots[targetBeat] = clone(E.st);
-        }
-        enterBeat(targetBeat);
-      }
+    if (E.tourMode) {
+      const tl = getTourTimeline(E.sc.id, E.lang);
+      E.tourTime = clean * tl.durationSec;
+      const res = getTourCueAtTime(E.sc.id, E.lang, E.tourTime);
+      enterTourCue(res.index, { applyCumulative: true });
       E.tweens = [];
-      E.t = localFrac * bDur;
+      E.t = Math.max(0, E.tourTime - res.cue.tStart);
       E.subT = 99;
       if (E.voiceOn && audioEngine.activeChannel === 'tour') {
         audioEngine.seekToFraction(clean);
+        if (E.playing && !E.teacherMode && audioEngine.audio && audioEngine.audio.paused) {
+          audioEngine.resume();
+        }
       }
       syncLoopUI();
       updateProgressBar();
@@ -1697,6 +1829,7 @@ export function initApp() {
         voiceOn: E.voiceOn,
       });
       E.tourMode = true;
+      E.tourTime = 0;
       E.activeSlider = null;
       E._explicitBeatQuiz = false;
       E._useBeatSubtitle = true;
@@ -1704,13 +1837,14 @@ export function initApp() {
       E.st = E.sc.init();
       E.snapshots = [];
       E.finished = false;
+      E.waiting = false;
       E.sceneGap = 0;
       E.playing = !E.teacherMode;
-      enterBeat(0);
+      enterTourCue(0, { isStart: true });
       tutor.requestStage('fly-in', { forceAuto: true });
       E.voiceOn = true;
       audioEngine.setVoiceEnabled(true);
-      if (E.playing && !E.teacherMode) playStationVoice();
+      if (E.playing && !E.teacherMode) playStationVoice({ startFrac: 0 });
       syncHtmlLang();
       updateChrome();
       updatePlayBtn();
@@ -1718,6 +1852,7 @@ export function initApp() {
       return;
     }
     E.tourMode = false;
+    E.tourTime = 0;
     E.activeSlider = null;
     E._explicitBeatQuiz = false;
     E._useBeatSubtitle = false;
@@ -3547,10 +3682,10 @@ export function initApp() {
     E.playing = !E.playing;
     if (E.playing) {
       if (E.tourMode && E.voiceOn) {
-        if (audioEngine.audio && !audioEngine.audio.ended && audioEngine.activeChannel !== 'none') {
+        if (audioEngine.audio && !audioEngine.audio.ended && audioEngine.activeChannel === 'tour') {
           audioEngine.resume();
         } else {
-          playStationVoice();
+          playStationVoice({ startFrac: getTourFrac() });
         }
       }
     } else {
@@ -3572,6 +3707,9 @@ export function initApp() {
   if (fbEl) {
     const tryResumeAudio = () => {
       if (!E._audioBlocked) return;
+      if (E.tourMode && audioEngine.activeChannel === 'tour') {
+        audioEngine.seekToFraction(getTourFrac());
+      }
       audioEngine.resume().then((res) => {
         if (res && res.mode === 'audio') {
           E._audioBlocked = false;
@@ -4182,7 +4320,12 @@ export function initApp() {
       beatStartFrac,
       beatEndFrac,
       getTourBeatWeights,
-      play() { E.playing = true; if (E.tourMode && E.voiceOn) playStationVoice(); updatePlayBtn(); },
+      enterTourCue,
+      finishTourStation,
+      getTourTimeline,
+      getTourCueAtTime,
+      audioEngine,
+      play() { E.playing = true; if (E.tourMode && E.voiceOn) playStationVoice({ startFrac: getTourFrac() }); updatePlayBtn(); },
       pause() { E.playing = false; audioEngine.pause(); updatePlayBtn(); },
       tick(dt) { update(dt || 0.05, dt || 0.05); },
       draw() { draw(); },

@@ -29,6 +29,7 @@ const SCAN_FILES = [
   'src/stationNotes.js',
   'src/locusMiniCanvas.js',
   'src/tourAudioEngine.js',
+  'src/tourTimeline.js',
   'src/tutorEngine.js',
   'src/tutorCues.js',
   'src/scenes.js',
