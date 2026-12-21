@@ -1,6 +1,6 @@
-# Uni+《一個點嘅旅程》V4.4 Interactive Mathsmap Playbook
+# Uni+《一個點嘅旅程》V4.5 Interactive Mathsmap Playbook
 
-> **Document Purpose**: End-to-end engineering, curriculum, QA, and deployment playbook for **Uni+《一個點嘅旅程》(`Mathsmap`) V4.4** — built on the Uni+ Interactive STEM Learning Engine V2.1 contract.
+> **Document Purpose**: End-to-end engineering, curriculum, QA, and deployment playbook for **Uni+《一個點嘅旅程》(`Mathsmap`) V4.5** — built on the Uni+ Interactive STEM Learning Engine V2.1 contract.
 >
 > **Baseline Preservation Rule**: Never modify or delete `一個點嘅旅程.html` (V1 baseline), `3D-EAR-AI-AGENT-REFERENCE.md`, `3d-eye-simulator-playbook.md`, or `PROJECTILE_MOTION_PLAYBOOK.md`.
 
@@ -18,9 +18,10 @@
 | `src/mathmapBridge.js` | HKDSE Bilingual Bridge | Parity-checked `UI_TEXT` (`zh-HK` / `en`, localized ARIA keys + `glossaryClose`, clean Uni+ `footerText` with zero Share/Embed or GitHub keys), `ROUTES` (`R1`–`R5`), **24-item two-step `QUIZ_BANK`** (non-spoiler hints, `level` `F`/`NF`, `marks`, bilingual `markingPoints`, SVG figure refs), `DSE_LOCUS_CARDS` (12 verified cards), `LOCUS_QUICK_REF` (6 rows), and **16-term `GLOSSARY`** with `F`/`NF` filter & station jumps. |
 | `src/stationNotes.js` | Derivation Notes, Long Qs & SVG Figures | Station-by-station bilingual derivations, traps & exam tips (`#notes-modal`), **5 Paper 1 long questions** (`LONG_QUESTIONS` with bilingual `markingPoints`), and 6 crisp inline SVG exam figures (with exact orthogonal inradius foot in `t5-2019-p1-q17`). |
 | `src/locusMiniCanvas.js` | Animated Mini-Locus Cards | Live looping mini-canvas previews for all 6 HKDSE locus types inside `#glossary-modal`. |
-| `src/tourAudioEngine.js` | Audio-Master Timeline Engine | Three decoupled clocks (`narrationTime`, `simTime`, `pulseTime`) scaled cleanly by playback rate, WebAudio `blob:` preloading (**30 MP3 tracks** across `tour_zh` / `tutor_zh` / `tour_en`), `seekToFraction`, `getTourSyncSnapshot`, `autoplayBlocked` recovery callbacks, plus optional Web Speech API narration fallback. |
+| `src/tourTimeline.js` | Zero-DOM Continuous Tour Cue SSOT | Exact `libmpg123`-measured per-sentence timestamps matching all 20 `tour_zh`/`tour_en` MP3 tracks (`durationSec` synced to `audio/manifest.json`), zero wait/interrupt beats, instant subtitle & canvas state cues across `s0`–`s9`. |
+| `src/tourAudioEngine.js` | Audio-Master Timeline Engine | Three decoupled clocks (`narrationTime`, `simTime`, `pulseTime`) scaled cleanly by playback rate, WebAudio `blob:` preloading (**30 MP3 tracks** across `tour_zh` / `tutor_zh` / `tour_en`), persistent `HTMLAudioElement` reuse + `preloadTrack` next-station caching, `seekToFraction`, `getTourSyncSnapshot` (incl. `paused`/`ended`), `autoplayBlocked` recovery callbacks, plus optional Web Speech API narration fallback. |
 | `src/scenes.js` | Bilingual Interactive Stations (`S0`–`S9`) | 10 stations covering tariffs, simultaneous equations, straight lines & two-point perpendiculars, quadratics & Garden PiP, transformations & `P -> P'`, log linearization, 6-type HKDSE locus (+ Apollonius), circles with tangent/concyclic cross-topics, 4-centre `O/I/G/H` constructions (`NF`, KS3 core × DSE Sec B coordinates), and clickable constellation map (`ALL`), with 2-row instrument slider cards (`--pct`). |
-| `src/app.js` | Shell Controller & Verification API | Wires `TutorController`, strict `F`/`NF` curriculum filtering, forward-only Audio-Master tour sync (wait sentinels excluded from beat weights + wait-beat pause/resume), modal focus trap (`inert` + `Tab` wrap + cross-browser opener restore + close-button initial focus), language persistence + allowlisted `syncInternalUrl` (`s`/`lang`/`view`/`preset`/`phase`/`mode`), localized ARIA labels, debounced `ResizeObserver`, `visibilitychange` rAF pause, read-only production `window.__sim` (mutating methods & `window.__film` gated behind `?debug=1`). **No public Share / Embed UI or modal.** |
+| `src/app.js` | Shell Controller & Verification API | Wires `TutorController`, strict `F`/`NF` curriculum filtering, continuous uninterrupted Audio-Visual Synced Tour (`enterTourCue` / `finishTourStation` wrapping cleanly across all 10 stations with manual-pause control and monotonic fallback clock), modal focus trap (`inert` + `Tab` wrap + cross-browser opener restore + close-button initial focus), language persistence + allowlisted `syncInternalUrl`, localized ARIA labels, debounced `ResizeObserver`, `visibilitychange` rAF pause, read-only production `window.__sim` (mutating methods & `window.__film` gated behind `?debug=1`). **No public Share / Embed UI or modal.** |
 | `index.html` | Responsive Layout & Styles | Uni+ flagship Deep Obsidian + Warm Gold theme, single-row top bar + slim utility strip, unified `#console-deck` (`overflow: clip`), `#stage-scale` pill, universal `:focus-visible`, dark `.modal-card` scrollbars, `tabular-nums`, wrapped mobile `.util-actions` (`#btn-theatre` visible on `390×844`), ≥ 44×44 touch targets (`≤ 1180px`, portrait & landscape), first-screen `#transport-bar` (`order: -1`), Mobile Theatre Mode (`>= 68%` clear canvas + `76px` bottom-right WhatsApp safe zone), `prefers-reduced-motion` support. **No `#btn-share` or `#share-modal`.** |
 
 ---
@@ -107,16 +108,16 @@ Verified on Chromium and WebKit across desktop (`1440×900`, `1280×800`, `1180�
 
 ## 5. Three-Layer Verification Commands
 
-1. **Layer 1 — Zero-DOM Math, Scene Fuzz & Content/Security/`tUi()` Regression (`89` checks + `17,600+` fuzz renders + `14` scanned files + `PUBLIC_BANNED_CI` leak scan)**:
+1. **Layer 1 — Zero-DOM Math, Tour Timeline, Scene Fuzz & Content/Security/`tUi()` Regression (`90` checks + `17,600+` fuzz renders + `15` scanned files + `PUBLIC_BANNED_CI` leak scan)**:
    ```bash
    node scripts/test_math_engine.mjs && node scripts/test_scenes_fuzz.mjs && node scripts/verify_content_regression.mjs
    ```
-2. **Layer 2 — Cross-Browser Playwright Matrix (Chromium + WebKit, incl. production read-only API check, WebKit opener restore, P0-1 audio sync & V4.4 checks)**:
+2. **Layer 2 — Cross-Browser Playwright Matrix (Chromium + WebKit, incl. production read-only API check, WebKit opener restore, V4.5 uninterrupted synced tour & audio reuse)**:
    ```bash
    python3 scripts/verify_point_journey_v2.py
    ```
 3. **Layer 3 — Visual & Release Audit**:
-   - Inspect desktop, narrow-embed (`1180×740`), mobile (`390×844` `zh`/`en`), and landscape (`844×390`) rendered screenshots with zero P0/P1/P2 defects before merging into `main`.
+   - Inspect desktop, narrow-embed (`1180×740`), mobile (`390×844` `zh`/`en`), landscape (`844×390`), and V4.5 tour sync screenshots with zero P0/P1/P2 defects before merging into `main`.
 
 ---
 

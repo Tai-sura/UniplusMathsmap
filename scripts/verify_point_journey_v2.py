@@ -2512,43 +2512,120 @@ def main():
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(120)
 
-                # P0-1: Check beatStartFrac / beatEndFrac across all 10 stations (no 999s collapse, no 0-weight pause at t=0)
+                # P0-1 (V4.5 Seamless Synced Tour): verify positive weights across all 10 stations (zero 999s sentinels)
                 tour_weights = page.evaluate("""() => {
                     const out = [];
                     const scs = window.__film.scenes;
                     for (let i = 0; i < scs.length; i++) {
                         const sc = scs[i];
                         const ws = window.__film.getTourBeatWeights(sc);
-                        const firstWaitIdx = sc.beats.findIndex(b => b.wait || Number(b.dur) >= 90);
-                        const b0Wait = firstWaitIdx === 0;
+                        const tl = window.__film.getTourTimeline(sc.id, 'zh');
                         out.push({
                             id: sc.id,
                             ws,
-                            firstWaitIdx,
-                            b0Wait,
-                            firstWaitStart: firstWaitIdx >= 0 ? window.__film.beatStartFrac(sc, firstWaitIdx) : null,
-                            firstWaitEnd: firstWaitIdx >= 0 ? window.__film.beatEndFrac(sc, firstWaitIdx) : null,
+                            cueCount: tl.cues.length,
+                            dur: tl.durationSec,
+                            firstStart: window.__film.beatStartFrac(sc, 0),
+                            lastEnd: window.__film.beatEndFrac(sc, tl.cues.length - 1),
                         });
                     }
                     return out;
                 }""")
                 for tw in tour_weights:
-                    assert all(0 < w <= 8.0 for w in tw["ws"]), f"[{browser_name}] V4.4 P0-1 bad weight on {tw['id']}: {tw}"
-                    if tw["firstWaitIdx"] >= 0:
-                        if tw["b0Wait"]:
-                            assert tw["firstWaitEnd"] > 0.15, f"[{browser_name}] V4.4 P0-1 beat0 wait collapsed on {tw['id']}: {tw}"
-                        else:
-                            assert tw["firstWaitStart"] > 0.08, f"[{browser_name}] V4.4 P0-1 wait start too early on {tw['id']}: {tw}"
+                    assert tw["cueCount"] >= 3 and tw["dur"] > 5.0, f"[{browser_name}] V4.5 bad timeline on {tw['id']}: {tw}"
+                    assert all(0 < w <= 12.0 for w in tw["ws"]), f"[{browser_name}] V4.5 bad cue weight on {tw['id']}: {tw}"
+                    assert abs(tw["firstStart"] - 0.0) < 1e-6 and abs(tw["lastEnd"] - 1.0) < 1e-6, f"[{browser_name}] V4.5 unnormalized timeline on {tw['id']}: {tw}"
 
-                # P0-1 runtime: tour on s0 stays on beat 0 after 550ms; completing hit10 advances without rewinding
+                # V4.5 runtime: tour on s0 runs continuously with zero wait/goalrow/skip interruptions
                 page.click("#btn-tour")
                 page.wait_for_timeout(550)
-                beat_after_550 = page.evaluate("() => window.__sim.getState().beatIdx")
-                assert beat_after_550 == 0, f"[{browser_name}] V4.4 P0-1 s0 tour jumped prematurely after 550ms: beatIdx={beat_after_550}"
-                page.evaluate("() => { window.__film.jumpToBeat(2); window.__film.api.set('x', 10); window.__film.checkGoal(); }")
-                page.wait_for_timeout(1200)
-                after_hit10 = page.evaluate("() => ({ beatIdx: window.__sim.getState().beatIdx, waiting: window.__film.E.waiting })")
-                assert after_hit10["beatIdx"] >= 2 and after_hit10["waiting"] is False, f"[{browser_name}] V4.4 P0-1 s0 tour rewound after hit10: {after_hit10}"
+                t0_state = page.evaluate("""() => ({
+                    beatIdx: window.__sim.getState().beatIdx,
+                    waiting: window.__film.E.waiting,
+                    playing: window.__film.E.playing,
+                    tourMode: window.__film.E.tourMode,
+                    tourTime: window.__film.E.tourTime,
+                    sub: document.getElementById('subtitle')?.textContent || '',
+                    hasGoalRow: Boolean(document.querySelector('#controls .goalrow')),
+                    hasSkipBtn: Boolean(document.querySelector('#controls .btn.skip')),
+                })""")
+                assert t0_state["tourMode"] is True and t0_state["playing"] is True and t0_state["waiting"] is False, f"[{browser_name}] V4.5 tour did not run cleanly: {t0_state}"
+                assert t0_state["hasGoalRow"] is False and t0_state["hasSkipBtn"] is False, f"[{browser_name}] V4.5 interrupt bar leaked into Tour Mode: {t0_state}"
+                assert t0_state["beatIdx"] == 0 and "電話月費單" in t0_state["sub"], f"[{browser_name}] V4.5 s0 cue 0 mismatch after 550ms: {t0_state}"
+
+                # Scrub s0 to 0.72 -> x === 10 & subtitle contains 10 GB
+                page.evaluate("() => window.__sim.scrubToFrac(0.72, true)")
+                page.wait_for_timeout(120)
+                s0_sync = page.evaluate("""() => ({
+                    x: window.__sim.getState().st.x,
+                    waiting: window.__film.E.waiting,
+                    sub: document.getElementById('subtitle')?.textContent || '',
+                    hasGoalRow: Boolean(document.querySelector('#controls .goalrow')),
+                })""")
+                assert s0_sync["x"] == 10 and "10 GB" in s0_sync["sub"] and s0_sync["waiting"] is False and s0_sync["hasGoalRow"] is False, f"[{browser_name}] V4.5 s0 sync fail: {s0_sync}"
+
+                # Manual Pause freezes tourTime; Play resumes smoothly without resetting to 0
+                page.click("#btn-play")
+                paused_t1 = page.evaluate("() => ({ t: window.__film.E.tourTime, playing: window.__film.E.playing })")
+                page.wait_for_timeout(350)
+                paused_t2 = page.evaluate("() => ({ t: window.__film.E.tourTime, playing: window.__film.E.playing })")
+                assert paused_t1["playing"] is False and paused_t2["playing"] is False and abs(paused_t2["t"] - paused_t1["t"]) < 0.02, f"[{browser_name}] V4.5 manual pause failed to freeze tourTime: {paused_t1} -> {paused_t2}"
+                page.click("#btn-play")
+                page.wait_for_timeout(250)
+                resumed = page.evaluate("() => ({ t: window.__film.E.tourTime, playing: window.__film.E.playing })")
+                assert resumed["playing"] is True and resumed["t"] >= paused_t2["t"], f"[{browser_name}] V4.5 resume reset or stalled tourTime: {paused_t2} -> {resumed}"
+
+                # Check s1 sync + screenshot 87 (pause first so screenshot captures exact cue deterministically)
+                page.evaluate("() => { window.__film.startScene(1); window.__film.pause(); window.__sim.scrubToFrac(0.38, true); }")
+                page.wait_for_timeout(120)
+                s1_a = page.evaluate("() => ({ m2: window.__sim.getState().st.m2, c2: window.__sim.getState().st.c2, activePreset: window.__sim.getState().st.activePreset, sub: document.getElementById('subtitle')?.textContent || '', hasGoalRow: Boolean(document.querySelector('#controls .goalrow')) })")
+                assert s1_a["m2"] == 1 and s1_a["c2"] == -2 and s1_a["activePreset"] is None and s1_a["hasGoalRow"] is False, f"[{browser_name}] V4.5 s1 0.38 sync fail: {s1_a}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "87_v45_desktop_tour_s1_sync.png"))
+                page.evaluate("() => window.__sim.scrubToFrac(0.78, true)")
+                page.wait_for_timeout(80)
+                s1_b = page.evaluate("() => ({ lineKind: window.__sim.getState().st.lineKind, sub: document.getElementById('subtitle')?.textContent || '' })")
+                assert s1_b["lineKind"] == "vertical", f"[{browser_name}] V4.5 s1 0.78 sync fail: {s1_b}"
+
+                # Check s2 sync
+                page.evaluate("() => { window.__film.startScene(2); window.__film.pause(); window.__sim.scrubToFrac(0.10, true); }")
+                page.wait_for_timeout(80)
+                s2_a = page.evaluate("() => ({ phase: window.__sim.getState().st.phase })")
+                assert s2_a["phase"] == "twopoint", f"[{browser_name}] V4.5 s2 0.10 sync fail: {s2_a}"
+                page.evaluate("() => window.__sim.scrubToFrac(0.85, true)")
+                page.wait_for_timeout(80)
+                s2_b = page.evaluate("() => ({ phase: window.__sim.getState().st.phase, m2: window.__sim.getState().st.m2 })")
+                assert s2_b["phase"] == "perp" and s2_b["m2"] == -2, f"[{browser_name}] V4.5 s2 0.85 sync fail: {s2_b}"
+
+                # Check s7 sync + screenshot 88
+                page.evaluate("() => { window.__film.startScene(7); window.__film.pause(); window.__sim.scrubToFrac(0.60, true); }")
+                page.wait_for_timeout(120)
+                s7_sync = page.evaluate("() => ({ phase: window.__sim.getState().st.phase, xVert: window.__sim.getState().st.xVert, sub: document.getElementById('subtitle')?.textContent || '', hasGoalRow: Boolean(document.querySelector('#controls .goalrow')) })")
+                assert s7_sync["phase"] == "line" and s7_sync["xVert"] == 5 and s7_sync["hasGoalRow"] is False, f"[{browser_name}] V4.5 s7 0.60 sync fail: {s7_sync}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "88_v45_desktop_tour_s7_sync.png"))
+
+                # Automatic transition s0 -> s1 and persistent HTMLAudioElement reuse check
+                page.evaluate("() => { window.__film.startScene(0); window.__film.E.playing = true; window.__film.finishTourStation(); }")
+                page.wait_for_timeout(750)
+                after_s0 = page.evaluate("() => ({ sceneIdx: window.__sim.getState().sceneIdx, tourMode: window.__film.E.tourMode, playing: window.__film.E.playing, waiting: window.__film.E.waiting })")
+                assert after_s0["sceneIdx"] == 1 and after_s0["tourMode"] is True and after_s0["playing"] is True and after_s0["waiting"] is False, f"[{browser_name}] V4.5 s0->s1 auto-advance fail: {after_s0}"
+
+                # Wrap-around s9 -> s0 without stopping
+                page.evaluate("() => { window.__film.startScene(9); window.__film.E.playing = true; window.__film.finishTourStation(); }")
+                page.wait_for_timeout(750)
+                after_s9 = page.evaluate("() => ({ sceneIdx: window.__sim.getState().sceneIdx, tourMode: window.__film.E.tourMode, playing: window.__film.E.playing, finished: window.__film.E.finished })")
+                assert after_s9["sceneIdx"] == 0 and after_s9["tourMode"] is True and after_s9["playing"] is True and after_s9["finished"] is False, f"[{browser_name}] V4.5 s9->s0 wrap fail: {after_s9}"
+
+                # Persistent HTMLAudioElement reuse check when voice is enabled across two stations
+                page.evaluate("() => { window.__film.audioEngine.setVoiceEnabled(true); window.__film.startScene(0); }")
+                page.wait_for_timeout(300)
+                el_s0 = page.evaluate("() => { window.__tmpAudioEl = window.__film.audioEngine.audio; return Boolean(window.__tmpAudioEl); }")
+                page.evaluate("() => { window.__film.startScene(1); }")
+                page.wait_for_timeout(300)
+                reused_ok = page.evaluate("() => !window.__tmpAudioEl || window.__film.audioEngine.audio === window.__tmpAudioEl")
+                assert reused_ok is True, f"[{browser_name}] V4.5 HTMLAudioElement was not reused across stations (el_s0={el_s0})"
+
                 page.click("#btn-tour-exit")
                 page.wait_for_timeout(100)
 

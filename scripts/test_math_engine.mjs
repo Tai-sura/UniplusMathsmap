@@ -63,6 +63,7 @@ import {
   parseDeepLink,
   saveProgress,
 } from '../src/stateManager.js';
+import { TOUR_TIMELINES, getTourCueAtTime, getTourTimeline } from '../src/tourTimeline.js';
 import {
   solveTwoBoneArm,
   gestureEnvelope,
@@ -2623,6 +2624,61 @@ defineTest('MAT-089', 'V4.4 narration stability/quantization, √3 bisectors, lo
   assert.ok(apStr.includes('係數同為') && apStr.includes('唔會對消') && !apStr.includes('係數唔相等對消'), `Unexpected Apollonius ZH cue: ${apStr}`);
 });
 
+// MAT-090: V4.5 TOUR_TIMELINES match audio/manifest.json, cover [0, durationSec] contiguously, clean markup & zero telemetry errors
+defineTest('MAT-090', 'V4.5 TOUR_TIMELINES durations match manifest, contiguous cues, clean markup & valid cumulative scene telemetry', () => {
+  const manifestPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'audio', 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const durByTrack = new Map();
+  for (const t of manifest.tracks || []) {
+    if (t.track === 'tour_zh' || t.track === 'tour_en') {
+      durByTrack.set(`${t.sceneId}:${t.track === 'tour_en' ? 'en' : 'zh'}`, t.durationSec);
+    }
+  }
+  const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
+  const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
+
+  assert.equal(Object.keys(TOUR_TIMELINES).length, 10, 'TOUR_TIMELINES must define all 10 stations');
+  for (const sc of SCENES) {
+    for (const lang of ['zh', 'en']) {
+      const tl = getTourTimeline(sc.id, lang);
+      const expectedDur = durByTrack.get(`${sc.id}:${lang}`);
+      assert.ok(expectedDur > 1, `missing manifest duration for ${sc.id}:${lang}`);
+      approx(tl.durationSec, expectedDur, 0.01, `durationSec mismatch on ${sc.id}:${lang}`);
+      assert.ok(Array.isArray(tl.cues) && tl.cues.length >= 3, `expected >= 3 cues on ${sc.id}:${lang}`);
+      assert.equal(tl.cues[0].tStart, 0, `first cue must start at 0 on ${sc.id}:${lang}`);
+      approx(tl.cues[tl.cues.length - 1].tEnd, tl.durationSec, 0.01, `last cue must end at durationSec on ${sc.id}:${lang}`);
+
+      const st = sc.init();
+      for (let i = 0; i < tl.cues.length; i++) {
+        const c = tl.cues[i];
+        assert.ok(c.tEnd > c.tStart, `non-positive cue duration on ${sc.id}:${lang}[${i}]`);
+        if (i > 0) {
+          approx(c.tStart, tl.cues[i - 1].tEnd, 1e-6, `gap/overlap between cues ${i - 1} and ${i} on ${sc.id}:${lang}`);
+        }
+        assert.ok(typeof c.subtitle === 'string' && c.subtitle.trim().length >= 8, `short/empty subtitle on ${sc.id}:${lang}[${i}]`);
+        assert.ok(!/\bNaN\b|\bundefined\b/.test(c.subtitle), `bad token in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
+        assert.ok(!bareCaret.test(c.subtitle), `bare ^ in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
+        assert.ok(!bareLog.test(c.subtitle), `bare log_ in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
+        if (c.set && typeof c.set === 'object') Object.assign(st, c.set);
+        const tele = sc.getTelemetry(st, lang, { teacherMode: false });
+        assert.ok(Array.isArray(tele) && tele.length >= 1, `empty telemetry on ${sc.id}:${lang}[${i}]`);
+        for (const row of tele) {
+          const scrubbed = String(row?.t || '')
+            .replace(/m[₁₂] undefined/gi, '')
+            .replace(/slope undefined/gi, '')
+            .replace(/locus undefined/gi, '');
+          assert.ok(!/\bNaN\b|\bundefined\b/.test(scrubbed), `bad telemetry on ${sc.id}:${lang}[${i}]: ${row?.t}`);
+        }
+        const mid = (c.tStart + c.tEnd) / 2;
+        const hit = getTourCueAtTime(sc.id, lang, mid);
+        assert.equal(hit.index, i, `getTourCueAtTime missed cue ${i} at ${mid} on ${sc.id}:${lang}`);
+      }
+      assert.equal(getTourCueAtTime(sc.id, lang, 0).index, 0);
+      assert.equal(getTourCueAtTime(sc.id, lang, tl.durationSec).index, tl.cues.length - 1);
+    }
+  }
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2637,4 +2693,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 89 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 90 ? 0 : 1);
