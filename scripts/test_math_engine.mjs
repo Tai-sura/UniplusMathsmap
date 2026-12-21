@@ -34,6 +34,7 @@ import {
   analyzeLogDataset,
   sampleLogCurvePoint,
   parseMathRuns,
+  parseRichMathRuns,
   toPlainMathText,
   formatPowerTerm,
   formatLogBase,
@@ -2679,6 +2680,70 @@ defineTest('MAT-090', 'V4.5 TOUR_TIMELINES durations match manifest, contiguous 
   }
 });
 
+// MAT-091: V4.6 parseRichMathRuns AST, toPlainMathText flattening, HKDSE vertical proofs & UI_TEXT keys
+defineTest('MAT-091', 'V4.6 parseRichMathRuns AST, proofParts/proofRows schema, zero raw underscores & V4.6 UI_TEXT keys', () => {
+  const ast = parseRichMathRuns('m_{L} = \\frac{−1 + (−3)}{2} = \\sqrt{x^{2} + y^{2}}');
+  assert.ok(ast.some((n) => n.type === 'sub' && n.text === 'L'), 'Expected _{L} sub node');
+  assert.ok(ast.some((n) => n.type === 'frac' && Array.isArray(n.num) && Array.isArray(n.den)), 'Expected \\frac node');
+  assert.ok(ast.some((n) => n.type === 'sqrt' && Array.isArray(n.body) && n.body.some((c) => c.type === 'sup' && c.text === '2')), 'Expected nested \\sqrt{...^{2}} node');
+
+  const plain = toPlainMathText('r = \\frac{\\sqrt{x^{2} + 9}}{2}');
+  assert.ok(plain.includes('√(') && plain.includes('/') && !plain.includes('\\frac') && !plain.includes('\\sqrt'), `Bad plain math: ${plain}`);
+
+  const rawUndRe = /\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\b/;
+  const checkRow = (row, ctx) => {
+    assert.ok(row && typeof row.expr === 'string' && row.expr.trim().length > 0, `${ctx}: missing expr`);
+    const blob = `${row.op || ''} ${row.expr || ''} ${row.reason || ''} ${row.mark || ''}`;
+    assert.ok(!/\bNaN\b|\bundefined\b/.test(blob), `${ctx}: NaN/undefined in "${blob}"`);
+    assert.ok(!rawUndRe.test(blob), `${ctx}: raw underscore in "${blob}"`);
+    const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
+    assert.ok(!bareCaret.test(row.expr), `${ctx}: bare caret in "${row.expr}"`);
+  };
+
+  assert.equal(LONG_QUESTIONS.length, 5);
+  for (const lq of LONG_QUESTIONS) {
+    for (const lng of ['zh', 'en']) {
+      const parts = lq.proofParts && lq.proofParts[lng];
+      assert.ok(Array.isArray(parts) && parts.length >= 1, `LQ ${lq.id}.${lng} missing proofParts`);
+      parts.forEach((pt, pi) => {
+        assert.ok(pt.part && Array.isArray(pt.rows) && pt.rows.length >= 1, `LQ ${lq.id}.${lng}[${pi}] invalid`);
+        pt.rows.forEach((r, ri) => checkRow(r, `LQ ${lq.id}.${lng}[${pi}].rows[${ri}]`));
+      });
+    }
+  }
+
+  assert.equal(DSE_LOCUS_CARDS.length, 12);
+  for (const card of DSE_LOCUS_CARDS) {
+    for (const lng of ['zh', 'en']) {
+      const rows = card.proofRows && card.proofRows[lng];
+      assert.ok(Array.isArray(rows) && rows.length >= 1, `DSE card ${card.id}.${lng} missing proofRows`);
+      rows.forEach((r, ri) => checkRow(r, `DSE ${card.id}.${lng}[${ri}]`));
+    }
+  }
+
+  assert.equal(QUIZ_BANK.length, 24);
+  for (const q of QUIZ_BANK) {
+    for (const lng of ['zh', 'en']) {
+      const rows = q.proofRows && q.proofRows[lng];
+      assert.ok(Array.isArray(rows) && rows.length >= 1, `Quiz ${q.id}.${lng} missing proofRows`);
+      rows.forEach((r, ri) => checkRow(r, `Quiz ${q.id}.${lng}[${ri}]`));
+    }
+  }
+
+  const reqKeys = [
+    'icoTour', 'icoQuiz', 'icoNotes', 'icoGlossary', 'icoTeacher', 'icoTelemetry', 'icoTheatre',
+    'viewAllShort', 'viewFShort', 'viewNFShort',
+    'consoleTipToSliders', 'consoleTipToHidden', 'consoleTipToFull',
+    'consoleLabelFull', 'consoleLabelSliders', 'consoleLabelHidden', 'zoomToggleAria',
+  ];
+  for (const k of reqKeys) {
+    assert.ok(UI_TEXT.zh[k] && UI_TEXT.en[k], `Missing V4.6 UI_TEXT key ${k}`);
+  }
+  assert.equal(parseDeepLink('?console=sliders', '', 10).consoleMode, 'sliders');
+  assert.equal(parseDeepLink('?console=hidden', '', 10).consoleMode, 'hidden');
+  assert.equal(parseDeepLink('?console=invalid', '', 10).consoleMode, null);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2693,4 +2758,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 90 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 91 ? 0 : 1);

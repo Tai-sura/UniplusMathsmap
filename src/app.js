@@ -33,10 +33,13 @@ export function initApp() {
   const stageEl = $('stage');
   const stageScaleEl = $('stage-scale');
   const stageZoomEl = $('stage-zoom');
+  const zoomToggleBtn = $('btn-zoom-toggle');
+  const zoomTogglePctEl = $('zoom-toggle-pct');
   const zoomOutBtn = $('btn-zoom-out');
   const zoomResetBtn = $('btn-zoom-reset');
   const zoomInBtn = $('btn-zoom-in');
   const zoomFitBtn = $('btn-zoom-fit');
+  const consoleModeBtn = $('btn-console-mode');
   const subEl = $('subtitle');
   const filmProgressEl = $('film-progress');
   const filmFillEl = $('film-pfill');
@@ -77,6 +80,24 @@ export function initApp() {
   const UI_ICONS = {
     tour: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
     quiz: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',
+    notes: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    glossary: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+    teacher: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    telemetry: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    theatre: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>',
+    voiceOn: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    voiceOff: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>',
+    play: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>',
+    pause: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+    replay: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    prevScene: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>',
+    nextScene: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>',
+    prevBeat: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    nextBeat: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>',
+    close: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    consoleFull: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 13h18M9 17l3 3 3-3"/></svg>',
+    consoleSliders: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 16h18M9 10l3 3 3-3"/></svg>',
+    consoleHidden: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 14l3-3 3 3"/></svg>',
     hint: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>',
   };
   function setBtnIconLabel(btn, iconName, text) {
@@ -85,6 +106,20 @@ export function initApp() {
     btn.innerHTML = `${svg}<span class="btn-lbl"></span>`;
     const lbl = btn.querySelector('.btn-lbl');
     if (lbl) lbl.textContent = text;
+  }
+  function setIconBtn(btn, iconName, microLbl, tipText, { badge = null, ariaLabel = null } = {}) {
+    if (!btn) return;
+    const svg = UI_ICONS[iconName] || '';
+    btn.innerHTML = `${svg}${badge != null ? `<span class="ico-badge" aria-hidden="true">${badge}</span>` : ''}${microLbl != null ? '<span class="ico-lbl"></span>' : ''}`;
+    if (microLbl != null) {
+      const lbl = btn.querySelector('.ico-lbl');
+      if (lbl) lbl.textContent = microLbl;
+    }
+    if (tipText != null) {
+      btn.setAttribute('data-tip', tipText);
+      btn.removeAttribute('title');
+    }
+    if (ariaLabel != null) btn.setAttribute('aria-label', ariaLabel);
   }
 
   let VW = 0;
@@ -117,6 +152,8 @@ export function initApp() {
     drag: null,
     teacherMode: false,
     theatreMode: false,
+    consoleMode: 'full',
+    mobileZoomOpen: false,
     tutorEnabled: true,
     hoverNode: null,
     pointerPos: null,
@@ -267,10 +304,10 @@ export function initApp() {
 
   function updateTelemetryToggleLabel() {
     if (!telemetryToggleBtn) return;
-    const compact = window.innerWidth < 860;
-    telemetryToggleBtn.textContent = compact
-      ? (E.mobileDrawerOpen ? tUi('mobileDrawerChipClose') : tUi('mobileDrawerChip'))
-      : (E.mobileDrawerOpen ? tUi('mobileDrawerClose') : tUi('mobileDrawerOpen'));
+    const tipTxt = E.mobileDrawerOpen ? tUi('mobileDrawerClose') : tUi('mobileDrawerOpen');
+    setIconBtn(telemetryToggleBtn, 'telemetry', tUi('icoTelemetry'), tipTxt, { ariaLabel: tipTxt });
+    telemetryToggleBtn.classList.toggle('on', E.mobileDrawerOpen);
+    telemetryToggleBtn.setAttribute('aria-pressed', E.mobileDrawerOpen ? 'true' : 'false');
   }
 
   function resize() {
@@ -330,6 +367,155 @@ export function initApp() {
     if (!el) return;
     el.textContent = '';
     appendMathRuns(el, String(rawStr || ''), Infinity);
+  }
+
+  const GEO_SEG_SET = new Set([
+    'PA', 'PB', 'PC', 'PQ', 'PM', 'AB', 'AC', 'BC', 'CD', 'DE', 'EF', 'GH', 'HK',
+    'OA', 'OB', 'OC', 'OH', 'OK', 'OM', 'OP', 'QA', 'QB', 'QH', 'QK', 'CG', 'CM',
+    'MA', 'MB', 'MC', 'AP', 'BP', 'CP', 'DP', 'PR', 'QR', 'OQ', 'OR', 'XY', 'OX',
+    'OY', 'AQH', 'BQK', 'ABC', 'OAB', 'OHK', 'PAB', 'PQH', 'QHK', 'OMQ', 'AMP',
+  ]);
+  function appendMathTextWithVars(parent, text, italicVars) {
+    const s = String(text || '');
+    if (!s) return;
+    if (!italicVars) {
+      parent.append(document.createTextNode(s));
+      return;
+    }
+    const re = /([A-Za-z]+)/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      if (m.index > last) parent.append(document.createTextNode(s.slice(last, m.index)));
+      const tok = m[1];
+      const after = s.slice(m.index + tok.length);
+      const isEnglishArticle = (tok === 'a' || tok === 'I') && /^\s+[a-z]/.test(after);
+      const isSingleVar = tok.length === 1 && !isEnglishArticle;
+      const isGeoSeg = GEO_SEG_SET.has(tok);
+      if (isSingleVar || isGeoSeg) {
+        const v = document.createElement('var');
+        v.className = 'mvar';
+        v.textContent = tok;
+        parent.append(v);
+      } else {
+        parent.append(document.createTextNode(tok));
+      }
+      last = m.index + tok.length;
+    }
+    if (last < s.length) parent.append(document.createTextNode(s.slice(last)));
+  }
+
+  function appendRichMath(parent, rawStr, opts = {}) {
+    const italicVars = Boolean(opts && opts.italicVars);
+    const s = typeof rawStr === 'string' ? rawStr : (rawStr == null ? '' : String(rawStr));
+    if (!s) return;
+    const renderNodes = (target, nodes) => {
+      for (const node of nodes) {
+        if (!node) continue;
+        if (node.type === 'frac') {
+          const frac = document.createElement('span');
+          frac.className = 'mfrac';
+          const num = document.createElement('span');
+          num.className = 'mfrac-n';
+          renderNodes(num, node.num || []);
+          const den = document.createElement('span');
+          den.className = 'mfrac-d';
+          renderNodes(den, node.den || []);
+          frac.append(num, den);
+          target.append(frac);
+        } else if (node.type === 'sqrt') {
+          const sq = document.createElement('span');
+          sq.className = 'msqrt';
+          const sym = document.createElement('span');
+          sym.className = 'msqrt-sym';
+          sym.setAttribute('aria-hidden', 'true');
+          sym.textContent = '√';
+          const body = document.createElement('span');
+          body.className = 'msqrt-body';
+          renderNodes(body, node.body || []);
+          sq.append(sym, body);
+          target.append(sq);
+        } else if (node.type === 'sup' || node.type === 'sub') {
+          const tagEl = document.createElement(node.type);
+          appendMathTextWithVars(tagEl, node.text || '', italicVars && /^[A-Za-z]+$/.test(node.text || ''));
+          target.append(tagEl);
+        } else if (node.type === 'text') {
+          appendMathTextWithVars(target, node.text || '', italicVars);
+        }
+      }
+    };
+    renderNodes(parent, M.parseRichMathRuns(s));
+  }
+
+  function setRichMathText(el, rawStr, opts = {}) {
+    if (!el) return;
+    el.textContent = '';
+    appendRichMath(el, rawStr, opts);
+  }
+
+  function renderProofSheet({ parts = null, rows = null, listClass = 'proof-list' } = {}) {
+    const sheet = document.createElement('div');
+    sheet.className = 'proof-sheet';
+    const buildList = (rowArr) => {
+      const ol = document.createElement('ol');
+      ol.className = `${listClass} proof-list`;
+      (rowArr || []).forEach((row) => {
+        if (!row) return;
+        const li = document.createElement('li');
+        li.className = 'proof-row'
+          + (row.dashAfter ? ' has-dash' : '')
+          + (row.final ? ' is-final' : '');
+        const opEl = document.createElement('span');
+        opEl.className = 'proof-op';
+        opEl.textContent = row.op || '';
+        const exprEl = document.createElement('span');
+        exprEl.className = 'proof-expr';
+        setRichMathText(exprEl, row.expr || '', { italicVars: true });
+        li.append(opEl, exprEl);
+
+        const hasReason = Boolean(row.reason && String(row.reason).trim());
+        const hasMark = Boolean(row.mark && String(row.mark).trim());
+        if (hasReason || hasMark) {
+          const sideEl = document.createElement('span');
+          sideEl.className = 'proof-side';
+          if (hasReason) {
+            const rawR = String(row.reason).trim();
+            const wrappedR = /^\(.*\)$/.test(rawR) || /^（.*）$/.test(rawR) ? rawR : `(${rawR})`;
+            const rEl = document.createElement('span');
+            rEl.className = 'proof-reason';
+            setRichMathText(rEl, wrappedR, { italicVars: false });
+            sideEl.append(rEl);
+          }
+          if (hasMark) {
+            const mkEl = document.createElement('span');
+            mkEl.className = 'proof-mark';
+            mkEl.textContent = String(row.mark).trim();
+            sideEl.append(mkEl);
+          }
+          li.append(sideEl);
+        }
+        ol.append(li);
+      });
+      return ol;
+    };
+    if (Array.isArray(parts) && parts.length > 0) {
+      parts.forEach((pt) => {
+        if (!pt) return;
+        const blk = document.createElement('div');
+        blk.className = 'proof-part-block';
+        if (pt.part) {
+          const hdr = document.createElement('div');
+          hdr.className = 'proof-part-hdr';
+          hdr.textContent = pt.part;
+          blk.append(hdr);
+        }
+        blk.append(buildList(pt.rows || []));
+        sheet.append(blk);
+      });
+    } else if (Array.isArray(rows) && rows.length > 0) {
+      sheet.append(buildList(rows));
+    }
+    return sheet;
   }
 
   function renderSubtitleText(el, rawStr, limitPlainChars = null) {
@@ -564,32 +750,66 @@ export function initApp() {
     $('brand-title').textContent = tUi('brandTitle');
     $('brand-sub').textContent = tUi('brandSub');
     $('top-hint').textContent = tUi('hint');
-    $('btn-lang').textContent = tUi('langBtn');
-    $('btn-theatre').textContent = E.theatreMode ? tUi('theatreExit') : tUi('theatreEnter');
-    $('btn-teacher').textContent = E.teacherMode ? tUi('teacherOn') : tUi('teacherOff');
-    $('btn-teacher').classList.toggle('on', E.teacherMode);
+    const langBtn = $('btn-lang');
+    if (langBtn) {
+      langBtn.textContent = tUi('langBtn');
+      langBtn.setAttribute('data-tip', tUi('btnLangAria'));
+      langBtn.removeAttribute('title');
+      langBtn.setAttribute('aria-label', tUi('btnLangAria'));
+    }
     if (perspectiveGroup) {
-      const viewMap = { all: tUi('viewAll'), F: tUi('viewF'), NF: tUi('viewNF') };
+      const viewFullMap = { all: tUi('viewAll'), F: tUi('viewF'), NF: tUi('viewNF') };
+      const viewShortMap = { all: tUi('viewAllShort'), F: tUi('viewFShort'), NF: tUi('viewNFShort') };
       perspectiveGroup.querySelectorAll('[data-view]').forEach((btn) => {
         const vk = btn.dataset.view;
-        if (viewMap[vk]) btn.textContent = viewMap[vk];
+        const fullSp = btn.querySelector('.vw-full');
+        const shortSp = btn.querySelector('.vw-short');
+        if (fullSp && viewFullMap[vk]) fullSp.textContent = viewFullMap[vk];
+        if (shortSp && viewShortMap[vk]) shortSp.textContent = viewShortMap[vk];
+        if (!fullSp && !shortSp && viewFullMap[vk]) btn.textContent = viewFullMap[vk];
         const on = vk === E.viewFilter;
         btn.classList.toggle('on', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
     if (tourBtn) {
-      setBtnIconLabel(tourBtn, 'tour', E.tourMode ? tUi('tourBtnOn') : tUi('tourBtnOff'));
+      setIconBtn(tourBtn, 'tour', tUi('icoTour'), E.tourMode ? tUi('tourBtnOn') : tUi('tourBtnOff'), { ariaLabel: tUi('btnTourAria') });
       tourBtn.classList.toggle('on', E.tourMode);
       tourBtn.setAttribute('aria-pressed', E.tourMode ? 'true' : 'false');
     }
-    if (tourExitBtn) tourExitBtn.textContent = tUi('tourExitBtn');
+    const quizBtnEl = $('btn-quiz');
+    if (quizBtnEl) {
+      setIconBtn(quizBtnEl, 'quiz', tUi('icoQuiz'), tUi('quizBtn'), { badge: '29', ariaLabel: tUi('btnQuizAria') });
+    }
+    const notesBtnEl = $('btn-notes');
+    if (notesBtnEl) {
+      setIconBtn(notesBtnEl, 'notes', tUi('icoNotes'), tUi('notesBtn'), { ariaLabel: tUi('btnNotesAria') });
+    }
+    const glossaryBtnEl = $('btn-glossary');
+    if (glossaryBtnEl) {
+      setIconBtn(glossaryBtnEl, 'glossary', tUi('icoGlossary'), tUi('glossaryBtn'), { ariaLabel: tUi('btnGlossaryAria') });
+    }
+    const teacherBtnEl = $('btn-teacher');
+    if (teacherBtnEl) {
+      setIconBtn(teacherBtnEl, 'teacher', tUi('icoTeacher'), E.teacherMode ? tUi('teacherOn') : tUi('teacherOff'), { ariaLabel: tUi('btnTeacherAria') });
+      teacherBtnEl.classList.toggle('on', E.teacherMode);
+      teacherBtnEl.setAttribute('aria-pressed', E.teacherMode ? 'true' : 'false');
+    }
+    const theatreBtnEl = $('btn-theatre');
+    if (theatreBtnEl) {
+      setIconBtn(theatreBtnEl, 'theatre', tUi('icoTheatre'), E.theatreMode ? tUi('theatreExit') : tUi('theatreEnter'), { ariaLabel: tUi('btnTheatreAria') });
+      theatreBtnEl.classList.toggle('on', E.theatreMode);
+      theatreBtnEl.setAttribute('aria-pressed', E.theatreMode ? 'true' : 'false');
+    }
+    if (tourExitBtn) {
+      setIconBtn(tourExitBtn, 'close', null, tUi('tourExitBtn'), { ariaLabel: tUi('btnTourExitAria') });
+    }
     const tourBadgeEl = $('tour-badge');
     if (tourBadgeEl) {
       setBtnIconLabel(tourBadgeEl, 'tour', E.lang === 'en' ? 'Voice Guided Tour' : '語音導覽');
     }
     if (voiceBtn) {
-      voiceBtn.textContent = E.voiceOn ? tUi('voiceOn') : tUi('voiceOff');
+      setIconBtn(voiceBtn, E.voiceOn ? 'voiceOn' : 'voiceOff', null, E.voiceOn ? tUi('voiceOn') : tUi('voiceOff'), { ariaLabel: tUi('btnVoiceAria') });
       voiceBtn.classList.toggle('on', E.voiceOn);
       voiceBtn.setAttribute('aria-pressed', E.voiceOn ? 'true' : 'false');
     }
@@ -609,6 +829,7 @@ export function initApp() {
       dynTutorBtn.setAttribute('aria-pressed', E.tutorEnabled ? 'true' : 'false');
     }
     if (stageZoomEl) stageZoomEl.setAttribute('aria-label', tUi('zoomGroupAria'));
+    if (zoomToggleBtn) zoomToggleBtn.setAttribute('aria-label', tUi('zoomToggleAria'));
     if (zoomOutBtn) { zoomOutBtn.setAttribute('aria-label', tUi('zoomOut')); zoomOutBtn.title = `${tUi('zoomOut')} (−)`; }
     if (zoomInBtn) { zoomInBtn.setAttribute('aria-label', tUi('zoomIn')); zoomInBtn.title = `${tUi('zoomIn')} (+)`; }
     if (zoomResetBtn) { zoomResetBtn.setAttribute('aria-label', tUi('zoomReset')); zoomResetBtn.title = tUi('zoomResetTip'); }
@@ -620,13 +841,10 @@ export function initApp() {
     E._lastZoomKey = '';
     const dynResetBtn = $('btn-reset');
     if (dynResetBtn) dynResetBtn.textContent = tUi('resetBtn');
-    const notesBtnEl = $('btn-notes');
-    if (notesBtnEl) notesBtnEl.textContent = tUi('notesBtn');
-    $('btn-glossary').textContent = tUi('glossaryBtn');
-    setBtnIconLabel($('btn-quiz'), 'quiz', tUi('quizBtn'));
     if (speedBtn) {
       speedBtn.textContent = `${E.speed}×`;
-      speedBtn.title = tUi('speedLabel');
+      speedBtn.setAttribute('data-tip', tUi('speedLabel'));
+      speedBtn.removeAttribute('title');
       speedBtn.setAttribute('aria-label', tUi('speedLabel'));
     }
     if (loopScrub) loopScrub.setAttribute('aria-label', tUi('loopScrubLabel'));
@@ -638,20 +856,22 @@ export function initApp() {
     updatePlayBtn();
     const replayEl = $('btn-replay');
     if (replayEl) {
-      replayEl.innerHTML = `<span class="pbtn-ico">↻</span><span class="pbtn-txt"> ${tUi('replayShort')}</span>`;
+      replayEl.innerHTML = `<span class="pbtn-ico">${UI_ICONS.replay}</span><span class="pbtn-txt"></span>`;
+      const txtEl = replayEl.querySelector('.pbtn-txt');
+      if (txtEl) txtEl.textContent = tUi('replayShort');
+      replayEl.setAttribute('data-tip', tUi('replayScene'));
+      replayEl.removeAttribute('title');
+      replayEl.setAttribute('aria-label', tUi('replayScene'));
     }
     [
-      ['btn-prev-scene', 'prevScene'],
-      ['btn-replay', 'replayScene'],
-      ['btn-next-scene', 'nextScene'],
-      ['btn-prev-beat', 'prevBeat'],
-      ['btn-next-beat', 'nextBeat'],
-    ].forEach(([id, key]) => {
+      ['btn-prev-scene', 'prevScene', 'prevScene', 'prevScene'],
+      ['btn-next-scene', 'nextScene', 'nextScene', 'nextScene'],
+      ['btn-prev-beat', 'prevBeat', 'prevBeat', 'btnPrevBeatAria'],
+      ['btn-next-beat', 'nextBeat', 'nextBeat', 'btnNextBeatAria'],
+    ].forEach(([id, iconName, tipKey, ariaKey]) => {
       const btnEl = $(id);
       if (btnEl) {
-        const lbl = tUi(key);
-        btnEl.title = lbl;
-        btnEl.setAttribute('aria-label', lbl);
+        setIconBtn(btnEl, iconName, null, tUi(tipKey), { ariaLabel: tUi(ariaKey) });
       }
     });
     const resetProgBtn = $('btn-quiz-reset-progress');
@@ -664,17 +884,6 @@ export function initApp() {
       theatreExitBtn.setAttribute('aria-label', tUi('theatreExitAria'));
     }
     [
-      ['btn-lang', 'btnLangAria'],
-      ['btn-tour', 'btnTourAria'],
-      ['btn-quiz', 'btnQuizAria'],
-      ['btn-notes', 'btnNotesAria'],
-      ['btn-glossary', 'btnGlossaryAria'],
-      ['btn-teacher', 'btnTeacherAria'],
-      ['btn-theatre', 'btnTheatreAria'],
-      ['btn-voice', 'btnVoiceAria'],
-      ['btn-tour-exit', 'btnTourExitAria'],
-      ['btn-prev-beat', 'btnPrevBeatAria'],
-      ['btn-next-beat', 'btnNextBeatAria'],
       ['perspective-group', 'perspectiveAria'],
       ['lab-dock', 'labDockAria'],
     ].forEach(([id, key]) => {
@@ -686,6 +895,7 @@ export function initApp() {
     const footEl = $('footer-text');
     if (footEl) footEl.textContent = tUi('footerText');
     updateTelemetryToggleLabel();
+    setConsoleMode(E.consoleMode, { redraw: false });
   }
 
   function applySets(set, beat) {
@@ -1256,11 +1466,14 @@ export function initApp() {
 
   function updatePlayBtn() {
     if (playBtn) {
-      const ico = E.playing ? '⏸' : '▶';
+      const ico = E.playing ? UI_ICONS.pause : UI_ICONS.play;
       const lbl = E.playing ? tUi('pauseShort') : tUi('playShort');
-      playBtn.innerHTML = `<span class="pbtn-ico">${ico}</span><span class="pbtn-txt"> ${lbl}</span>`;
+      playBtn.innerHTML = `<span class="pbtn-ico">${ico}</span><span class="pbtn-txt"></span>`;
+      const txtEl = playBtn.querySelector('.pbtn-txt');
+      if (txtEl) txtEl.textContent = lbl;
       playBtn.setAttribute('aria-label', tUi('playPause'));
-      playBtn.title = tUi('playPause');
+      playBtn.setAttribute('data-tip', tUi('playPause'));
+      playBtn.removeAttribute('title');
     }
   }
 
@@ -1299,9 +1512,14 @@ export function initApp() {
     const needsFit = Boolean(E.sc.getContentBounds && isContentClipped(p, E.sc.getContentBounds(E.st)));
     const atMin = z <= VIEW_MIN_ZOOM + 1e-4;
     const atMax = z >= VIEW_MAX_ZOOM - 1e-4;
-    const key = `${pct}|${modified ? 1 : 0}|${needsFit ? 1 : 0}|${atMin ? 1 : 0}|${atMax ? 1 : 0}|${E.lang}`;
+    const key = `${pct}|${modified ? 1 : 0}|${needsFit ? 1 : 0}|${atMin ? 1 : 0}|${atMax ? 1 : 0}|${E.mobileZoomOpen ? 1 : 0}|${E.lang}`;
     if (key === E._lastZoomKey) return;
     E._lastZoomKey = key;
+    if (zoomTogglePctEl) zoomTogglePctEl.textContent = pct;
+    if (zoomToggleBtn) {
+      zoomToggleBtn.classList.toggle('modified', modified || needsFit);
+      zoomToggleBtn.setAttribute('aria-expanded', E.mobileZoomOpen ? 'true' : 'false');
+    }
     if (zoomResetBtn) {
       zoomResetBtn.textContent = pct;
       zoomResetBtn.classList.toggle('modified', modified);
@@ -1640,6 +1858,28 @@ export function initApp() {
     $('drawer-panel').classList.toggle('open', E.mobileDrawerOpen);
     syncHtmlLang();
     requestAnimationFrame(resize);
+  }
+
+  function setConsoleMode(mode, { redraw = true } = {}) {
+    const clean = (mode === 'sliders' || mode === 'hidden') ? mode : 'full';
+    E.consoleMode = clean;
+    document.body.dataset.consoleMode = clean;
+    if (consoleModeBtn) {
+      const iconName = clean === 'sliders' ? 'consoleSliders' : (clean === 'hidden' ? 'consoleHidden' : 'consoleFull');
+      const tipTxt = clean === 'sliders'
+        ? tUi('consoleTipToHidden')
+        : (clean === 'hidden' ? tUi('consoleTipToFull') : tUi('consoleTipToSliders'));
+      setIconBtn(consoleModeBtn, iconName, null, tipTxt, { ariaLabel: tipTxt });
+      consoleModeBtn.classList.toggle('on', clean !== 'full');
+      consoleModeBtn.setAttribute('aria-pressed', clean !== 'full' ? 'true' : 'false');
+    }
+    if (redraw) requestAnimationFrame(resize);
+  }
+
+  function cycleConsoleMode() {
+    if (E.theatreMode) return;
+    const next = E.consoleMode === 'full' ? 'sliders' : (E.consoleMode === 'sliders' ? 'hidden' : 'full');
+    setConsoleMode(next, { redraw: true });
   }
 
   function toggleTeacher(force) {
@@ -2071,7 +2311,7 @@ export function initApp() {
       bHead.textContent = tUi('hbBoardTitle');
       const boardPre = document.createElement('pre');
       boardPre.className = 'hb-board';
-      setMathText(boardPre, hb.board || '');
+      setRichMathText(boardPre, hb.board || '', { italicVars: false });
       body.append(bHead, boardPre);
 
       const tHead = document.createElement('h3');
@@ -2082,7 +2322,7 @@ export function initApp() {
       const trapArr = (hb.traps && (hb.traps[l] || hb.traps.zh)) || [];
       trapArr.forEach((txtItem) => {
         const li = document.createElement('li');
-        setMathText(li, txtItem);
+        setRichMathText(li, txtItem, { italicVars: false });
         tList.append(li);
       });
       body.append(tHead, tList);
@@ -2098,10 +2338,10 @@ export function initApp() {
         const b = document.createElement('b');
         b.textContent = ex.q || '';
         const qTxt = document.createElement('div');
-        qTxt.textContent = (ex.body && (ex.body[l] || ex.body.zh)) || '';
+        setRichMathText(qTxt, (ex.body && (ex.body[l] || ex.body.zh)) || '', { italicVars: false });
         const ans = document.createElement('span');
         ans.className = 'hb-exit-ans';
-        ans.textContent = `${l === 'en' ? 'Ans: ' : '答案：'}${(ex.ans && (ex.ans[l] || ex.ans.zh)) || ''}`;
+        setRichMathText(ans, `${l === 'en' ? 'Ans: ' : '答案：'}${(ex.ans && (ex.ans[l] || ex.ans.zh)) || ''}`, { italicVars: false });
         card.append(b, qTxt, ans);
         exitGrid.append(card);
       });
@@ -2194,7 +2434,7 @@ export function initApp() {
         fl.textContent = (f.label && (f.label[l] || f.label.zh)) || tUi('notesEqLabel');
         const fv = document.createElement('span');
         fv.className = 'notes-eq-val';
-        setMathText(fv, f.expr);
+        setRichMathText(fv, f.expr, { italicVars: true });
         item.append(fl, fv);
         eqStrip.append(item);
       });
@@ -2211,20 +2451,20 @@ export function initApp() {
         const card = document.createElement('div');
         card.className = 'notes-step-card';
         const h4 = document.createElement('h4');
-        setMathText(h4, s.h[l] || s.h.zh);
+        setRichMathText(h4, s.h[l] || s.h.zh, { italicVars: false });
         const p = document.createElement('p');
-        setMathText(p, s.body[l] || s.body.zh);
+        setRichMathText(p, s.body[l] || s.body.zh, { italicVars: false });
         card.append(h4, p);
         if (s.formula) {
           const fm = document.createElement('div');
           fm.className = 'notes-formula';
-          setMathText(fm, s.formula);
+          setRichMathText(fm, s.formula, { italicVars: true });
           card.append(fm);
         }
         if (s.warn) {
           const wn = document.createElement('div');
           wn.className = 'notes-warn';
-          setMathText(wn, `⚠ ${s.warn[l] || s.warn.zh}`);
+          setRichMathText(wn, `⚠ ${s.warn[l] || s.warn.zh}`, { italicVars: false });
           card.append(wn);
         }
         body.append(card);
@@ -2241,7 +2481,7 @@ export function initApp() {
     const exUl = document.createElement('ul');
     ((activeData.examTips && (activeData.examTips[l] || activeData.examTips.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
-      setMathText(li, t);
+      setRichMathText(li, t, { italicVars: false });
       exUl.append(li);
     });
     exCard.append(exH, exUl);
@@ -2253,7 +2493,7 @@ export function initApp() {
     const trUl = document.createElement('ul');
     ((activeData.traps && (activeData.traps[l] || activeData.traps.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
-      setMathText(li, t);
+      setRichMathText(li, t, { italicVars: false });
       trUl.append(li);
     });
     trCard.append(trH, trUl);
@@ -2362,7 +2602,7 @@ export function initApp() {
 
       const stem = document.createElement('p');
       stem.className = 'lq-stem';
-      stem.textContent = lq.stem[l] || lq.stem.zh;
+      setRichMathText(stem, lq.stem[l] || lq.stem.zh, { italicVars: false });
       card.append(stem);
 
       const partsWrap = document.createElement('div');
@@ -2371,7 +2611,7 @@ export function initApp() {
         const pr = document.createElement('div');
         pr.className = 'lq-part-row';
         const ptTxt = document.createElement('span');
-        ptTxt.textContent = `${pt.label} ${pt.text[l] || pt.text.zh}`;
+        setRichMathText(ptTxt, `${pt.label} ${pt.text[l] || pt.text.zh}`, { italicVars: false });
         const ptMk = document.createElement('span');
         ptMk.className = 'lq-marks';
         ptMk.textContent = `(${pt.marks} ${l === 'en' ? (pt.marks === 1 ? 'mark' : 'marks') : '分'})`;
@@ -2450,7 +2690,7 @@ export function initApp() {
       if (hintOpen) {
         const hBox = document.createElement('div');
         hBox.className = 'q-hint';
-        hBox.textContent = lq.hint[l] || lq.hint.zh;
+        setRichMathText(hBox, lq.hint[l] || lq.hint.zh, { italicVars: false });
         card.append(hBox);
       }
 
@@ -2464,15 +2704,21 @@ export function initApp() {
         } else {
           const sum = document.createElement('div');
           sum.className = 'lq-ans-sum';
-          sum.textContent = lq.answerSummary[l] || lq.answerSummary.zh;
-          const ol = document.createElement('ol');
-          ol.className = 'lq-steps';
-          (lq.steps[l] || lq.steps.zh || []).forEach((stLine) => {
-            const li = document.createElement('li');
-            li.textContent = stLine;
-            ol.append(li);
-          });
-          aBox.append(sum, ol);
+          setRichMathText(sum, lq.answerSummary[l] || lq.answerSummary.zh, { italicVars: false });
+          aBox.append(sum);
+          const pParts = lq.proofParts && (lq.proofParts[l] || lq.proofParts.zh);
+          if (Array.isArray(pParts) && pParts.length > 0) {
+            aBox.append(renderProofSheet({ parts: pParts, listClass: 'lq-steps' }));
+          } else {
+            const ol = document.createElement('ol');
+            ol.className = 'lq-steps';
+            (lq.steps[l] || lq.steps.zh || []).forEach((stLine) => {
+              const li = document.createElement('li');
+              setRichMathText(li, stLine, { italicVars: false });
+              ol.append(li);
+            });
+            aBox.append(ol);
+          }
           const mPts = lq.markingPoints && (lq.markingPoints[l] || lq.markingPoints.zh);
           if (Array.isArray(mPts) && mPts.length > 0) {
             const mBox = document.createElement('div');
@@ -2482,7 +2728,7 @@ export function initApp() {
             mBox.append(mTitle);
             mPts.forEach((pt) => {
               const row = document.createElement('div');
-              row.textContent = `• ${pt}`;
+              setRichMathText(row, `• ${pt}`, { italicVars: false });
               mBox.append(row);
             });
             aBox.append(mBox);
@@ -2688,7 +2934,7 @@ export function initApp() {
     const qText = document.createElement('div');
     qText.className = 'q-prompt';
     const qMain = document.createElement('span');
-    qMain.textContent = qData.q + (item.sourceBadge ? ` [${item.sourceBadge}]` : '');
+    setRichMathText(qMain, qData.q + (item.sourceBadge ? ` [${item.sourceBadge}]` : ''), { italicVars: false });
     const qBadge = document.createElement('span');
     qBadge.className = 'q-badge';
     qBadge.textContent = `${item.level || 'F'} · ${item.marks || '1A'}`;
@@ -2714,7 +2960,7 @@ export function initApp() {
         else if (chosen === i) cls += ' q-wrong';
       }
       btn.className = cls;
-      btn.textContent = `${String.fromCharCode(65 + i)}. ${optText}`;
+      setRichMathText(btn, `${String.fromCharCode(65 + i)}. ${optText}`, { italicVars: false });
       btn.onclick = () => {
         if (E.quizAnswers[E.quizIndex] == null) {
           E.quizPicked[E.quizIndex] = i;
@@ -2743,7 +2989,7 @@ export function initApp() {
       if (E.quizHintOpen[E.quizIndex]) {
         hintBox = document.createElement('div');
         hintBox.className = 'q-hint';
-        hintBox.textContent = itemHint;
+        setRichMathText(hintBox, itemHint, { italicVars: false });
       }
     }
 
@@ -2821,10 +3067,15 @@ export function initApp() {
     } else if (revealed) {
       expBox = document.createElement('div');
       expBox.className = 'q-explain';
-      const expTop = document.createElement('div');
-      expTop.className = 'q-exp-top';
-      expTop.textContent = qData.explain;
-      expBox.append(expTop);
+      const pRows = item.proofRows && (item.proofRows[lang] || item.proofRows.zh);
+      if (Array.isArray(pRows) && pRows.length > 0) {
+        expBox.append(renderProofSheet({ rows: pRows, listClass: 'mc-proof-steps' }));
+      } else {
+        const expTop = document.createElement('div');
+        expTop.className = 'q-exp-top';
+        setRichMathText(expTop, qData.explain, { italicVars: false });
+        expBox.append(expTop);
+      }
       const pts = item.markingPoints && (item.markingPoints[lang] || item.markingPoints.zh);
       if (pts && pts.length) {
         const mkBox = document.createElement('div');
@@ -2835,7 +3086,7 @@ export function initApp() {
         const ul = document.createElement('ul');
         pts.forEach((pt) => {
           const li = document.createElement('li');
-          li.textContent = pt;
+          setRichMathText(li, pt, { italicVars: false });
           ul.append(li);
         });
         mkBox.append(mkTitle, ul);
@@ -3174,34 +3425,40 @@ export function initApp() {
 
         const cond = document.createElement('div');
         cond.className = 'dse-card-cond';
-        cond.textContent = (card.cond && (card.cond[lKey] || card.cond.zh)) || '';
+        setRichMathText(cond, (card.cond && (card.cond[lKey] || card.cond.zh)) || '', { italicVars: false });
 
         const ans = document.createElement('div');
         ans.className = 'dse-card-ans';
-        ans.textContent = `${lKey === 'en' ? 'Ans: ' : '答案：'}${(card.answer && (card.answer[lKey] || card.answer.zh)) || ''}`;
+        setRichMathText(ans, `${lKey === 'en' ? 'Ans: ' : '答案：'}${(card.answer && (card.answer[lKey] || card.answer.zh)) || ''}`, { italicVars: false });
 
         elCard.append(hd, cond, ans);
 
         const isOpen = Boolean(E.dseCardOpen && E.dseCardOpen[card.id]);
         if (isOpen) {
-          const ol = document.createElement('ol');
-          ol.className = 'dse-card-steps';
-          const stepArr = (card.steps && (card.steps[lKey] || card.steps.zh)) || [];
-          stepArr.forEach((stLine) => {
-            const li = document.createElement('li');
-            li.textContent = stLine;
-            ol.append(li);
-          });
+          const pRows = card.proofRows && (card.proofRows[lKey] || card.proofRows.zh);
+          if (Array.isArray(pRows) && pRows.length > 0) {
+            elCard.append(renderProofSheet({ rows: pRows, listClass: 'dse-card-steps' }));
+          } else {
+            const ol = document.createElement('ol');
+            ol.className = 'dse-card-steps';
+            const stepArr = (card.steps && (card.steps[lKey] || card.steps.zh)) || [];
+            stepArr.forEach((stLine) => {
+              const li = document.createElement('li');
+              setRichMathText(li, stLine, { italicVars: false });
+              ol.append(li);
+            });
+            elCard.append(ol);
+          }
           const src = document.createElement('div');
           src.className = 'mini';
           src.textContent = (card.source && (card.source[lKey] || card.source.zh)) || '';
-          elCard.append(ol, src);
+          elCard.append(src);
         }
 
         if (E.teacherMode && card.teacher) {
           const tNote = document.createElement('div');
           tNote.className = 'dse-card-teacher';
-          tNote.textContent = card.teacher[lKey] || card.teacher.zh || '';
+          setRichMathText(tNote, card.teacher[lKey] || card.teacher.zh || '', { italicVars: false });
           elCard.append(tNote);
         }
 
@@ -3249,6 +3506,25 @@ export function initApp() {
       x: (e.clientX - r.left) * (VW / Math.max(1, r.width)),
       y: (e.clientY - r.top) * (VH / Math.max(1, r.height)),
     };
+  }
+  if (zoomToggleBtn && stageZoomEl) {
+    zoomToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      E.mobileZoomOpen = !E.mobileZoomOpen;
+      stageZoomEl.classList.toggle('zoom-open', E.mobileZoomOpen);
+      zoomToggleBtn.setAttribute('aria-expanded', E.mobileZoomOpen ? 'true' : 'false');
+      E._lastZoomKey = '';
+      updateZoomUI();
+    });
+    document.addEventListener('click', (e) => {
+      if (!E.mobileZoomOpen) return;
+      if (stageZoomEl.contains(e.target)) return;
+      E.mobileZoomOpen = false;
+      stageZoomEl.classList.remove('zoom-open');
+      zoomToggleBtn.setAttribute('aria-expanded', 'false');
+      E._lastZoomKey = '';
+      updateZoomUI();
+    });
   }
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1 / 1.25));
   if (zoomInBtn) zoomInBtn.addEventListener('click', () => zoomBy(1.25));
@@ -3827,6 +4103,7 @@ export function initApp() {
   $('btn-lang').addEventListener('click', () => setLanguage(E.lang === 'zh' ? 'en' : 'zh'));
   $('btn-theatre').addEventListener('click', () => toggleTheatre());
   $('btn-theatre-exit').addEventListener('click', () => toggleTheatre(false));
+  if (consoleModeBtn) consoleModeBtn.addEventListener('click', () => cycleConsoleMode());
   $('btn-teacher').addEventListener('click', () => toggleTeacher());
   $('btn-quiz').addEventListener('click', (ev) => openQuizModal(ev && ev.currentTarget));
   $('btn-quiz-close').addEventListener('click', () => closeQuizModal({ restore: true }));
@@ -3955,6 +4232,7 @@ export function initApp() {
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1.25); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.25); }
     else if (e.code === 'KeyF') { e.preventDefault(); fitView(); }
+    else if (e.code === 'KeyC') { e.preventDefault(); cycleConsoleMode(); }
     else if (e.code === 'Numpad0') { e.preventDefault(); resetView(); }
     else if (e.code === 'KeyR') startScene(E.sceneIdx);
     else if (/^Digit[0-9]$/.test(e.code)) {
@@ -4027,6 +4305,7 @@ export function initApp() {
   if (link.speed) setSpeed(link.speed);
   if (link.teacher) toggleTeacher(true);
   if (link.theatre) toggleTheatre(true);
+  setConsoleMode(link.consoleMode || 'full', { redraw: false });
   if (link.tutor === false) toggleTutor(false);
   else if (link.tutor === true) toggleTutor(true);
   if (link.paused) { E.playing = false; audioEngine.stop(); E.subT = 99; updatePlayBtn(); }
@@ -4130,6 +4409,7 @@ export function initApp() {
       st: clone(E.st),
       teacherMode: E.teacherMode,
       theatreMode: E.theatreMode,
+      consoleMode: E.consoleMode,
       tutorEnabled: E.tutorEnabled,
       tutorState: tutor.getSnapshot(),
       voiceOn: E.voiceOn,
@@ -4284,6 +4564,8 @@ export function initApp() {
         return true;
       },
       toggleTheatre: (on) => toggleTheatre(on),
+      setConsoleMode: (m) => setConsoleMode(m),
+      cycleConsoleMode: () => cycleConsoleMode(),
       toggleTeacher: (on) => toggleTeacher(on),
       openQuiz: () => openQuizModal(),
       closeQuiz: (restore = true) => closeQuizModal({ restore }),

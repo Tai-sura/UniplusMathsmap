@@ -80,27 +80,60 @@ sub { bottom: -0.24em; }
   gap: 6px;
 }
 
-/* Single-Row Flagship Top Bar */
+/* Single-Row Flagship Icon Top Bar (2-Row Compact on Mobile) */
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   background: var(--topbar);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  position: relative;
+  z-index: 25;
 }
-.brand { display: flex; gap: 9px; align-items: center; min-width: 0; flex: 0 1 auto; }
+.top-primary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.top-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.brand { display: flex; gap: 8px; align-items: center; min-width: 0; flex: 1 1 auto; }
 .brand-dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: var(--gold); box-shadow: 0 0 12px rgba(255, 213, 138, .85); flex: 0 0 auto;
 }
-.brand h1 { font-family: var(--hand); font-size: 20px; font-weight: 700; margin: 0; letter-spacing: .3px; color: var(--cream); white-space: nowrap; line-height: 1.1; }
-.top-mid { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-.top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex: 0 0 auto; }
+.brand h1 {
+  font-family: var(--hand); font-size: 19px; font-weight: 700; margin: 0;
+  letter-spacing: .3px; color: var(--cream); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; line-height: 1.1; min-width: 0;
+}
+.top-actions { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; flex: 0 0 auto; }
+.util-actions {
+  display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding-left: 6px; border-left: 1px solid rgba(255, 210, 150, .14);
+}
+.vw-short { display: none; }
+.ico-lbl { display: none; font-size: 9.5px; font-weight: 600; line-height: 1.05; letter-spacing: 0; }
+.ico-badge {
+  position: absolute; top: 0; right: 0;
+  min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 999px;
+  background: #ffd58a; color: #1c1300;
+  font-size: 9px; font-weight: 800; line-height: 15px; text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
 
 .seg-group {
   display: inline-flex; align-items: center;
@@ -109,14 +142,15 @@ sub { bottom: -0.24em; }
   border-radius: 999px;
   padding: 2px;
   gap: 2px;
+  flex: 0 0 auto;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
 .seg-btn {
   display: inline-flex; align-items: center; justify-content: center;
   -webkit-appearance: none; appearance: none;
   border: 0; background: transparent; color: #c2b093;
-  border-radius: 999px; padding: 4px 11px;
-  font-size: 12px; font-weight: 600; cursor: pointer; min-height: 28px;
+  border-radius: 999px; padding: 4px 10px;
+  font-size: 11.5px; font-weight: 600; cursor: pointer; min-height: 28px;
   white-space: nowrap; flex: 0 0 auto; transition: .15s;
 }
 @media (hover: hover) {
@@ -128,67 +162,41 @@ sub { bottom: -0.24em; }
   box-shadow: inset 0 0 0 1px rgba(255, 213, 138, .62), 0 0 10px rgba(255, 213, 138, .14);
 }
 
-/* Ultra-Slim Spec & Low-Noise Utility Strip */
-.spec-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: var(--strip);
-  border: 1px solid rgba(255, 210, 150, .12);
-  border-radius: 9px;
-  padding: 4px 12px;
-  min-height: 31px;
-}
-.spec-copy {
-  margin: 0;
-  font-size: 11.5px;
-  color: #b8a384;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.util-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-}
 .util-chip {
   display: inline-flex; align-items: center; justify-content: center;
   -webkit-appearance: none; appearance: none;
   background: transparent;
   color: #c2b093;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  padding: 3px 9px;
+  border: 1px solid rgba(255, 210, 150, .14);
+  border-radius: 9px;
+  padding: 4px 8px;
   font-size: 11.5px;
   font-weight: 600;
-  min-height: 24px;
+  min-height: 32px;
   cursor: pointer;
   white-space: nowrap;
   flex: 0 0 auto;
   font-family: inherit;
-  transition: background .15s, border-color .15s, color .15s;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
 }
 .mobile-only-chip { display: none; }
 @media (hover: hover) {
   .util-chip:hover {
     background: rgba(255, 210, 150, .12);
-    border-color: rgba(255, 210, 150, .24);
+    border-color: rgba(255, 210, 150, .34);
     color: #fff1d6;
   }
 }
 .util-chip:focus-visible {
   background: rgba(255, 210, 150, .12);
-  border-color: rgba(255, 210, 150, .24);
+  border-color: rgba(255, 210, 150, .34);
   color: #fff1d6;
 }
 .util-chip.on {
   background: var(--gold-soft);
-  border-color: rgba(255, 213, 138, .55);
+  border-color: rgba(255, 213, 138, .62);
   color: #fff3d6;
+  box-shadow: 0 0 10px rgba(255, 213, 138, .16);
 }
 
 /* Primary Buttons */
@@ -232,11 +240,17 @@ sub { bottom: -0.24em; }
 .btn.used { opacity: .55; border-style: dashed; }
 .btn.skip { background: transparent; color: var(--dim); border-color: var(--line); padding: 5px 10px; font-size: 12px; min-height: 30px; }
 
-.top-actions .btn {
-  border-radius: 999px;
-  min-height: 31px;
-  padding: 4px 12px;
-  font-size: 12px;
+.ico-btn {
+  position: relative;
+  width: 34px; height: 34px; min-width: 34px; min-height: 34px;
+  padding: 0; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ico-btn .ui-ico { width: 16px; height: 16px; }
+.lang-btn {
+  min-width: 36px; height: 32px; min-height: 32px;
+  padding: 0 9px !important; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  position: relative;
 }
 .tour-cta {
   background: linear-gradient(180deg, #251a0c 0%, #17120c 100%);
@@ -257,7 +271,6 @@ sub { bottom: -0.24em; }
   background: transparent;
   border-color: rgba(255, 210, 150, .18);
   color: #dccbb0;
-  padding: 4px 10px !important;
 }
 .quiz-cta {
   background: linear-gradient(180deg, #3a2a14 0%, #251a0c 100%);
@@ -273,6 +286,44 @@ sub { bottom: -0.24em; }
     color: #fffbeb;
   }
 }
+
+/* Custom Dark-Gold Hover & Focus Tooltips */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  display: none;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 7px);
+  background: rgba(18, 14, 9, 0.96);
+  border: 1px solid rgba(255, 213, 138, 0.55);
+  color: #fff3d6;
+  font-family: var(--ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 5px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 80;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .58);
+}
+.top [data-tip]::after,
+[data-tip].tip-below::after {
+  bottom: auto;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+}
+[data-tip].tip-right::after { left: auto; right: 0; transform: none; }
+[data-tip].tip-left::after { left: 0; right: auto; transform: none; }
+.top [data-tip].tip-left::after { transform: none; }
+@media (hover: hover) {
+  [data-tip]:hover::after { display: block; }
+}
+[data-tip]:focus-visible::after { display: block; }
+[data-tip=""]::after { display: none !important; }
 
 .player { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .stage {
@@ -422,6 +473,8 @@ sub { bottom: -0.24em; }
   opacity: .38;
   cursor: not-allowed;
 }
+.sz-btn.sz-toggle { display: none; gap: 4px; padding: 0 9px; }
+.sz-btn.sz-toggle .ui-ico { width: 14px; height: 14px; }
 .sz-btn.sz-pct { min-width: 48px; }
 .sz-btn.sz-pct.modified {
   background: rgba(255, 213, 138, .18);
@@ -497,7 +550,7 @@ sub { bottom: -0.24em; }
   background: var(--dock);
   border: 1px solid var(--line);
   border-radius: 13px;
-  overflow: clip;
+  overflow: visible;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 10px 28px rgba(0, 0, 0, .38);
 }
 .lab-dock {
@@ -744,9 +797,10 @@ input[type=range]::-moz-range-track {
 /* Integrated Play Bar */
 .bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
-  padding: 7px 10px;
+  padding: 6px 10px;
   background: #0a0806;
   border-top: 1px solid rgba(255, 210, 150, .12);
+  border-radius: 0 0 12px 12px;
 }
 .bar-left { display: flex; gap: 5px; align-items: center; flex: 0 0 auto; }
 .pbtn {
@@ -760,6 +814,7 @@ input[type=range]::-moz-range-track {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
   transition: .15s;
 }
+.pbtn .ui-ico { width: 15px; height: 15px; }
 @media (hover: hover) {
   .pbtn:hover { border-color: var(--line-strong); color: #fff; }
 }
@@ -767,17 +822,27 @@ input[type=range]::-moz-range-track {
   background: linear-gradient(180deg, #2b3b52 0%, #1a2534 100%);
   border-color: rgba(109, 155, 210, .72);
   color: #e4f1ff;
-  padding: 0 11px;
+  padding: 0 10px;
   font-weight: 700;
 }
-.pbtn.replay-pill { padding: 0 10px; }
-.pbtn.icon-only { min-width: 30px; padding: 0 6px; font-size: 12px; color: #b9a88c; }
+.pbtn.replay-pill { padding: 0 9px; }
+.pbtn.icon-only { min-width: 32px; padding: 0 6px; font-size: 12px; color: #b9a88c; }
+.pbtn.console-toggle-btn {
+  border-color: rgba(255, 213, 138, .32);
+  color: #e6d2ae;
+}
+.pbtn.console-toggle-btn.on {
+  background: var(--gold-bg);
+  border-color: var(--gold-line);
+  color: #fff5dc;
+  box-shadow: 0 0 10px rgba(255, 213, 138, .18);
+}
 .speed-btn {
   min-width: 40px; padding: 0 8px; font-size: 12px; font-weight: 700;
   color: var(--gold); border-color: rgba(255, 213, 138, .35);
   background: rgba(52, 38, 18, .55);
 }
-.pbtn-ico { line-height: 1; }
+.pbtn-ico { line-height: 1; display: inline-flex; align-items: center; }
 .pbtn-txt { line-height: 1; }
 
 .timeline { display: flex; gap: 3px; flex: 1; min-width: 84px; height: 24px; align-items: center; touch-action: none; cursor: grab; }
@@ -789,15 +854,18 @@ input[type=range]::-moz-range-track {
 .sceneinfo { font-size: 11.5px; color: var(--dim); white-space: nowrap; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 
 .tour-bar {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 7px 10px; border-radius: 10px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  padding: 4px 8px; border-radius: 10px;
   background: rgba(18, 14, 9, .95); border: 1px solid rgba(109, 155, 210, .55);
 }
 .tour-bar[hidden] { display: none !important; }
 .tour-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 12px; font-weight: 700; color: #cde4ff; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 700; color: #cde4ff; white-space: nowrap;
 }
+.tour-bar .pbtn { min-width: 30px; height: 30px; padding: 0 6px; }
+.tour-bar .btn { min-height: 30px; padding: 0 9px; font-size: 11.5px; }
+.tour-bar .btn .ui-ico { width: 15px; height: 15px; }
 
 .loop-wrap {
   display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 110px;
@@ -1126,22 +1194,218 @@ input[type=range]::-moz-range-track {
 }
 .dse-card-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 
-/* Desktop (>= 860px): header + spec strip + stage + unified deck above the fold */
+/* V4.6 HKDSE Textbook Vertical Proof Steps & Stacked Fractions */
+.proof-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: Georgia, "Times New Roman", "Noto Serif TC", "BiauKai", serif;
+}
+.proof-part-block { display: flex; flex-direction: column; gap: 3px; }
+.proof-part-hdr {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: .02em;
+  margin-top: 2px;
+}
+.proof-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.proof-row {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  line-height: 1.5;
+  font-size: 14px;
+  color: #f6ebd5;
+}
+.proof-row.has-dash {
+  border-bottom: 2px dashed rgba(112, 206, 152, 0.72);
+  border-radius: 6px 6px 0 0;
+  padding-bottom: 7px;
+  margin-bottom: 4px;
+}
+.proof-row.is-final {
+  background: rgba(255, 213, 138, 0.08);
+  border: 1px solid rgba(255, 213, 138, 0.24);
+  margin-top: 2px;
+  padding: 5px 8px;
+}
+.proof-row.is-final.has-dash {
+  border-bottom: 2px dashed rgba(112, 206, 152, 0.72);
+}
+.proof-op {
+  text-align: right;
+  font-weight: 700;
+  color: #e6cfa6;
+  white-space: nowrap;
+  font-size: 14px;
+  font-family: Georgia, "Times New Roman", "Noto Sans HK", serif;
+}
+.proof-expr {
+  min-width: 0;
+  word-break: break-word;
+  font-size: 14.2px;
+  line-height: 1.65;
+}
+.proof-side {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.proof-reason {
+  color: #8ec5ff;
+  font-style: italic;
+  font-size: 12.5px;
+  font-family: Georgia, "Times New Roman", "PingFang HK", "Noto Sans HK", serif;
+}
+.proof-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffe3a8;
+  background: rgba(255, 213, 138, 0.14);
+  border: 1px solid rgba(255, 213, 138, 0.42);
+  white-space: nowrap;
+}
+.mvar {
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", "STIXGeneral", serif;
+  padding-right: 0.04em;
+}
+.mfrac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.08;
+  font-size: 0.88em;
+  margin: 0 0.14em;
+}
+.mfrac-n {
+  padding: 0 0.22em 0.08em;
+  border-bottom: 1.25px solid currentColor;
+}
+.mfrac-d {
+  padding: 0.08em 0.22em 0;
+}
+.msqrt {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 0.08em;
+}
+.msqrt-sym {
+  font-size: 1.05em;
+  line-height: 1.1;
+  padding-right: 0.05em;
+}
+.msqrt-body {
+  border-top: 1.2px solid currentColor;
+  padding: 0.04em 0.18em 0 0.12em;
+  line-height: 1.22;
+}
+.lq-ans-sum {
+  font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
+  font-size: 13.5px;
+  line-height: 1.6;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 210, 150, 0.14);
+  margin-bottom: 6px;
+}
+.dse-card-steps.proof-list { margin: 4px 0 4px !important; padding-left: 0 !important; }
+.dse-card-steps .proof-row { font-size: 12.8px; grid-template-columns: 2.2em minmax(0, 1fr) auto; padding: 3px 4px; }
+.dse-card-steps .proof-expr { font-size: 12.8px; }
+.mc-proof-steps .proof-row { font-size: 13.2px; }
+@media (max-width: 600px) {
+  .proof-row {
+    grid-template-columns: 2.2em minmax(0, 1fr);
+    column-gap: 6px;
+    font-size: 13.2px;
+  }
+  .proof-side {
+    grid-column: 2;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+/* Desktop (>= 860px): slim single-row icon bar + flexible stage + 3-state console mode */
 @media (min-width: 860px) {
+  .mobile-only-chip { display: none !important; }
   body:not(.theatre-mode) .stage {
     aspect-ratio: auto;
-    height: clamp(260px, 43dvh, 445px);
+    height: clamp(300px, 48dvh, 490px);
   }
   .dock-pills { flex-wrap: wrap; }
 }
 @media (min-width: 860px) and (max-height: 830px) {
   body:not(.theatre-mode) .stage {
-    height: clamp(248px, 31dvh, 268px);
+    height: clamp(285px, 40dvh, 336px);
   }
 }
 @media (min-width: 860px) and (max-height: 760px) {
   body:not(.theatre-mode) .stage {
-    height: clamp(210px, 30dvh, 248px);
+    height: clamp(235px, 34dvh, 272px);
+  }
+}
+
+/* V4.6 3-State Collapsible Console Modes (full | sliders | hidden) */
+body:not(.theatre-mode)[data-console-mode="sliders"] #lab-dock {
+  display: none !important;
+}
+body:not(.theatre-mode)[data-console-mode="sliders"] .controls {
+  border-top: 0;
+  border-radius: 12px 12px 0 0;
+}
+body:not(.theatre-mode)[data-console-mode="hidden"] #lab-dock,
+body:not(.theatre-mode)[data-console-mode="hidden"] #controls,
+body:not(.theatre-mode)[data-console-mode="hidden"] .feedback,
+body:not(.theatre-mode)[data-console-mode="hidden"] .foot {
+  display: none !important;
+}
+body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
+  border-top: 0;
+  border-radius: 12px;
+}
+@media (min-width: 860px) {
+  body:not(.theatre-mode)[data-console-mode="sliders"] .stage {
+    height: clamp(390px, 60dvh, 660px) !important;
+  }
+  body:not(.theatre-mode)[data-console-mode="hidden"] .stage {
+    height: calc(100dvh - 134px) !important;
+    min-height: 440px;
+  }
+}
+@media (max-width: 859px) {
+  body:not(.theatre-mode)[data-console-mode="sliders"] .stage {
+    aspect-ratio: auto;
+    height: 54dvh;
+    min-height: 360px;
+  }
+  body:not(.theatre-mode)[data-console-mode="hidden"] .stage {
+    aspect-ratio: auto;
+    height: 68dvh;
+    min-height: 450px;
   }
 }
 
@@ -1150,6 +1414,8 @@ input[type=range]::-moz-range-track {
   .top-actions .btn,
   .seg-btn,
   .util-chip,
+  .ico-btn,
+  .lang-btn,
   .dock-pill,
   .sz-btn,
   .pbtn,
@@ -1159,14 +1425,14 @@ input[type=range]::-moz-range-track {
     min-height: 44px;
     min-width: 44px;
   }
+  .ico-btn { width: 44px; height: 44px; }
   .sz-btn { padding: 0 6px; }
   .pbtn { height: 44px; }
   input[type=range] { min-height: 44px; }
-  body:not(.theatre-mode) .top { padding: 4px 10px; }
-  body:not(.theatre-mode) .spec-strip { padding: 2px 8px; }
+  body:not(.theatre-mode) .top { padding: 4px 8px; }
   body:not(.theatre-mode) .lab-dock { padding: 4px 8px; gap: 3px; }
   body:not(.theatre-mode) .controls { padding: 4px 8px; }
-  body:not(.theatre-mode) .bar { padding: 3px 10px; }
+  body:not(.theatre-mode) .bar { padding: 3px 8px; }
 }
 @media (min-width: 860px) and (max-width: 1180px) {
   .dock-pills {
@@ -1178,56 +1444,91 @@ input[type=range]::-moz-range-track {
   .dock-pill { flex: 0 0 auto; }
 }
 
-/* Mobile (< 860px) compact layout + WhatsApp 76px safe zone */
+/* Mobile (< 860px): EXACTLY 2-Row Top Icon Bar + Compact Zoom Toggle + WhatsApp 76px Safe Zone */
 @media (max-width: 859px) {
   #app {
-    padding: 8px max(10px, env(safe-area-inset-right)) 18px max(10px, env(safe-area-inset-left));
+    padding: 6px max(10px, env(safe-area-inset-right)) 16px max(10px, env(safe-area-inset-left));
     gap: 5px;
   }
-  .top { padding: 6px 9px; gap: 6px; }
-  .brand h1 { font-size: 13.5px; }
-  .top-mid { width: 100%; justify-content: flex-start; order: 3; }
-  .top-actions { gap: 5px; }
-  .top-actions .btn { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11.5px; }
-  .seg-btn { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11.5px; }
-  .spec-strip { padding: 4px 6px; min-height: 44px; }
-  .spec-copy { display: none; }
-  .mobile-only-chip { display: inline-flex; align-items: center; }
-  .util-actions {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    overflow-x: visible;
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 5px 6px;
     gap: 4px;
   }
-  .util-chip {
-    flex: 1 1 auto;
-    min-height: 44px;
-    min-width: 44px;
-    justify-content: center;
-    padding: 4px 8px;
-    font-size: 11px;
+  .top-primary {
+    width: 100%;
+    gap: 6px;
+    justify-content: space-between;
   }
-  .stage { aspect-ratio: 4 / 3.65; }
-  .hud { left: 10px; top: 8px; max-width: calc(100% - 24px); }
-  .stitle { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stage-scale { left: 10px; top: 96px; bottom: auto; font-size: 10px; padding: 2px 8px; }
-  .stage-zoom { top: 44px; right: 6px; padding: 2px; gap: 2px; }
+  .brand h1 { font-size: 13px; }
+  .vw-full { display: none; }
+  .vw-short { display: inline; }
+  .seg-btn { min-height: 44px; min-width: 44px; padding: 2px 6px; font-size: 11px; }
+  .lang-btn { min-height: 44px; min-width: 44px; padding: 0 6px !important; font-size: 11px; }
+  .top-tools {
+    width: 100%;
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .top-actions { flex: 2 1 0; gap: 3px; }
+  .util-actions {
+    flex: 5 1 0;
+    gap: 3px;
+    padding-left: 3px;
+    border-left: 1px solid rgba(255, 210, 150, .14);
+  }
+  .mobile-only-chip { display: inline-flex; }
+  .ico-btn {
+    flex: 1 1 44px;
+    width: auto;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 1px;
+    border-radius: 9px;
+  }
+  .ico-btn .ui-ico { width: 16px; height: 16px; }
+  .ico-lbl { display: block; font-size: 9.5px; line-height: 1; }
+  .ico-badge { top: 1px; right: 2px; min-width: 14px; height: 14px; line-height: 14px; font-size: 8.5px; }
+  /* Hide hover tooltips on narrow touch screens so labels stay clean */
+  [data-tip]::after { display: none !important; }
+  .stage { aspect-ratio: 4 / 3.85; }
+  .hud { left: 10px; top: 8px; max-width: calc(100% - 96px); }
+  .stitle { font-size: 12.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage-scale { left: 10px; top: 52px; bottom: auto; font-size: 10px; padding: 2px 8px; }
+  .stage-zoom { top: 8px; right: 8px; padding: 2px; gap: 2px; }
+  .sz-btn.sz-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .stage-zoom:not(.zoom-open) > .sz-btn:not(.sz-toggle) { display: none; }
+  .stage-zoom.zoom-open > .sz-btn.sz-toggle {
+    background: rgba(255, 213, 138, .18);
+    border-color: rgba(255, 213, 138, .55);
+    color: var(--gold);
+  }
   .sz-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 11px; }
-  .sz-btn.sz-pct { min-width: 46px; }
+  .sz-btn.sz-pct { min-width: 44px; }
   .subtitle { left: 10px; right: 10px; max-width: calc(100% - 20px); font-size: 12.5px; bottom: 8px; }
   .console-deck { display: flex; flex-direction: column; }
   #transport-bar {
     order: -1;
     border-top: 0;
     border-bottom: 1px solid rgba(255, 210, 150, .12);
+    border-radius: 12px 12px 0 0;
+  }
+  body:not(.theatre-mode)[data-console-mode="hidden"] #transport-bar {
+    border-bottom: 0;
+    border-radius: 12px;
   }
   .btn, .pbtn { min-height: 44px; min-width: 44px; }
-  .tour-bar { padding-right: var(--wa-safe); }
-  .bar { flex-wrap: wrap; padding-right: var(--wa-safe); gap: 6px; }
+  .tour-bar { padding-right: var(--wa-safe); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tour-bar::-webkit-scrollbar { display: none; }
+  .bar { flex-wrap: wrap; padding-right: var(--wa-safe); padding-left: 4px; gap: 4px 6px; }
+  .bar-left { gap: 3px; }
   .loop-wrap { min-width: 0; flex: 1 1 110px; }
   .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .pbtn { min-width: 44px; height: 44px; padding: 0 7px; }
+  .pbtn { min-width: 44px; height: 44px; padding: 0 6px; }
   .lab-dock { padding: 6px 8px; }
   .dock-row { gap: 6px; }
   .dock-tag { min-width: 54px; font-size: 10px; }
@@ -1245,35 +1546,44 @@ input[type=range]::-moz-range-track {
 
 @media (max-width: 560px) {
   .pbtn-txt { display: none; }
-  .pbtn.play, .pbtn.replay-pill { padding: 0 9px; }
-  .bar { gap: 4px 10px; }
+  .pbtn.play, .pbtn.replay-pill { padding: 0 6px; }
+  .bar { gap: 4px 8px; }
   .loop-wrap { flex: 1 1 100%; padding: 0; gap: 8px; }
   #loop-badge { font-size: 10.5px; }
   .sceneinfo { font-size: 10.5px; }
 }
 
-/* Short Landscape Phone (844x390) */
+/* Short Landscape Phone (844x390): single slim row top bar */
 @media (max-height: 450px) and (max-width: 920px) {
   body:not(.theatre-mode) #app {
     padding: 3px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left));
     gap: 3px;
   }
-  body:not(.theatre-mode) .top { padding: 2px 6px; gap: 4px 6px; flex-wrap: nowrap; }
-  body:not(.theatre-mode) .top-mid { width: auto; order: 0; }
+  body:not(.theatre-mode) .top {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 6px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  body:not(.theatre-mode) .top-primary { width: auto; flex: 1 1 auto; gap: 6px; }
+  body:not(.theatre-mode) .top-tools { width: auto; flex: 0 0 auto; gap: 3px; }
   body:not(.theatre-mode) .brand h1 { font-size: 12px; }
-  body:not(.theatre-mode) .top .btn { padding: 2px 8px; font-size: 11px; min-height: 44px; min-width: 44px; }
-  body:not(.theatre-mode) .seg-btn { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 11px; }
-  body:not(.theatre-mode) .spec-strip { display: flex; padding: 2px 4px; min-height: 44px; }
-  body:not(.theatre-mode) .spec-copy { display: none; }
-  body:not(.theatre-mode) .util-actions { flex-wrap: nowrap; }
-  body:not(.theatre-mode) .util-chip { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 11px; }
-  body:not(.theatre-mode) .stage { aspect-ratio: auto; height: 42dvh; max-height: 158px; }
+  body:not(.theatre-mode) .ico-btn {
+    flex: 0 0 44px;
+    width: 44px; height: 44px;
+    flex-direction: row; padding: 0;
+  }
+  body:not(.theatre-mode) .ico-lbl { display: none; }
+  body:not(.theatre-mode) .seg-btn { min-height: 44px; min-width: 44px; padding: 2px 6px; font-size: 11px; }
+  body:not(.theatre-mode) .stage { aspect-ratio: auto; height: 50dvh; max-height: 196px; }
   body:not(.theatre-mode) .stage-scale { display: none; }
   body:not(.theatre-mode) .stage-zoom { top: 4px; right: 6px; }
   body:not(.theatre-mode) #transport-bar {
     order: -1;
     border-top: 0;
     border-bottom: 1px solid rgba(255, 210, 150, .12);
+    border-radius: 12px 12px 0 0;
   }
   body:not(.theatre-mode) .bar { padding: 2px var(--wa-safe) 2px 6px; flex-wrap: nowrap; }
   body:not(.theatre-mode) .pbtn { min-height: 44px; height: 44px; min-width: 44px; }
@@ -1288,7 +1598,6 @@ body.theatre-mode #app {
   display: flex; flex-direction: column; overflow: hidden;
 }
 body.theatre-mode .top,
-body.theatre-mode .spec-strip,
 body.theatre-mode .drawer-panel,
 body.theatre-mode .controls,
 body.theatre-mode .feedback,
@@ -1296,6 +1605,7 @@ body.theatre-mode .tour-bar,
 body.theatre-mode .lab-dock,
 body.theatre-mode .stage-scale,
 body.theatre-mode .teacher-cue-bar,
+body.theatre-mode #btn-console-mode,
 body.theatre-mode .foot {
   display: none !important;
 }
@@ -1340,38 +1650,37 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
 }
 </style>
 </head>
-<body>
+<body data-console-mode="full">
 <div id="app">
-  <header class="top">
-    <div class="brand">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <h1 id="brand-title">Uni+ HKDSE 數學 · 一個點嘅旅程 V4.0</h1>
-    </div>
-    <div class="top-mid">
+  <header class="top" id="top-bar">
+    <div class="top-primary">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1 id="brand-title">Uni+ HKDSE 數學 · 一個點嘅旅程 V4.0</h1>
+      </div>
+      <span class="sr-only" id="brand-sub">HKDSE 必修＋初中四心銜接 · 幾何站 1:1 等比例坐標 · 雙語互動實驗室</span>
+      <span class="sr-only" id="top-hint">圖上拖點 · 固定三列控制台與滑桿卡 · 空格＝播放／暫停 · 導覽講解 · H＝小老師 · C＝收合控制台 · T/L/R/0–9＝快捷鍵</span>
       <div class="seg-group view-filter" id="perspective-group" role="group" aria-label="Curriculum Perspective Filter">
-        <button class="seg-btn on" id="btn-view-all" data-view="all" aria-pressed="true">全課程</button>
-        <button class="seg-btn" id="btn-view-f" data-view="F" aria-pressed="false">基礎 (F)</button>
-        <button class="seg-btn" id="btn-view-nf" data-view="NF" aria-pressed="false">非基礎 (NF)</button>
+        <button class="seg-btn on" id="btn-view-all" data-view="all" aria-pressed="true"><span class="vw-full">全課程</span><span class="vw-short">全</span></button>
+        <button class="seg-btn" id="btn-view-f" data-view="F" aria-pressed="false"><span class="vw-full">基礎 (F)</span><span class="vw-short">F</span></button>
+        <button class="seg-btn" id="btn-view-nf" data-view="NF" aria-pressed="false"><span class="vw-full">非基礎 (NF)</span><span class="vw-short">NF</span></button>
+      </div>
+      <button class="btn top-ghost lang-btn tip-below" id="btn-lang" aria-label="切換至英文介面" data-tip="切換至英文介面">EN</button>
+    </div>
+    <div class="top-tools">
+      <div class="top-actions">
+        <button class="btn ico-btn tour-cta tip-below" id="btn-tour" aria-pressed="false" aria-label="切換語音導覽講解" data-tip="導覽講解"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span class="ico-lbl">導覽</span></button>
+        <button class="btn ico-btn quiz-cta tip-below" id="btn-quiz" aria-label="開啟 HKDSE 綜合小測" data-tip="DSE 小測 (24+5)"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="ico-badge" aria-hidden="true">29</span><span class="ico-lbl">小測</span></button>
+      </div>
+      <div class="util-actions" aria-label="輔助工具">
+        <button class="util-chip ico-btn tip-below" id="btn-notes" aria-label="開啟原理筆記與教師手冊" data-tip="原理筆記／教師手冊"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="ico-lbl">筆記</span></button>
+        <button class="util-chip ico-btn tip-below" id="btn-glossary" aria-label="開啟雙語詞彙與 12 條真題卡" data-tip="雙語詞彙／12 條真題"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="ico-lbl">詞彙</span></button>
+        <button class="util-chip ico-btn tip-below" id="btn-teacher" aria-label="切換教師提問模式" data-tip="教師模式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ico-lbl">教師</span></button>
+        <button class="util-chip ico-btn mobile-only-chip tip-below" id="btn-telemetry-toggle" aria-label="展開即時公式" data-tip="即時公式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="ico-lbl">公式</span></button>
+        <button class="util-chip ico-btn tip-below tip-right" id="btn-theatre" aria-label="切換劇院模式" data-tip="劇院模式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="ico-lbl">劇院</span></button>
       </div>
     </div>
-    <div class="top-actions">
-      <button class="btn tour-cta" id="btn-tour" aria-pressed="false" aria-label="Voice Guided Tour Toggle"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span class="btn-lbl">導覽講解</span></button>
-      <button class="btn top-ghost" id="btn-lang" aria-label="Switch Language">EN</button>
-      <button class="btn quiz-cta" id="btn-quiz" aria-label="DSE Quiz"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="btn-lbl">DSE 小測 (24+5)</span></button>
-    </div>
   </header>
-
-  <div class="spec-strip">
-    <p class="spec-copy" id="brand-sub">HKDSE 必修＋初中四心銜接 · 幾何站 1:1 等比例坐標 · 雙語互動實驗室</p>
-    <span class="sr-only" id="top-hint">圖上拖點 · 固定三列控制台與滑桿卡 · 空格＝播放／暫停 · 導覽講解 · H＝小老師 · T/L/R/0–9＝快捷鍵</span>
-    <div class="util-actions" aria-label="Secondary Tools">
-      <button class="util-chip mobile-only-chip" id="btn-telemetry-toggle" aria-label="Toggle Formula Telemetry">公式／筆記</button>
-      <button class="util-chip" id="btn-notes" aria-label="Station Derivation Notes and Traps">原理筆記／易錯位</button>
-      <button class="util-chip" id="btn-glossary" aria-label="Glossary and Exam Index">雙語詞彙／考點</button>
-      <button class="util-chip" id="btn-teacher" aria-label="Teacher Mode">教師模式</button>
-      <button class="util-chip" id="btn-theatre" aria-label="Theatre Mode">劇院模式</button>
-    </div>
-  </div>
 
   <div class="drawer-panel" id="drawer-panel">
     <div id="mobile-telemetry"></div>
@@ -1387,6 +1696,7 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
       </div>
       <div class="stage-scale" id="stage-scale" aria-live="off"></div>
       <div class="stage-zoom" id="stage-zoom" role="group" aria-label="坐標圖縮放控制">
+        <button class="sz-btn sz-toggle" id="btn-zoom-toggle" type="button" aria-expanded="false" aria-label="展開／收合縮放控制"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><span class="sz-tog-pct" id="zoom-toggle-pct">100%</span></button>
         <button class="sz-btn" id="btn-zoom-out" type="button" aria-label="縮小坐標圖" title="縮小 (−)">−</button>
         <button class="sz-btn sz-pct" id="btn-zoom-reset" type="button" aria-label="重設縮放至 100%" title="點擊重設視角 (100%)">100%</button>
         <button class="sz-btn" id="btn-zoom-in" type="button" aria-label="放大坐標圖" title="放大 (+)">+</button>
@@ -1403,11 +1713,11 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
     <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
     <div class="tour-bar" id="tour-bar" hidden>
       <span class="tour-badge" id="tour-badge"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span class="btn-lbl">語音導覽</span></span>
-      <button class="btn" id="btn-voice" aria-pressed="false" aria-label="Bilingual Voice Narration Toggle">雙語配音：開</button>
-      <button class="pbtn" id="btn-prev-beat" title="上一句" aria-label="Previous Step">◀</button>
+      <button class="btn tip-left" id="btn-voice" aria-pressed="false" aria-label="切換雙語語音配音" data-tip="雙語配音：開"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+      <button class="pbtn" id="btn-prev-beat" data-tip="上一句" aria-label="上一句"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div class="timeline" id="timeline"></div>
-      <button class="pbtn" id="btn-next-beat" title="下一句" aria-label="Next Step">▶</button>
-      <button class="btn" id="btn-tour-exit" aria-label="Exit Voice Tour">返回自由實驗</button>
+      <button class="pbtn" id="btn-next-beat" data-tip="下一句" aria-label="下一句"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button class="btn tip-right" id="btn-tour-exit" aria-label="退出導覽並返回自由實驗" data-tip="返回自由實驗"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
 
     <div class="console-deck" id="console-deck">
@@ -1430,11 +1740,12 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
 
       <div class="bar" id="transport-bar">
         <div class="bar-left">
-          <button class="pbtn icon-only" id="btn-prev-scene" title="上一站" aria-label="Previous Station">⏮</button>
-          <button class="pbtn play" id="btn-play" title="播放／暫停" aria-label="Play or Pause"><span class="pbtn-ico">⏸</span><span class="pbtn-txt"> 暫停</span></button>
-          <button class="pbtn speed-btn" id="btn-speed" title="播放速度" aria-label="Playback Speed">1×</button>
-          <button class="pbtn replay-pill" id="btn-replay" title="重播本站" aria-label="Replay Station"><span class="pbtn-ico">↻</span><span class="pbtn-txt"> 重播</span></button>
-          <button class="pbtn icon-only" id="btn-next-scene" title="下一站" aria-label="Next Station">⏭</button>
+          <button class="pbtn icon-only tip-left" id="btn-prev-scene" data-tip="上一站" aria-label="上一站"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg></button>
+          <button class="pbtn play" id="btn-play" data-tip="播放／暫停" aria-label="播放／暫停"><span class="pbtn-ico"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span><span class="pbtn-txt">暫停</span></button>
+          <button class="pbtn speed-btn" id="btn-speed" data-tip="播放速度" aria-label="播放速度">1×</button>
+          <button class="pbtn replay-pill" id="btn-replay" data-tip="重播本站" aria-label="重播本站"><span class="pbtn-ico"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="pbtn-txt">重播</span></button>
+          <button class="pbtn icon-only" id="btn-next-scene" data-tip="下一站" aria-label="下一站"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg></button>
+          <button class="pbtn icon-only console-toggle-btn" id="btn-console-mode" type="button" data-tip="收起選單（只留滑桿）(C)" aria-label="收起選單（只留滑桿）(C)"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 13h18M9 17l3 3 3-3"/></svg></button>
         </div>
         <div class="loop-wrap">
           <input id="loop-scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="Loop Timeline Scrubber" />

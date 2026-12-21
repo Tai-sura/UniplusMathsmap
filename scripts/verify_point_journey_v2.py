@@ -39,7 +39,13 @@ def assert_layout_clean(page, label):
     metrics = page.evaluate("""() => {
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
         const btns = Array.from(document.querySelectorAll('button')).filter(b => b.offsetParent !== null);
-        const truncated = btns.filter(b => b.scrollWidth > b.clientWidth + 2).map(b => b.textContent.trim());
+        const truncated = btns.filter(b => {
+            const after = getComputedStyle(b, '::after');
+            const tipActive = b.hasAttribute('data-tip') && after.display !== 'none' && after.content && after.content !== 'none';
+            if (!tipActive) return b.scrollWidth > b.clientWidth + 2;
+            const br = b.getBoundingClientRect();
+            return Array.from(b.children).some(ch => ch.getBoundingClientRect().right > br.right + 2);
+        }).map(b => b.textContent.trim());
         const canvas = document.getElementById('screen');
         const ctx = canvas.getContext('2d');
         const sample = ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 10, 10).data;
@@ -511,7 +517,7 @@ def main():
                 # Switch language to English -> switches to tour_en (English_WiseScholar)
                 page.click("#btn-lang")
                 assert page.evaluate("() => document.documentElement.lang") == "en"
-                assert "Voice: ON" in page.text_content("#btn-voice")
+                assert "Voice: ON" in (page.get_attribute("#btn-voice", "data-tip") or "")
                 page.wait_for_function("() => { const a = window.__sim.getState().audioState; return a && a.trackId === 'tour_en_00_s0' && a.channel === 'tour' && a.voiceId === 'English_WiseScholar' && a.cachedCount >= 3 && ['READY','PLAYING','PAUSED','COMPLETED'].includes(a.state); }", timeout=10000)
 
                 # Restore Chinese and turn voice OFF + exit tour cleanly
@@ -2763,6 +2769,221 @@ def main():
                 page.wait_for_timeout(80)
                 page.click("#btn-lang")
                 page.wait_for_timeout(80)
+
+                # 11p. V4.6 Compact Icon Toolbar, 3-State Max Canvas, Mobile Zoom Collapse & HKDSE Vertical Proof Steps
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.evaluate("() => { window.__sim.setLanguage('zh'); window.__sim.setConsoleMode('full'); window.__sim.goTo(6, 0); window.__sim.applyPreset('s6-circle'); window.scrollTo(0, 0); }")
+                page.wait_for_timeout(160)
+                v46_desk_full = page.evaluate("""() => {
+                    const top = document.getElementById('top-bar').getBoundingClientRect();
+                    const stage = document.getElementById('stage').getBoundingClientRect();
+                    const specCnt = document.querySelectorAll('.spec-strip').length;
+                    const tipBtns = ['#btn-tour', '#btn-quiz', '#btn-notes', '#btn-glossary', '#btn-teacher', '#btn-theatre', '#btn-console-mode', '#btn-play', '#btn-replay', '#btn-speed', '#btn-prev-scene', '#btn-next-scene'];
+                    const missingTips = tipBtns.filter(s => {
+                        const el = document.querySelector(s);
+                        return !el || !(el.getAttribute('data-tip') || '').trim();
+                    });
+                    const pm = window.__sim.getPlotMetrics();
+                    const mobChipHidden = document.getElementById('btn-telemetry-toggle')?.offsetParent === null;
+                    return { topH: top.height, stageH: stage.height, specCnt, missingTips, equalAspect: pm.equalAspect, mobChipHidden, mode: document.body.dataset.consoleMode };
+                }""")
+                assert v46_desk_full["specCnt"] == 0, f"[{browser_name}] V4.6 .spec-strip should be removed"
+                assert v46_desk_full["mobChipHidden"] is True, f"[{browser_name}] V4.6 #btn-telemetry-toggle should be hidden on desktop"
+                assert v46_desk_full["topH"] <= 58, f"[{browser_name}] V4.6 desktop .top height={v46_desk_full['topH']} > 58"
+                assert len(v46_desk_full["missingTips"]) == 0, f"[{browser_name}] V4.6 missing data-tip: {v46_desk_full['missingTips']}"
+                assert v46_desk_full["equalAspect"] is True, f"[{browser_name}] V4.6 desktop full equalAspect broken"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "89_v46_desktop_iconbar_full.png"))
+
+                # EN tooltip / aria / text zero-CJK audit on toolbar buttons
+                page.evaluate("() => window.__sim.setLanguage('en')")
+                page.wait_for_timeout(100)
+                en_cjk_bad = page.evaluate("""() => {
+                    const sels = ['#btn-lang', '#btn-tour', '#btn-quiz', '#btn-notes', '#btn-glossary', '#btn-teacher', '#btn-theatre', '#btn-console-mode', '#btn-play', '#btn-replay', '#btn-speed', '#btn-prev-scene', '#btn-next-scene', '#btn-view-all', '#btn-view-f', '#btn-view-nf'];
+                    const re = /[\\u4e00-\\u9fff]/;
+                    const bad = [];
+                    for (const s of sels) {
+                        const el = document.querySelector(s);
+                        if (!el) continue;
+                        const tip = el.getAttribute('data-tip') || '';
+                        const aria = el.getAttribute('aria-label') || '';
+                        const txt = s === '#btn-lang' ? '' : (el.textContent || '');
+                        if (re.test(tip) || re.test(aria) || re.test(txt)) bad.push({ s, tip, aria, txt });
+                    }
+                    return bad;
+                }""")
+                assert len(en_cjk_bad) == 0, f"[{browser_name}] V4.6 EN icon toolbar CJK leak: {en_cjk_bad}"
+                page.evaluate("() => window.__sim.setLanguage('zh')")
+                page.wait_for_timeout(80)
+
+                # 3-state console cycle via #btn-console-mode and KeyC
+                page.click("#btn-console-mode")
+                page.wait_for_timeout(260)
+                v46_desk_sliders = page.evaluate("() => ({ mode: document.body.dataset.consoleMode, stageH: document.getElementById('stage').getBoundingClientRect().height, eq: window.__sim.getPlotMetrics().equalAspect })")
+                assert v46_desk_sliders["mode"] == "sliders" and v46_desk_sliders["eq"] is True and v46_desk_sliders["stageH"] > v46_desk_full["stageH"], f"[{browser_name}] V4.6 sliders mode failed: {v46_desk_sliders} vs full {v46_desk_full['stageH']}"
+
+                page.click("#btn-console-mode")
+                page.wait_for_timeout(260)
+                v46_desk_hidden = page.evaluate("() => ({ mode: document.body.dataset.consoleMode, stageH: document.getElementById('stage').getBoundingClientRect().height, eq: window.__sim.getPlotMetrics().equalAspect })")
+                assert v46_desk_hidden["mode"] == "hidden" and v46_desk_hidden["eq"] is True and v46_desk_hidden["stageH"] > v46_desk_sliders["stageH"], f"[{browser_name}] V4.6 hidden mode failed: {v46_desk_hidden} vs sliders {v46_desk_sliders['stageH']}"
+                assert v46_desk_hidden["stageH"] / 800.0 >= 0.72, f"[{browser_name}] V4.6 desktop max canvas ratio < 0.72: {v46_desk_hidden['stageH'] / 800.0:.3f}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "90_v46_desktop_max_canvas.png"))
+
+                page.keyboard.press("KeyC")
+                page.wait_for_timeout(220)
+                assert page.evaluate("() => document.body.dataset.consoleMode") == "full", f"[{browser_name}] V4.6 KeyC did not cycle hidden -> full"
+                page.keyboard.press("KeyC")
+                page.wait_for_timeout(140)
+                assert page.evaluate("() => document.body.dataset.consoleMode") == "sliders", f"[{browser_name}] V4.6 KeyC did not cycle full -> sliders"
+                page.evaluate("() => window.__sim.setConsoleMode('full')")
+                page.wait_for_timeout(180)
+
+                # Mobile 390x844: exact 2-row top bar, 7 single-row 44x44 icons, collapsed #stage-zoom pill, 3-state console growth
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.evaluate("() => { window.__sim.setConsoleMode('full'); window.__sim.goTo(6, 0); window.__sim.applyPreset('s6-circle'); window.scrollTo(0, 0); }")
+                page.wait_for_timeout(220)
+                v46_mob = page.evaluate("""() => {
+                    const top = document.getElementById('top-bar').getBoundingClientRect();
+                    const stage = document.getElementById('stage').getBoundingClientRect();
+                    const btns = Array.from(document.querySelectorAll('.top-tools button')).filter(el => el.offsetParent !== null);
+                    const rects = btns.map(el => {
+                        const r = el.getBoundingClientRect();
+                        return { id: el.id, top: r.top, left: r.left, right: r.right, w: r.width, h: r.height };
+                    });
+                    const yMin = Math.min(...rects.map(r => r.top));
+                    const yMax = Math.max(...rects.map(r => r.top));
+                    const z = document.getElementById('stage-zoom').getBoundingClientRect();
+                    const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+                    const hud = document.querySelector('.hud').getBoundingClientRect();
+                    const sc = document.getElementById('stage-scale').getBoundingClientRect();
+                    return {
+                        topH: top.height,
+                        stageH: stage.height,
+                        btnCount: rects.length,
+                        ySpan: yMax - yMin,
+                        rects,
+                        zW: z.width,
+                        ovHud: ov(z, hud),
+                        ovSc: ov(z, sc),
+                    };
+                }""")
+                assert v46_mob["topH"] <= 122, f"[{browser_name}] V4.6 mobile .top height={v46_mob['topH']} > 122"
+                assert v46_mob["btnCount"] == 7, f"[{browser_name}] V4.6 mobile expected 7 icon buttons in .top-tools, got {v46_mob['btnCount']}"
+                assert v46_mob["ySpan"] < 4, f"[{browser_name}] V4.6 mobile .top-tools wrapped onto multiple rows: {v46_mob['rects']}"
+                bad_mob_btns = [r for r in v46_mob["rects"] if r["right"] > 390.5 or r["w"] < 43.5 or r["h"] < 43.5]
+                assert len(bad_mob_btns) == 0, f"[{browser_name}] V4.6 mobile icon buttons overflow or <44px: {bad_mob_btns}"
+                assert v46_mob["zW"] <= 95 and v46_mob["ovHud"] < 1 and v46_mob["ovSc"] < 1, f"[{browser_name}] V4.6 mobile #stage-zoom collapsed check failed: {v46_mob}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "91_v46_mobile_390_compact_top.png"))
+
+                # Toggle zoom pill open & back closed
+                page.click("#btn-zoom-toggle")
+                page.wait_for_timeout(120)
+                z_open = page.evaluate("() => ({ open: document.getElementById('stage-zoom').classList.contains('zoom-open'), fitVis: document.getElementById('btn-zoom-fit').offsetParent !== null })")
+                assert z_open["open"] and z_open["fitVis"], f"[{browser_name}] V4.6 mobile zoom toggle failed to expand: {z_open}"
+                page.click("#btn-zoom-toggle")
+                page.wait_for_timeout(80)
+
+                # Mobile 3-state console growth
+                page.click("#btn-console-mode")
+                page.wait_for_timeout(200)
+                mob_sl_h = page.evaluate("() => document.getElementById('stage').getBoundingClientRect().height")
+                page.click("#btn-console-mode")
+                page.wait_for_timeout(200)
+                mob_hd_h = page.evaluate("() => document.getElementById('stage').getBoundingClientRect().height")
+                assert mob_hd_h > mob_sl_h > v46_mob["stageH"], f"[{browser_name}] V4.6 mobile stage did not grow: full={v46_mob['stageH']}, sliders={mob_sl_h}, hidden={mob_hd_h}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "92_v46_mobile_390_max_canvas.png"))
+                page.evaluate("() => window.__sim.setConsoleMode('full')")
+                page.wait_for_timeout(100)
+
+                # HKDSE Vertical Proof Steps check (zh & en): LQ3, MC q10_sm16_2018, DSE card 2015p2q24
+                page.set_viewport_size({"width": 1280, "height": 800})
+                for lng in ("zh", "en"):
+                    page.evaluate(f"() => window.__sim.setLanguage('{lng}')")
+                    page.wait_for_timeout(60)
+                    page.click("#btn-quiz")
+                    page.wait_for_timeout(100)
+                    page.locator("#quiz-modal [data-quiz-tab='long']").click()
+                    page.wait_for_timeout(100)
+                    lq3_btn = page.locator("#lq-ans-lq3_2025_p1_q13")
+                    if "隱藏" not in (lq3_btn.text_content() or "") and "Hide" not in (lq3_btn.text_content() or ""):
+                        lq3_btn.click()
+                        page.wait_for_timeout(100)
+                    lq3_chk = page.evaluate("""() => {
+                        const card = document.querySelector("[data-lq-id='lq3_2025_p1_q13']");
+                        const txt = card ? card.textContent : '';
+                        return {
+                            partHdr: card ? card.querySelectorAll('.proof-part-hdr').length : 0,
+                            dash: card ? card.querySelectorAll('.proof-row.has-dash').length : 0,
+                            reason: card ? card.querySelectorAll('.proof-reason').length : 0,
+                            frac: card ? card.querySelectorAll('.mfrac').length : 0,
+                            mark: card ? card.querySelectorAll('.proof-mark').length : 0,
+                            rawSub: /\\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\\b/.test(txt),
+                        };
+                    }""")
+                    assert lq3_chk["partHdr"] >= 2 and lq3_chk["dash"] >= 1 and lq3_chk["reason"] >= 1 and lq3_chk["frac"] >= 1 and lq3_chk["mark"] >= 1 and not lq3_chk["rawSub"], f"[{browser_name}] V4.6 LQ3 proof ({lng}) failed: {lq3_chk}"
+                    if browser_name == "chromium" and lng == "zh":
+                        page.locator("[data-lq-id='lq3_2025_p1_q13'] .proof-sheet").scroll_into_view_if_needed()
+                        page.wait_for_timeout(80)
+                        page.screenshot(path=str(SHOTS_DIR / "93_v46_desktop_lq3_proof_steps.png"))
+
+                    # Mobile screenshot of LQ3 proof sheet in zh
+                    if browser_name == "chromium" and lng == "zh":
+                        page.set_viewport_size({"width": 390, "height": 844})
+                        page.wait_for_timeout(140)
+                        page.locator("[data-lq-id='lq3_2025_p1_q13'] .proof-sheet").scroll_into_view_if_needed()
+                        page.wait_for_timeout(100)
+                        page.screenshot(path=str(SHOTS_DIR / "94_v46_mobile_390_lq3_proof.png"))
+                        page.set_viewport_size({"width": 1280, "height": 800})
+                        page.wait_for_timeout(100)
+
+                    # MC q10_sm16_2018 proofRows check
+                    page.locator("#quiz-modal [data-quiz-tab='mc']").click()
+                    page.wait_for_timeout(80)
+                    page.locator("#quiz-modal .q-dot").nth(9).click()
+                    page.wait_for_timeout(80)
+                    if page.locator("#quiz-modal .q-explain .proof-sheet").count() == 0:
+                        page.locator("#quiz-modal .q-opt").nth(3).click()
+                        page.wait_for_timeout(50)
+                        page.click("#btn-quiz-check")
+                        page.wait_for_timeout(80)
+                    mc_chk = page.evaluate("""() => {
+                        const exp = document.querySelector('#quiz-modal .q-explain');
+                        const txt = exp ? exp.textContent : '';
+                        return {
+                            rows: exp ? exp.querySelectorAll('.proof-row').length : 0,
+                            frac: exp ? exp.querySelectorAll('.mfrac').length : 0,
+                            mark: exp ? exp.querySelectorAll('.proof-mark').length : 0,
+                            rawSub: /\\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\\b/.test(txt),
+                        };
+                    }""")
+                    assert mc_chk["rows"] >= 3 and mc_chk["mark"] >= 1 and not mc_chk["rawSub"], f"[{browser_name}] V4.6 MC q10 proof ({lng}) failed: {mc_chk}"
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(80)
+
+                    # Glossary DSE card 2015p2q24 proofRows check
+                    page.click("#btn-glossary")
+                    page.wait_for_timeout(100)
+                    tog_btn = page.locator("#glossary-modal button[data-dse-toggle='2015p2q24']")
+                    if page.locator("#glossary-modal [data-dse-card='2015p2q24'] .proof-sheet").count() == 0:
+                        tog_btn.click()
+                        page.wait_for_timeout(80)
+                    dse_chk = page.evaluate("""() => {
+                        const card = document.querySelector("#glossary-modal [data-dse-card='2015p2q24']");
+                        const txt = card ? card.textContent : '';
+                        return {
+                            rows: card ? card.querySelectorAll('.proof-row').length : 0,
+                            reason: card ? card.querySelectorAll('.proof-reason').length : 0,
+                            rawSub: /\\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\\b/.test(txt),
+                        };
+                    }""")
+                    assert dse_chk["rows"] >= 3 and dse_chk["reason"] >= 1 and not dse_chk["rawSub"], f"[{browser_name}] V4.6 DSE card 2015p2q24 proof ({lng}) failed: {dse_chk}"
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(80)
+                page.evaluate("() => window.__sim.setLanguage('zh')")
+                page.wait_for_timeout(60)
 
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")

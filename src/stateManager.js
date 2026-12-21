@@ -242,6 +242,7 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
     info: null,
     teacher: false,
     theatre: false,
+    consoleMode: null,
     tutor: null,
     paused: false,
     subFull: false,
@@ -281,6 +282,9 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
 
   const view = q.get('view');
   if (view === 'all' || view === 'F' || view === 'NF') out.view = view;
+
+  const cMode = q.get('console');
+  if (cMode === 'full' || cMode === 'sliders' || cMode === 'hidden') out.consoleMode = cMode;
 
   if (q.has('speed')) {
     const sp = Number(q.get('speed'));

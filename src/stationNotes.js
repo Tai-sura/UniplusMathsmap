@@ -282,6 +282,82 @@ export const LONG_QUESTIONS = [
         '(b)(ii) HK is a diameter so QH = QK = 2. Since L ∥ Γ, A and B share equal perpendicular height to Γ. Equal bases & heights ⇒ ratio = 1 : 1.',
       ],
     },
+    proofParts: {
+      zh: [
+        {
+          part: '(a)(i)',
+          rows: [
+            { op: '∵', expr: 'P 到平行線 L, ℓ 的垂直距離相等', reason: '已知', dashAfter: true },
+            { op: '∴', expr: 'Γ 平行於 L', reason: '平行線中線性質', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(a)(ii)',
+          rows: [
+            { op: '∵', expr: 'L 過 (0, −1) 及 (3, 0)', reason: '已知' },
+            { op: '∴', expr: 'm_{L} = \\frac{0 − (−1)}{3 − 0} = \\frac{1}{3}', reason: '斜率公式', mark: '1M' },
+            { op: '∴', expr: 'L: y = \\frac{1}{3}x − 1 ,  ℓ: y = \\frac{1}{3}x − 3', mark: '1M' },
+            { op: '∵', expr: 'Γ 位於 L 與 ℓ 正中間', reason: '由 (a)(i)', dashAfter: true },
+            { op: '∴', expr: 'Γ 之 y 截距 = \\frac{−1 + (−3)}{2} = −2', mark: '1M' },
+            { op: 'i.e.', expr: 'y = \\frac{1}{3}x − 2' },
+            { op: '∴', expr: 'Γ: x − 3y − 6 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(i)',
+          rows: [
+            { op: '∵', expr: 'C: (x − 6)^{2} + y^{2} = 4 ⇒ Q = (6, 0)', reason: '圓心' },
+            { op: '代', expr: 'Q(6, 0) 入 Γ: 6 − 3(0) − 6 = 0', mark: '1M', dashAfter: true },
+            { op: '∴', expr: '是，Γ 穿過圓心 Q', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(ii)',
+          rows: [
+            { op: '∵', expr: 'Γ 過圓心 Q ⇒ HK 為直徑，QH = QK = 2', reason: '由 (b)(i)' },
+            { op: '又', expr: 'L ∥ Γ ⇒ A, B 到 Γ 的垂直距離相等', reason: '等高', dashAfter: true, mark: '1M' },
+            { op: '∴', expr: '面積 △AQH : 面積 △BQK = 1 : 1', reason: '同底等高', mark: '1A', final: true },
+          ],
+        },
+      ],
+      en: [
+        {
+          part: '(a)(i)',
+          rows: [
+            { op: '∵', expr: 'P is equidistant from parallel lines L & ℓ', reason: 'given', dashAfter: true },
+            { op: '∴', expr: 'Γ is parallel to L', reason: 'parallel midline', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(a)(ii)',
+          rows: [
+            { op: '∵', expr: 'L passes through (0, −1) and (3, 0)', reason: 'given' },
+            { op: '∴', expr: 'm_{L} = \\frac{0 − (−1)}{3 − 0} = \\frac{1}{3}', reason: 'slope formula', mark: '1M' },
+            { op: '∴', expr: 'L: y = \\frac{1}{3}x − 1 ,  ℓ: y = \\frac{1}{3}x − 3', mark: '1M' },
+            { op: '∵', expr: 'Γ lies midway between L and ℓ', reason: 'by (a)(i)', dashAfter: true },
+            { op: '∴', expr: 'y-int. of Γ = \\frac{−1 + (−3)}{2} = −2', mark: '1M' },
+            { op: 'i.e.', expr: 'y = \\frac{1}{3}x − 2' },
+            { op: '∴', expr: 'Γ: x − 3y − 6 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(i)',
+          rows: [
+            { op: '∵', expr: 'C: (x − 6)^{2} + y^{2} = 4 ⇒ Q = (6, 0)', reason: 'centre' },
+            { op: 'Sub', expr: 'Q(6, 0) into Γ: 6 − 3(0) − 6 = 0', mark: '1M', dashAfter: true },
+            { op: '∴', expr: 'Yes, Γ passes through centre Q', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(ii)',
+          rows: [
+            { op: '∵', expr: 'Γ passes through Q ⇒ HK is a diameter, QH = QK = 2', reason: 'by (b)(i)' },
+            { op: 'And', expr: 'L ∥ Γ ⇒ A, B share equal heights to Γ', reason: 'equal height', dashAfter: true, mark: '1M' },
+            { op: '∴', expr: 'Area △AQH : Area △BQK = 1 : 1', reason: 'equal bases & heights', mark: '1A', final: true },
+          ],
+        },
+      ],
+    },
   },
   {
     id: 'lq2_2016_p1_q10',
@@ -320,18 +396,74 @@ export const LONG_QUESTIONS = [
     },
     steps: {
       zh: [
-        '(a) 方法一（中點＋負倒數）：AB 中點 M = (9, 4)；m_AB = (1 − 7)/(13 − 5) = −3/4 ⇒ m_Γ = 4/3。',
+        '(a) 方法一（中點＋負倒數）：AB 中點 M = (9, 4)；m_{AB} = (1 − 7)/(13 − 5) = −3/4 ⇒ m_{Γ} = 4/3。',
         '點斜式：y − 4 = (4/3)(x − 9) ⇒ 3y − 12 = 4x − 36 ⇒ 4x − 3y − 24 = 0。',
         '(a) 方法二（距離式）：(x − 5)² + (y − 7)² = (x − 13)² + (y − 1)² ⇒ 16x − 12y − 96 = 0 ⇒ 4x − 3y − 24 = 0。',
         '(b) 設 y = 0 得 H(6, 0)；設 x = 0 得 K(0, −8)。',
         '因 ∠HOK = 90°，HK 為圓 C 之直徑 ⇒ HK = √(6² + 8²) = 10 ⇒ 圓周 = 10π ≈ 31.4 > 30，故聲稱正確。',
       ],
       en: [
-        '(a) Method 1 (Midpoint + ⊥ slope): M = (9, 4), m_AB = (1 − 7)/(13 − 5) = −3/4 ⇒ m_Γ = 4/3.',
+        '(a) Method 1 (Midpoint + ⊥ slope): M = (9, 4), m_{AB} = (1 − 7)/(13 − 5) = −3/4 ⇒ m_{Γ} = 4/3.',
         'Point-slope: y − 4 = (4/3)(x − 9) ⇒ 3y − 12 = 4x − 36 ⇒ 4x − 3y − 24 = 0.',
         '(a) Method 2 (Distance): (x − 5)² + (y − 7)² = (x − 13)² + (y − 1)² ⇒ 16x − 12y − 96 = 0 ⇒ 4x − 3y − 24 = 0.',
         '(b) Setting y = 0 gives H(6, 0); setting x = 0 gives K(0, −8).',
         'Since ∠HOK = 90°, HK is a diameter of C ⇒ HK = √(6² + 8²) = 10 ⇒ circumference = 10π ≈ 31.4 > 30. The claim is correct.',
+      ],
+    },
+    proofParts: {
+      zh: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'AP = BP', reason: '已知' },
+            { op: '∴', expr: 'Γ 為線段 AB 的垂直平分線', reason: '軌跡定義', dashAfter: true },
+            { op: '設', expr: 'M 為 AB 中點，則 M = (\\frac{5 + 13}{2}, \\frac{7 + 1}{2}) = (9, 4)', reason: '中點公式' },
+            { op: '∵', expr: 'm_{AB} = \\frac{1 − 7}{13 − 5} = −\\frac{3}{4}', reason: '斜率公式' },
+            { op: '∴', expr: 'm_{Γ} = \\frac{4}{3}', reason: 'm_{AB} · m_{Γ} = −1', dashAfter: true, mark: '1M' },
+            { op: '∴', expr: 'y − 4 = \\frac{4}{3}(x − 9)', reason: '點斜式' },
+            { op: 'i.e.', expr: '3y − 12 = 4x − 36' },
+            { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: '代', expr: 'y = 0 入 Γ ⇒ H = (6, 0)', reason: 'x 截距' },
+            { op: '代', expr: 'x = 0 入 Γ ⇒ K = (0, −8)', reason: 'y 截距', mark: '1M' },
+            { op: '∵', expr: '∠HOK = 90°', reason: '坐標軸互相垂直', dashAfter: true },
+            { op: '∴', expr: 'HK 為圓 C 之直徑', reason: '半圓上的圓周角逆定理' },
+            { op: '∴', expr: 'HK = \\sqrt{6^{2} + (−8)^{2}} = 10', reason: '兩點距離' },
+            { op: '∴', expr: '圓周 = 10π ≈ 31.4 > 30', mark: '1M' },
+            { op: '∴', expr: '該聲稱正確', mark: '1A', final: true },
+          ],
+        },
+      ],
+      en: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'AP = BP', reason: 'given' },
+            { op: '∴', expr: 'Γ is the ⊥ bisector of AB', reason: 'def. of locus', dashAfter: true },
+            { op: 'Let', expr: 'M = (\\frac{5 + 13}{2}, \\frac{7 + 1}{2}) = (9, 4)', reason: 'mid-pt. formula' },
+            { op: '∵', expr: 'm_{AB} = \\frac{1 − 7}{13 − 5} = −\\frac{3}{4}', reason: 'slope formula' },
+            { op: '∴', expr: 'm_{Γ} = \\frac{4}{3}', reason: 'm_{AB} · m_{Γ} = −1', dashAfter: true, mark: '1M' },
+            { op: '∴', expr: 'y − 4 = \\frac{4}{3}(x − 9)', reason: 'point-slope form' },
+            { op: 'i.e.', expr: '3y − 12 = 4x − 36' },
+            { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: 'Sub', expr: 'y = 0 into Γ ⇒ H = (6, 0)', reason: 'x-intercept' },
+            { op: 'Sub', expr: 'x = 0 into Γ ⇒ K = (0, −8)', reason: 'y-intercept', mark: '1M' },
+            { op: '∵', expr: '∠HOK = 90°', reason: 'axes are ⊥', dashAfter: true },
+            { op: '∴', expr: 'HK is a diameter of circle C', reason: 'converse of ∠ in semi-circle' },
+            { op: '∴', expr: 'HK = \\sqrt{6^{2} + (−8)^{2}} = 10', reason: 'distance formula' },
+            { op: '∴', expr: 'Circumference = 10π ≈ 31.4 > 30', mark: '1M' },
+            { op: '∴', expr: 'The claim is correct', mark: '1A', final: true },
+          ],
+        },
       ],
     },
   },
@@ -354,8 +486,8 @@ export const LONG_QUESTIONS = [
       { label: '(c)', text: { zh: '若 Γ 與 L、x 軸分別交於 Q, R，求四邊形 ONQR 的面積。', en: 'If Γ cuts L and the x-axis at Q and R respectively, find the area of quadrilateral ONQR.' }, marks: 3 },
     ],
     hint: {
-      zh: '(b) 設 L 的 y 截距為 c，利用 m_L = −2/3 寫出 M(3c/2, 0) 及 N(0, c)，再將中點代入 Γ。(c) 用 △OMN − △MQR。',
-      en: '(b) Let y-intercept of L be c; use m_L = −2/3 to express M(3c/2, 0) and N(0, c), then put midpoint into Γ. (c) Area △OMN − △MQR.',
+      zh: '(b) 設 L 的 y 截距為 c，利用 m_{L} = −2/3 寫出 M(3c/2, 0) 及 N(0, c)，再將中點代入 Γ。(c) 用 △OMN − △MQR。',
+      en: '(b) Let y-intercept of L be c; use m_{L} = −2/3 to express M(3c/2, 0) and N(0, c), then put midpoint into Γ. (c) Area △OMN − △MQR.',
     },
     answerSummary: {
       zh: '(a) Γ 是 MN 的垂直平分線。\n(b) L: 2x + 3y − 72 = 0（y = −2x/3 + 24）\n(c) Q(18, 12), R(10, 0)；面積 = 276。',
@@ -364,12 +496,12 @@ export const LONG_QUESTIONS = [
     markingPoints: {
       zh: [
         '(a) 1A: Γ 是線段 MN 的垂直平分線',
-        '(b) 1M: 由 Γ 斜率 3/2 得 m_L = −2/3 · 1M: 寫出 M(3c/2, 0), N(0, c) 並代中點入 Γ 求得 c = 24 · 1A: 2x + 3y − 72 = 0',
+        '(b) 1M: 由 Γ 斜率 3/2 得 m_{L} = −2/3 · 1M: 寫出 M(3c/2, 0), N(0, c) 並代中點入 Γ 求得 c = 24 · 1A: 2x + 3y − 72 = 0',
         '(c) 1M: 求得 Q(18, 12) 及 R(10, 0) · 1M: 面積 = △OMN − △MQR = ½(36)(24) − ½(26)(12) · 1A: 276',
       ],
       en: [
         '(a) 1A: Γ is the perpendicular bisector of segment MN',
-        '(b) 1M: m_Γ = 3/2 ⇒ m_L = −2/3 · 1M: Put midpoint of M(3c/2, 0), N(0, c) into Γ to get c = 24 · 1A: 2x + 3y − 72 = 0',
+        '(b) 1M: m_{Γ} = 3/2 ⇒ m_{L} = −2/3 · 1M: Put midpoint of M(3c/2, 0), N(0, c) into Γ to get c = 24 · 1A: 2x + 3y − 72 = 0',
         '(c) 1M: Find Q(18, 12) & R(10, 0) · 1M: Area = △OMN − △MQR = ½(36)(24) − ½(26)(12) · 1A: 276',
       ],
     },
@@ -387,6 +519,82 @@ export const LONG_QUESTIONS = [
         'Midpoint (3c/4, c/2) lies on Γ: 3(3c/4) − 2(c/2) − 30 = 0 ⇒ 5c/4 = 30 ⇒ c = 24 ⇒ L: 2x + 3y − 72 = 0.',
         '(c) M(36, 0), N(0, 24); Q is midpoint of MN = (18, 12); y = 0 in Γ gives R(10, 0).',
         'Area ONQR = △OMN − △MQR = ½(36)(24) − ½(36 − 10)(12) = 432 − 156 = 276.',
+      ],
+    },
+    proofParts: {
+      zh: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'MP = NP', reason: '已知', dashAfter: true },
+            { op: '∴', expr: 'Γ 是線段 MN 的垂直平分線', reason: '軌跡定義', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: '∵', expr: 'Γ: 3x − 2y − 30 = 0', reason: '已知' },
+            { op: '∴', expr: 'm_{Γ} = \\frac{3}{2}' },
+            { op: '∵', expr: 'L ⊥ Γ', reason: '由 (a)', dashAfter: true },
+            { op: '∴', expr: 'm_{L} = −\\frac{2}{3}', reason: 'm_{L} · m_{Γ} = −1', mark: '1M' },
+            { op: '設', expr: 'L: y = −\\frac{2}{3}x + c，則 M(\\frac{3c}{2}, 0)、N(0, c)' },
+            { op: '∴', expr: 'MN 中點 = (\\frac{3c}{4}, \\frac{c}{2})', reason: '中點公式' },
+            { op: '∵', expr: 'MN 中點位於 Γ 上', reason: '由 (a)', dashAfter: true },
+            { op: '∴', expr: '3(\\frac{3c}{4}) − 2(\\frac{c}{2}) − 30 = 0', reason: '代入 Γ', mark: '1M' },
+            { op: 'i.e.', expr: '\\frac{5c}{4} = 30' },
+            { op: '∴', expr: 'c = 24' },
+            { op: '∴', expr: 'L: 2x + 3y − 72 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(c)',
+          rows: [
+            { op: '∵', expr: 'c = 24 ⇒ M(36, 0)、N(0, 24)' },
+            { op: '∴', expr: 'Q = (18, 12)', reason: 'MN 中點' },
+            { op: '代', expr: 'y = 0 入 Γ ⇒ 3x − 30 = 0 ⇒ R = (10, 0)', mark: '1M' },
+            { op: '∴', expr: '四邊形 ONQR 面積 = △OMN − △MQR' },
+            { op: '=', expr: '\\frac{1}{2}(36)(24) − \\frac{1}{2}(36 − 10)(12)', mark: '1M' },
+            { op: '=', expr: '432 − 156' },
+            { op: '=', expr: '276', mark: '1A', final: true },
+          ],
+        },
+      ],
+      en: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'MP = NP', reason: 'given', dashAfter: true },
+            { op: '∴', expr: 'Γ is the ⊥ bisector of MN', reason: 'def. of locus', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: '∵', expr: 'Γ: 3x − 2y − 30 = 0', reason: 'given' },
+            { op: '∴', expr: 'm_{Γ} = \\frac{3}{2}' },
+            { op: '∵', expr: 'L ⊥ Γ', reason: 'by (a)', dashAfter: true },
+            { op: '∴', expr: 'm_{L} = −\\frac{2}{3}', reason: 'm_{L} · m_{Γ} = −1', mark: '1M' },
+            { op: 'Let', expr: 'L: y = −\\frac{2}{3}x + c ⇒ M(\\frac{3c}{2}, 0), N(0, c)' },
+            { op: '∴', expr: 'Mid-pt. of MN = (\\frac{3c}{4}, \\frac{c}{2})', reason: 'mid-pt. formula' },
+            { op: '∵', expr: 'Mid-pt. of MN lies on Γ', reason: 'by (a)', dashAfter: true },
+            { op: '∴', expr: '3(\\frac{3c}{4}) − 2(\\frac{c}{2}) − 30 = 0', reason: 'sub into Γ', mark: '1M' },
+            { op: 'i.e.', expr: '\\frac{5c}{4} = 30' },
+            { op: '∴', expr: 'c = 24' },
+            { op: '∴', expr: 'L: 2x + 3y − 72 = 0', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(c)',
+          rows: [
+            { op: '∵', expr: 'c = 24 ⇒ M(36, 0), N(0, 24)' },
+            { op: '∴', expr: 'Q = (18, 12)', reason: 'mid-pt. of MN' },
+            { op: 'Sub', expr: 'y = 0 into Γ ⇒ 3x − 30 = 0 ⇒ R = (10, 0)', mark: '1M' },
+            { op: '∴', expr: 'Area ONQR = △OMN − △MQR' },
+            { op: '=', expr: '\\frac{1}{2}(36)(24) − \\frac{1}{2}(36 − 10)(12)', mark: '1M' },
+            { op: '=', expr: '432 − 156' },
+            { op: '=', expr: '276', mark: '1A', final: true },
+          ],
+        },
       ],
     },
   },
@@ -444,6 +652,76 @@ export const LONG_QUESTIONS = [
         'Line HI through (9, 12) and (8, 4) has slope 8 ⇒ y − 12 = 8(x − 9) ⇒ 8x − y − 60 = 0.',
       ],
     },
+    proofParts: {
+      zh: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '設', expr: 'I 為 △CDE 的內心，r 為內切圓半徑' },
+            { op: '∵', expr: 'I 到 CD, DE, EC 的垂直距離皆等於 r', reason: '內心性質', dashAfter: true },
+            { op: '∴', expr: 'a = \\frac{1}{2}r·CD + \\frac{1}{2}r·DE + \\frac{1}{2}r·EC' },
+            { op: '=', expr: '\\frac{1}{2}r(CD + DE + EC) = \\frac{1}{2}pr', mark: '1M' },
+            { op: '∴', expr: 'pr = 2a', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(i)',
+          rows: [
+            { op: '∵', expr: 'P 到直線 OH 與 HK 等距', reason: '已知', dashAfter: true },
+            { op: '∴', expr: 'Γ 為 ∠OHK 的角平分線', reason: '軌跡定義', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(ii)',
+          rows: [
+            { op: '∵', expr: 'OH = \\sqrt{9^{2} + 12^{2}} = 15 ,  HK = \\sqrt{5^{2} + 12^{2}} = 13 ,  OK = 14' },
+            { op: '∴', expr: 'p = 15 + 13 + 14 = 42 ,  a = \\frac{1}{2}(14)(12) = 84', mark: '1M' },
+            { op: '∵', expr: 'pr = 2a', reason: '由 (a)', dashAfter: true },
+            { op: '∴', expr: '42r = 168 ⇒ r = 4', mark: '1M' },
+            { op: '設', expr: '內心 I = (h, 4) ，OH: 4x − 3y = 0' },
+            { op: '∴', expr: '\\frac{|4h − 3(4)|}{\\sqrt{4^{2} + (−3)^{2}}} = 4', reason: '點線距離 = r' },
+            { op: 'i.e.', expr: '|4h − 12| = 20 ⇒ h = 8  (捨 h = −2)' },
+            { op: '∴', expr: 'I = (8, 4)', mark: '1M' },
+            { op: '∴', expr: 'm_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ y − 12 = 8(x − 9)' },
+            { op: '∴', expr: 'Γ: 8x − y − 60 = 0', mark: '1A', final: true },
+          ],
+        },
+      ],
+      en: [
+        {
+          part: '(a)',
+          rows: [
+            { op: 'Let', expr: 'I be the incentre of △CDE with inradius r' },
+            { op: '∵', expr: '⊥ dist. from I to CD, DE, EC each equals r', reason: 'incentre prop.', dashAfter: true },
+            { op: '∴', expr: 'a = \\frac{1}{2}r·CD + \\frac{1}{2}r·DE + \\frac{1}{2}r·EC' },
+            { op: '=', expr: '\\frac{1}{2}r(CD + DE + EC) = \\frac{1}{2}pr', mark: '1M' },
+            { op: '∴', expr: 'pr = 2a', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(i)',
+          rows: [
+            { op: '∵', expr: 'P is equidistant from OH and HK', reason: 'given', dashAfter: true },
+            { op: '∴', expr: 'Γ is the angle bisector of ∠OHK', reason: 'def. of locus', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)(ii)',
+          rows: [
+            { op: '∵', expr: 'OH = \\sqrt{9^{2} + 12^{2}} = 15 ,  HK = \\sqrt{5^{2} + 12^{2}} = 13 ,  OK = 14' },
+            { op: '∴', expr: 'p = 15 + 13 + 14 = 42 ,  a = \\frac{1}{2}(14)(12) = 84', mark: '1M' },
+            { op: '∵', expr: 'pr = 2a', reason: 'by (a)', dashAfter: true },
+            { op: '∴', expr: '42r = 168 ⇒ r = 4', mark: '1M' },
+            { op: 'Let', expr: 'I = (h, 4) ,  OH: 4x − 3y = 0' },
+            { op: '∴', expr: '\\frac{|4h − 3(4)|}{\\sqrt{4^{2} + (−3)^{2}}} = 4', reason: 'pt.-to-line dist.' },
+            { op: 'i.e.', expr: '|4h − 12| = 20 ⇒ h = 8  (reject h = −2)' },
+            { op: '∴', expr: 'I = (8, 4)', mark: '1M' },
+            { op: '∴', expr: 'm_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ y − 12 = 8(x − 9)' },
+            { op: '∴', expr: 'Γ: 8x − y − 60 = 0', mark: '1A', final: true },
+          ],
+        },
+      ],
+    },
   },
   {
     id: 'lq5_parabola_classic',
@@ -497,6 +775,54 @@ export const LONG_QUESTIONS = [
         'Slope of AB = (9 − 3)/(0 − 8) = −3/4 ⇒ AB: 3x + 4y − 36 = 0.',
         'Distance from C(0, −1) to AB = |3(0) + 4(−1) − 36| / √(3² + 4²) = 40 / 5 = 8.',
         'System check: foot F = (4.8, 5.4), CF = √(4.8² + 6.4²) = √64 = 8 ✓.',
+      ],
+    },
+    proofParts: {
+      zh: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'PA = d(P, L)', reason: '軌跡定義' },
+            { op: 'i.e.', expr: '\\sqrt{(x − 8)^{2} + (y − 3)^{2}} = |y + 1|', mark: '1M', dashAfter: true },
+            { op: '∴', expr: '(x − 8)^{2} + y^{2} − 6y + 9 = y^{2} + 2y + 1', reason: '兩邊平方' },
+            { op: 'i.e.', expr: '(x − 8)^{2} + 8 = 8y', reason: '消去 y^{2}', mark: '1M' },
+            { op: '∴', expr: 'y = \\frac{(x − 8)^{2}}{8} + 1 = \\frac{x^{2}}{8} − 2x + 9', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: '代', expr: 'x = 0 入 Γ ⇒ B = (0, 9) ,  C = (0, −1)', reason: 'y 截距', mark: '1M' },
+            { op: '∴', expr: 'm_{AB} = \\frac{9 − 3}{0 − 8} = −\\frac{3}{4}' },
+            { op: '∴', expr: 'AB: 3x + 4y − 36 = 0', dashAfter: true },
+            { op: '∴', expr: 'd(C, AB) = \\frac{|3(0) + 4(−1) − 36|}{\\sqrt{3^{2} + 4^{2}}}', reason: '點線距離公式', mark: '1M' },
+            { op: '=', expr: '\\frac{40}{5}' },
+            { op: '=', expr: '8', reason: '垂足 F(4.8, 5.4) ✓', mark: '1A', final: true },
+          ],
+        },
+      ],
+      en: [
+        {
+          part: '(a)',
+          rows: [
+            { op: '∵', expr: 'PA = d(P, L)', reason: 'def. of locus' },
+            { op: 'i.e.', expr: '\\sqrt{(x − 8)^{2} + (y − 3)^{2}} = |y + 1|', mark: '1M', dashAfter: true },
+            { op: '∴', expr: '(x − 8)^{2} + y^{2} − 6y + 9 = y^{2} + 2y + 1', reason: 'square both sides' },
+            { op: 'i.e.', expr: '(x − 8)^{2} + 8 = 8y', reason: 'cancel y^{2}', mark: '1M' },
+            { op: '∴', expr: 'y = \\frac{(x − 8)^{2}}{8} + 1 = \\frac{x^{2}}{8} − 2x + 9', mark: '1A', final: true },
+          ],
+        },
+        {
+          part: '(b)',
+          rows: [
+            { op: 'Sub', expr: 'x = 0 into Γ ⇒ B = (0, 9) ,  C = (0, −1)', reason: 'y-intercepts', mark: '1M' },
+            { op: '∴', expr: 'm_{AB} = \\frac{9 − 3}{0 − 8} = −\\frac{3}{4}' },
+            { op: '∴', expr: 'AB: 3x + 4y − 36 = 0', dashAfter: true },
+            { op: '∴', expr: 'd(C, AB) = \\frac{|3(0) + 4(−1) − 36|}{\\sqrt{3^{2} + 4^{2}}}', reason: 'pt.-to-line dist.', mark: '1M' },
+            { op: '=', expr: '\\frac{40}{5}' },
+            { op: '=', expr: '8', reason: 'foot F(4.8, 5.4) ✓', mark: '1A', final: true },
+          ],
+        },
       ],
     },
   },
@@ -664,7 +990,7 @@ export const STATION_NOTES = {
         ],
         steps: [
           { h: { zh: '法一：距離公式（萬能）', en: 'Method 1: Distance formula' }, body: { zh: 'PA = PB 兩邊平方，x² 與 y² 必定相消，餘下直線方程。', en: 'Square PA = PB; x² and y² cancel cleanly leaving a linear equation.' } },
-          { h: { zh: '法二：中點＋負倒數斜率（快）', en: 'Method 2: Midpoint + ⊥ slope' }, body: { zh: '先找中點 M，再取 m_Γ = −1/m_AB 用點斜式寫方程。AB 水平 → x = x_M；AB 鉛直 → y = y_M。', en: 'Use midpoint M and m_Γ = −1/m_AB. Horizontal AB → x = x_M; vertical AB → y = y_M.' }, warn: { zh: '遇到 AB 鉛直或水平切勿寫 −1/0！', en: 'Never write −1/0 for horizontal or vertical AB!' } },
+          { h: { zh: '法二：中點＋負倒數斜率（快）', en: 'Method 2: Midpoint + ⊥ slope' }, body: { zh: '先找中點 M，再取 m_{Γ} = −1/m_{AB} 用點斜式寫方程。AB 水平 → x = x_{M}；AB 鉛直 → y = y_{M}。', en: 'Use midpoint M and m_{Γ} = −1/m_{AB}. Horizontal AB → x = x_{M}; vertical AB → y = y_{M}.' }, warn: { zh: '遇到 AB 鉛直或水平切勿寫 −1/0！', en: 'Never write −1/0 for horizontal or vertical AB!' } },
         ],
         examTips: { zh: ['弦的垂直平分線必定穿過圓心（2017 P2 Q27）。', '長題目：2016 P1 Q10、2025 P1 Q13（已收錄於長題目分頁）。'], en: ['Perp. bisector of a chord ALWAYS passes through the centre (2017 P2 Q27).', 'Long questions: 2016 P1 Q10, 2025 P1 Q13 (in Paper 1 tab).'] },
         traps: { zh: ['PA = PB 軌跡是整條直線，唔止中點 M 一點！', '圓心在弦的垂平線上 ≠ 圓心在圓周上。'], en: ['Locus is the entire line, not just midpoint M.', 'Centre lies on the chord bisector, not on the circle itself.'] },
@@ -848,18 +1174,18 @@ export const TEACHER_HANDBOOK = {
       { t: '33–40 min · DSE', h: { zh: '真題實戰', en: 'Past Papers' }, p: { zh: '快做 2016 P2 Q26（x = 2）及 2017 P2 Q27（k = −7）；拔尖班加做 2025 P1 Q13（面積 276）。', en: 'Drill 2016 P2 Q26 (x = 2) and 2017 P2 Q27 (k = −7); extension: 2025 P1 Q13 (area 276).' } },
       { t: '40–45 min · Exit', h: { zh: '3 分鐘檢測', en: 'Exit Ticket' }, p: { zh: '完成下方 3 題 Exit Ticket；預告第 8 站：圓方程 = 到一個定點固定距離。', en: 'Run the 3 Exit Ticket checks below; bridge to Circles (fixed distance from 1 point).' } },
     ],
-    board: '條件：PA = PB   [A(2, 0), B(1, 5)]\n√[(x − 2)² + y²] = √[(x − 1)² + (y − 5)²]\nx² − 4x + 4 + y² = x² − 2x + 1 + y² − 10y + 25\n(x², y² 兩邊對消)\n−4x + 4 = −2x − 10y + 26\n2x − 10y + 22 = 0\n⇒ x − 5y + 11 = 0\n結論：等距兩點 ⇔ AB 的垂直平分線 (m_AB = −5, m_⊥ = 1/5)',
+    board: '條件：PA = PB   [A(2, 0), B(1, 5)]\n√[(x − 2)² + y²] = √[(x − 1)² + (y − 5)²]\nx² − 4x + 4 + y² = x² − 2x + 1 + y² − 10y + 25\n(x², y² 兩邊對消)\n−4x + 4 = −2x − 10y + 26\n2x − 10y + 22 = 0\n⇒ x − 5y + 11 = 0\n結論：等距兩點 ⇔ AB 的垂直平分線 (m_{AB} = −5, m_{⊥} = 1/5)',
     traps: {
       zh: [
         '以為 PA = PB 一定係圓：圓係「到一個定點固定距離」；PA = PB 係「到兩個定點等距」→ 垂直平分線。',
-        '垂直平分線斜率：m_AB × m_⊥ = −1（AB 斜率 −5 ⇒ 垂直線斜率 1/5）。',
+        '垂直平分線斜率：m_{AB} × m_{⊥} = −1（AB 斜率 −5 ⇒ 垂直線斜率 1/5）。',
         '忘記對消：兩邊平方後 x²、y² 必對消，剩低一次方程。',
         '弦的中垂線必過圓心（2017 P2 Q27 關鍵）。',
         'PA = 2PB 唔係直線：k = 1 先係直線；k ≠ 1 係圓（Apollonius）。',
       ],
       en: [
         'Confusing PA = PB (perp. bisector) with PA = r (circle).',
-        'Forgetting negative reciprocal slope: m_AB = −5 ⇒ m_⊥ = 1/5.',
+        'Forgetting negative reciprocal slope: m_{AB} = −5 ⇒ m_{⊥} = 1/5.',
         'Forgetting x² and y² cancel when squaring PA² = PB².',
         'Missing that the perp. bisector of a chord passes through the circle centre (2017 P2 Q27).',
         'Assuming PA = 2PB is a line: k = 1 is a line, k ≠ 1 is an Apollonius circle.',

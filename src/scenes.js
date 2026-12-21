@@ -5264,14 +5264,14 @@ const S8 = {
         const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
         const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
         const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
-        if (s >= 2) p.dot(mBC.x, mBC.y, PAL.amber, 5, { label: 'M_BC', dx: 6, dy: 12 });
+        if (s >= 2) p.dot(mBC.x, mBC.y, PAL.amber, 5, { label: 'M_{BC}', dx: 6, dy: 12 });
         if (s >= 3) p.seg(A.x, A.y, mBC.x, mBC.y, colStep(3, 'rgba(251,191,36,.72)'), { dash: [5, 5], w: s === 3 ? 2.5 : 1.9, progress: prog(3), glow: s === 3 ? 10 : 0 });
         if (s >= 4) {
-          p.dot(mAC.x, mAC.y, PAL.amber, 5, { label: 'M_AC', dx: 6, dy: -12 });
+          p.dot(mAC.x, mAC.y, PAL.amber, 5, { label: 'M_{AC}', dx: 6, dy: -12 });
           p.seg(B.x, B.y, mAC.x, mAC.y, colStep(4, 'rgba(251,191,36,.72)'), { dash: [5, 5], w: s === 4 ? 2.5 : 1.9, progress: prog(4), glow: s === 4 ? 10 : 0 });
         }
         if (s >= 6) {
-          p.dot(mAB.x, mAB.y, PAL.amber, 4.5, { label: 'M_AB', dx: 6, dy: 12 });
+          p.dot(mAB.x, mAB.y, PAL.amber, 4.5, { label: 'M_{AB}', dx: 6, dy: 12 });
           p.seg(C.x, C.y, mAB.x, mAB.y, colStep(6, 'rgba(251,191,36,.6)'), { dash: [4, 4], w: 1.8, progress: prog(6), glow: s === 6 ? 8 : 0 });
           if (prog(6) >= 0.45) p.label('2 : 1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dy: -10, size: 11.5, color: PAL.gold, align: 'center', bold: true, pill: true });
         }
