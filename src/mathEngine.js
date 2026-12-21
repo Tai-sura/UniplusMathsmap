@@ -2953,11 +2953,120 @@ export function parseMathRuns(input) {
   return out;
 }
 
+function _readBalancedBraces(str, openIdx) {
+  if (str[openIdx] !== '{') return null;
+  let depth = 0;
+  for (let i = openIdx; i < str.length; i++) {
+    if (str[i] === '{') depth++;
+    else if (str[i] === '}') {
+      depth--;
+      if (depth === 0) return { content: str.slice(openIdx + 1, i), endIdx: i };
+    }
+  }
+  return null;
+}
+
 /**
- * Flatten `^{...}` / `_{...}` markup into readable plain text (for aria-label / screen readers).
+ * Parse rich zero-DOM mathematical markup (`\frac{num}{den}`, `\sqrt{body}`,
+ * `^{sup}`, `_{sub}`) into a recursive AST for HTML vertical-fraction proof sheets.
+ */
+export function parseRichMathRuns(input) {
+  const s = typeof input === 'string' ? input : (input == null ? '' : String(input));
+  if (!s) return [];
+  const out = [];
+  let buf = '';
+  const flush = () => {
+    if (buf) {
+      out.push({ type: 'text', text: buf });
+      buf = '';
+    }
+  };
+  let i = 0;
+  while (i < s.length) {
+    if (s.startsWith('\\frac{', i)) {
+      const numGrp = _readBalancedBraces(s, i + 5);
+      if (numGrp && s[numGrp.endIdx + 1] === '{') {
+        const denGrp = _readBalancedBraces(s, numGrp.endIdx + 1);
+        if (denGrp) {
+          flush();
+          out.push({
+            type: 'frac',
+            num: parseRichMathRuns(numGrp.content),
+            den: parseRichMathRuns(denGrp.content),
+          });
+          i = denGrp.endIdx + 1;
+          continue;
+        }
+      }
+    }
+    if (s.startsWith('\\sqrt{', i)) {
+      const bodyGrp = _readBalancedBraces(s, i + 5);
+      if (bodyGrp) {
+        flush();
+        out.push({
+          type: 'sqrt',
+          body: parseRichMathRuns(bodyGrp.content),
+        });
+        i = bodyGrp.endIdx + 1;
+        continue;
+      }
+    }
+    if ((s[i] === '^' || s[i] === '_') && s[i + 1] === '{') {
+      const scrGrp = _readBalancedBraces(s, i + 1);
+      if (scrGrp) {
+        flush();
+        out.push({
+          type: s[i] === '^' ? 'sup' : 'sub',
+          text: scrGrp.content,
+        });
+        i = scrGrp.endIdx + 1;
+        continue;
+      }
+    }
+    buf += s[i];
+    i++;
+  }
+  flush();
+  return out;
+}
+
+function _flattenRichRunsToPlain(runs) {
+  return runs.map((node) => {
+    if (node.type === 'text') return node.text;
+    if (node.type === 'frac') {
+      const n = _flattenRichRunsToPlain(node.num);
+      const d = _flattenRichRunsToPlain(node.den);
+      const nWrap = /[+\-−\s]/.test(n) ? `(${n})` : n;
+      const dWrap = /[+\-−\s]/.test(d) ? `(${d})` : d;
+      return `${nWrap}/${dWrap}`;
+    }
+    if (node.type === 'sqrt') {
+      const b = _flattenRichRunsToPlain(node.body);
+      return `√(${b})`;
+    }
+    if (node.type === 'sup') {
+      const chars = Array.from(node.text);
+      return chars.every((ch) => _PLAIN_SUP_MAP[ch]) ? chars.map((ch) => _PLAIN_SUP_MAP[ch]).join('') : `^(${node.text})`;
+    }
+    if (node.type === 'sub') {
+      const chars = Array.from(node.text);
+      return chars.every((ch) => _PLAIN_SUB_MAP[ch]) ? chars.map((ch) => _PLAIN_SUB_MAP[ch]).join('') : `_${node.text}`;
+    }
+    return '';
+  }).join('');
+}
+
+/**
+ * Flatten `\frac{a}{b}` / `\sqrt{a}` / `^{...}` / `_{...}` markup into readable plain text
+ * (for aria-label / screen readers).
  */
 export function toPlainMathText(input) {
-  const runs = parseMathRuns(input);
+  const s = typeof input === 'string' ? input : (input == null ? '' : String(input));
+  if (!s) return '';
+  if (s.includes('\\frac{') || s.includes('\\sqrt{')) {
+    return _flattenRichRunsToPlain(parseRichMathRuns(s));
+  }
+  const runs = parseMathRuns(s);
   if (!runs.length) return '';
   return runs.map((r) => {
     if (r.script === 'sup') {

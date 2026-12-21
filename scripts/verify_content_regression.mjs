@@ -374,6 +374,61 @@ for (const mf of MASCOT_FILES) {
   }
 }
 
+// V4.6 Proof schema validation (5 LQs proofParts, 12 DSE cards proofRows, 24 MC quiz proofRows)
+{
+  const checkProofRows = (rows, label) => {
+    if (!Array.isArray(rows) || rows.length < 1) {
+      console.error(`FAIL [${label}]: missing or empty proof rows`);
+      failures++;
+      return;
+    }
+    for (let i = 0; i < rows.length; i++) {
+      if (!rows[i] || typeof rows[i].expr !== 'string' || !rows[i].expr.trim()) {
+        console.error(`FAIL [${label}[${i}]]: missing expr`);
+        failures++;
+      }
+    }
+  };
+  for (const lq of notesMod.LONG_QUESTIONS || []) {
+    for (const lng of ['zh', 'en']) {
+      const parts = lq.proofParts?.[lng];
+      if (!Array.isArray(parts) || parts.length < 1) {
+        console.error(`FAIL [stationNotes.js]: LQ ${lq.id}.proofParts.${lng} missing`);
+        failures++;
+      } else {
+        parts.forEach((p, pi) => checkProofRows(p.rows, `LQ ${lq.id}.proofParts.${lng}[${pi}]`));
+      }
+    }
+  }
+  for (const card of bridgeMod.DSE_LOCUS_CARDS || []) {
+    for (const lng of ['zh', 'en']) {
+      checkProofRows(card.proofRows?.[lng], `DSE ${card.id}.proofRows.${lng}`);
+    }
+  }
+  for (const q of bridgeMod.QUIZ_BANK || []) {
+    for (const lng of ['zh', 'en']) {
+      checkProofRows(q.proofRows?.[lng], `Quiz ${q.id}.proofRows.${lng}`);
+    }
+  }
+}
+
+// Guard against raw unbraced math subscripts (m_L, m_AB, m_Γ, m_⊥, M_BC, x_M, y_M) in shipped text files
+{
+  const rawMathSubRe = /\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\b/;
+  for (const fname of ['stationNotes.js', 'mathmapBridge.js', 'tutorCues.js', 'scenes.js']) {
+    const raw = fs.readFileSync(path.join(ROOT, 'src', fname), 'utf8');
+    const lines = raw.split('\n');
+    lines.forEach((line, i) => {
+      if (!/['"`]/.test(line)) return;
+      const m = line.match(rawMathSubRe);
+      if (m) {
+        console.error(`FAIL [src/${fname}:${i + 1}]: raw math subscript "${m[0]}" — use _{...}`);
+        failures++;
+      }
+    });
+  }
+}
+
 // Static audit: every tUi('...') call in src/app.js must exist in BOTH UI_TEXT.zh and UI_TEXT.en
 {
   const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');

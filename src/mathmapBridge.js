@@ -155,10 +155,27 @@ export const UI_TEXT = {
     jumpStationShort: '查看本站',
     footerText: 'Uni+ Education 薈進教育 · 《一個點嘅旅程》V4.0 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途（條件改寫、答案及出處）',
     telemetryTitle: '即時公式與數值',
-    mobileDrawerOpen: '展開公式／筆記',
+    mobileDrawerOpen: '展開即時公式',
     mobileDrawerClose: '收起公式',
-    mobileDrawerChip: '公式／筆記',
+    mobileDrawerChip: '即時公式',
     mobileDrawerChipClose: '收起公式',
+    icoTour: '導覽',
+    icoQuiz: '小測',
+    icoNotes: '筆記',
+    icoGlossary: '詞彙',
+    icoTeacher: '教師',
+    icoTelemetry: '公式',
+    icoTheatre: '劇院',
+    viewAllShort: '全',
+    viewFShort: 'F',
+    viewNFShort: 'NF',
+    consoleTipToSliders: '收起選單（只留滑桿）(C)',
+    consoleTipToHidden: '隱藏全部控制台（最大畫布）(C)',
+    consoleTipToFull: '展開完整控制台 (C)',
+    consoleLabelFull: '控制台',
+    consoleLabelSliders: '只留滑桿',
+    consoleLabelHidden: '大畫布',
+    zoomToggleAria: '展開／收合縮放控制',
     audioBlockedTap: '瀏覽器暫停了自動播放語音 — 點此立即啟用導覽語音',
     audioSilentLabel: '靜音導覽（計時模式）',
     audioReadyLabel: '三軌雙語真人導覽已就緒（粵語女／男聲＋英語）',
@@ -339,10 +356,27 @@ export const UI_TEXT = {
     jumpStationShort: 'Open Station',
     footerText: "Uni+ Education · A Point's Journey V4.0 · HKDSE paper copyrights belong to HKEAA; classroom teaching use only (paraphrased conditions, answers & sources)",
     telemetryTitle: 'Live Formula & Telemetry',
-    mobileDrawerOpen: 'Formula & Notes',
+    mobileDrawerOpen: 'Live Formulas',
     mobileDrawerClose: 'Hide Formula',
     mobileDrawerChip: 'Formulas',
     mobileDrawerChipClose: 'Hide Formulas',
+    icoTour: 'Tour',
+    icoQuiz: 'Quiz',
+    icoNotes: 'Notes',
+    icoGlossary: 'Terms',
+    icoTeacher: 'Teach',
+    icoTelemetry: 'Math',
+    icoTheatre: 'Full',
+    viewAllShort: 'All',
+    viewFShort: 'F',
+    viewNFShort: 'NF',
+    consoleTipToSliders: 'Hide Menu — Sliders Only (C)',
+    consoleTipToHidden: 'Hide Controls — Max Canvas (C)',
+    consoleTipToFull: 'Show Full Controls (C)',
+    consoleLabelFull: 'Panel',
+    consoleLabelSliders: 'Sliders',
+    consoleLabelHidden: 'Max',
+    zoomToggleAria: 'Toggle zoom controls',
     audioBlockedTap: 'Browser paused autoplay — tap here to enable narration',
     audioSilentLabel: 'Silent Guided Mode (Monotonic Clock)',
     audioReadyLabel: '3-Track Bilingual Voice Tour Ready',
@@ -635,6 +669,22 @@ export const QUIZ_BANK = [
       zh: ['1M: 由一般式求得 m₁ = 2，再用 m₁m₂ = −1 得 m₂ = −1/2', '1A: 配對 x + 2y − 4 = 0（避開錯用 −m₁ = −2 的選項 A）'],
       en: ['1M: Find m₁ = 2 and apply m₁m₂ = −1 to get m₂ = −1/2', '1A: Match x + 2y − 4 = 0 (avoid sign-flip trap m = −2)'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'L_{1}: 2x − y + 3 = 0', reason: '已知' },
+        { op: '∴', expr: "m_{1} = −\\frac{2}{−1} = 2", reason: '斜率 = −A/B' },
+        { op: '∵', expr: 'L_{2} ⊥ L_{1}', reason: '垂直條件', dashAfter: true },
+        { op: '∴', expr: "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}", reason: 'm_{1} · m_{2} = −1', mark: '1M' },
+        { op: '∴', expr: "x + 2y − 4 = 0  (m = −\\frac{1}{2})", reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'L_{1}: 2x − y + 3 = 0', reason: 'given' },
+        { op: '∴', expr: "m_{1} = −\\frac{2}{−1} = 2", reason: 'slope = −A/B' },
+        { op: '∵', expr: 'L_{2} ⊥ L_{1}', reason: '⊥ condition', dashAfter: true },
+        { op: '∴', expr: "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}", reason: 'm_{1} · m_{2} = −1', mark: '1M' },
+        { op: '∴', expr: "x + 2y − 4 = 0  (m = −\\frac{1}{2})", reason: 'option B ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 1,
   },
   {
@@ -662,6 +712,20 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 列出重合條件係數比相等 A₁/A₂ = B₁/B₂ = C₁/C₂（或轉斜截式比較 m 與 c）', '1A: a/4 = 3/6 = 6/12 ⇒ a = 2'],
       en: ['1M: Set equal ratios A₁/A₂ = B₁/B₂ = C₁/C₂ for coincident lines', '1A: a/4 = 3/6 = 6/12 ⇒ a = 2'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'ax + 3y = 6  與  4x + 6y = 12  重合', reason: '無限多解', dashAfter: true },
+        { op: '∴', expr: "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}", reason: '係數比全等', mark: '1M' },
+        { op: 'i.e.', expr: "\\frac{a}{4} = \\frac{1}{2}" },
+        { op: '∴', expr: 'a = 2', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'ax + 3y = 6  &  4x + 6y = 12  coincide', reason: '∞ solutions', dashAfter: true },
+        { op: '∴', expr: "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}", reason: 'all ratios equal', mark: '1M' },
+        { op: 'i.e.', expr: "\\frac{a}{4} = \\frac{1}{2}" },
+        { op: '∴', expr: 'a = 2', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -691,6 +755,18 @@ export const QUIZ_BANK = [
       zh: ['1M: 改寫為 y = −2(x − (−3))² + 7 讀出 h = −3, k = 7', '1A: a = −2 < 0 故開口向下，頂點 (−3, 7)'],
       en: ['1M: Rewrite as y = −2(x − (−3))² + 7 to identify vertex (−3, 7)', '1A: a = −2 < 0 gives downward opening'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'y = −2(x + 3)^{2} + 7 = −2(x − (−3))^{2} + 7', reason: '頂點式', dashAfter: true },
+        { op: '∴', expr: 'a = −2 < 0 ⇒ 開口向下', reason: '負係數' },
+        { op: '∴', expr: '頂點 (h, k) = (−3, 7)', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'y = −2(x + 3)^{2} + 7 = −2(x − (−3))^{2} + 7', reason: 'vertex form', dashAfter: true },
+        { op: '∴', expr: 'a = −2 < 0 ⇒ opens downwards', reason: 'negative a' },
+        { op: '∴', expr: 'Vertex (h, k) = (−3, 7)', reason: 'option B ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 1,
   },
   {
@@ -718,6 +794,18 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 先抽取水平縮放係數 2：f(2x − 6) = f(2(x − 3))', '1A: 正確判讀水平縮為 1/2 及向右移 3（非右移 6）'],
       en: ['1M: Factor horizontal coefficient 2: f(2x − 6) = f(2(x − 3))', '1A: Identify 1/2 horizontal compression and right shift 3'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'y = f(2x − 6) = f(2(x − 3))', reason: '先抽係數 2', dashAfter: true },
+        { op: '∴', expr: "x → 2x : 水平縮為 \\frac{1}{2}", reason: '縮放' },
+        { op: '∴', expr: 'x → x − 3 : 向右平移 3 單位', reason: '選項 C ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'y = f(2x − 6) = f(2(x − 3))', reason: 'factor out 2', dashAfter: true },
+        { op: '∴', expr: "x → 2x : horizontal shrink to \\frac{1}{2}", reason: 'scaling' },
+        { op: '∴', expr: 'x → x − 3 : translate right 3 units', reason: 'option C ✓', mark: '1A', final: true },
+      ],
     },
     ans: 2,
   },
@@ -747,6 +835,20 @@ export const QUIZ_BANK = [
       zh: ['1M: 寫出直線方程 log₂ y = 3 log₂ x + 2', '1A: 用底數 2 反解截距 k = 2² = 4，得 y = 4x³'],
       en: ['1M: Form linear relation log₂ y = 3 log₂ x + 2', '1A: Convert intercept with base 2: k = 2² = 4 ⇒ y = 4x³'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'log_{2} y = 3 log_{2} x + 2', reason: '斜率 3, 截距 2', dashAfter: true, mark: '1M' },
+        { op: 'i.e.', expr: 'log_{2} y = log_{2} x^{3} + log_{2}(2^{2})', reason: '底數係 2' },
+        { op: 'i.e.', expr: 'log_{2} y = log_{2}(4x^{3})' },
+        { op: '∴', expr: 'y = 4x^{3}', reason: '選項 C ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'log_{2} y = 3 log_{2} x + 2', reason: 'slope 3, y-int 2', dashAfter: true, mark: '1M' },
+        { op: 'i.e.', expr: 'log_{2} y = log_{2} x^{3} + log_{2}(2^{2})', reason: 'base is 2' },
+        { op: 'i.e.', expr: 'log_{2} y = log_{2}(4x^{3})' },
+        { op: '∴', expr: 'y = 4x^{3}', reason: 'option C ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 2,
   },
   {
@@ -774,6 +876,18 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 辨識相交兩線形成兩組互補對頂角', '1A: 必產生一對（兩條）互相垂直的角平分線'],
       en: ['1M: Recognize two pairs of vertically opposite angles at intersection', '1A: Locus is a pair of perpendicular angle bisectors'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'P 到相交線 L_{1}, L_{2} 等距', reason: '已知', dashAfter: true },
+        { op: '∴', expr: '兩組對頂角各有一條角平分線' },
+        { op: '∴', expr: '一對互相垂直的角平分線（2 條）', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'P is equidistant from intersecting lines L_{1}, L_{2}', reason: 'given', dashAfter: true },
+        { op: '∴', expr: 'Each pair of vertically opposite angles is bisected' },
+        { op: '∴', expr: 'A pair of perpendicular angle bisectors', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -803,6 +917,18 @@ export const QUIZ_BANK = [
       zh: ['1M: 先將全式除以首項係數 2，化為 x² + y² − 4x + 6y − 5 = 0', '1A: 套用圓心 (−D/2, −E/2) = (2, −3)'],
       en: ['1M: Divide through by leading coefficient 2 first', '1A: Read centre (−D/2, −E/2) = (2, −3)'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: '2x^{2} + 2y^{2} − 8x + 12y − 10 = 0', reason: '先除首項係數 2', dashAfter: true },
+        { op: 'i.e.', expr: 'x^{2} + y^{2} − 4x + 6y − 5 = 0', mark: '1M' },
+        { op: '∴', expr: "圓心 = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)", reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: '2x^{2} + 2y^{2} − 8x + 12y − 10 = 0', reason: 'divide by 2 first', dashAfter: true },
+        { op: 'i.e.', expr: 'x^{2} + y^{2} − 4x + 6y − 5 = 0', mark: '1M' },
+        { op: '∴', expr: "Centre = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)", reason: 'option B ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 1,
   },
   {
@@ -830,6 +956,18 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 區分形內組 (I 內切圓心, G 平均頂點) 與出界組 (O, H)', '1A: 確認鈍角 △ 中 O 與 H 必同時位於形外'],
       en: ['1M: Separate always-inside (I, G) from potentially-outside centres', '1A: Both Circumcentre O & Orthocentre H lie outside obtuse △'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: '△ABC 為鈍角三角形', reason: '已知', dashAfter: true },
+        { op: '∴', expr: '內心 I、重心 G 恆位於形內', reason: '內切圓 / 平均頂點' },
+        { op: '∴', expr: '外心 O 與垂心 H 必落於形外', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: '△ABC is obtuse-angled', reason: 'given', dashAfter: true },
+        { op: '∴', expr: 'Incentre I & Centroid G always stay inside', reason: 'incircle / mean' },
+        { op: '∴', expr: 'Circumcentre O & Orthocentre H lie outside', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -860,6 +998,18 @@ export const QUIZ_BANK = [
       zh: ['1M: 理解「到定直線固定距離」包含直線兩側', '1A: 選出「一對平行線」'],
       en: ['1M: Account for both sides of fixed line L', '1A: Select a pair of parallel straight lines'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'd(P, L) = 3', reason: '定直線定距', dashAfter: true },
+        { op: '∴', expr: '直線 L 兩側各有一條距離為 3 的平行線' },
+        { op: '∴', expr: '一對平行線', reason: '選項 D ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'd(P, L) = 3', reason: 'fixed dist. to line', dashAfter: true },
+        { op: '∴', expr: 'One parallel line at distance 3 on each side of L' },
+        { op: '∴', expr: 'A pair of parallel straight lines', reason: 'option D ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 3,
   },
   {
@@ -888,6 +1038,22 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 將 L₁ 乘 4 對齊 (A, B) = (12, −4) 後取常數平均 (28 + (−11))/2', '1A: 化簡得 24x − 8y + 17 = 0（或先轉 y 截距 7 與 −11/4 再取平均）'],
       en: ['1M: Scale L₁ by 4 to align (12, −4), then average constant terms', '1A: Simplify to 24x − 8y + 17 = 0 (or average y-intercepts 7 and −11/4)'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0', reason: '平行線' },
+        { op: 'i.e.', expr: 'L_{1} × 4 ⇒ 12x − 4y + 28 = 0', reason: '對齊 (A, B)', dashAfter: true },
+        { op: '∴', expr: "中線常數 = \\frac{28 + (−11)}{2} = \\frac{17}{2}", mark: '1M' },
+        { op: 'i.e.', expr: "12x − 4y + \\frac{17}{2} = 0" },
+        { op: '∴', expr: '24x − 8y + 17 = 0', reason: '選項 D ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0', reason: 'parallel' },
+        { op: 'i.e.', expr: 'L_{1} × 4 ⇒ 12x − 4y + 28 = 0', reason: 'align (A, B)', dashAfter: true },
+        { op: '∴', expr: "Midline const. = \\frac{28 + (−11)}{2} = \\frac{17}{2}", mark: '1M' },
+        { op: 'i.e.', expr: "12x − 4y + \\frac{17}{2} = 0" },
+        { op: '∴', expr: '24x − 8y + 17 = 0', reason: 'option D ✓', mark: '1A', final: true },
+      ],
     },
     ans: 3,
   },
@@ -918,6 +1084,20 @@ export const QUIZ_BANK = [
       zh: ['1M: 計算定長 MN² = (6−5)² + (8−7)² = 2，列 (x−5)² + (y−7)² = 2', '1A: 展開得一般式 x² + y² − 10x − 14y + 72 = 0'],
       en: ['1M: Compute constant radius² = 2 and write (x−5)² + (y−7)² = 2', '1A: Expand to x² + y² − 10x − 14y + 72 = 0'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'M(5, 7), N(6, 8) 皆為定點', reason: '已知' },
+        { op: '∴', expr: "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
+        { op: '∵', expr: 'PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2', reason: '圓心為 M', mark: '1M' },
+        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', reason: '選項 C ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'M(5, 7), N(6, 8) are fixed points', reason: 'given' },
+        { op: '∴', expr: "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
+        { op: '∵', expr: 'PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2', reason: 'centre is M', mark: '1M' },
+        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', reason: 'option C ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 2,
   },
   {
@@ -945,6 +1125,20 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 解 60x = 200 + 100x 得代數根 x = −5', '1A: 因實際用量須 x ≥ 0 捨去負根，結論 0 個實際打和點'],
       en: ['1M: Solve 60x = 200 + 100x ⇒ x = −5', '1A: Reject negative root under x ≥ 0 domain ⇒ 0 practical tie points'],
+    },
+    proofRows: {
+      zh: [
+        { op: '設', expr: '60x = 200 + 100x', reason: '聯立求交點' },
+        { op: 'i.e.', expr: '−40x = 200 ⇒ x = −5', mark: '1M', dashAfter: true },
+        { op: '∵', expr: '實際數據用量須滿足 x ≥ 0', reason: '定義域限制' },
+        { op: '∴', expr: '0 個實際打和點（Plan A 恆較平）', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: 'Let', expr: '60x = 200 + 100x', reason: 'equate costs' },
+        { op: 'i.e.', expr: '−40x = 200 ⇒ x = −5', mark: '1M', dashAfter: true },
+        { op: '∵', expr: 'Practical domain requires x ≥ 0', reason: 'domain guard' },
+        { op: '∴', expr: '0 practical break-even points', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -974,6 +1168,20 @@ export const QUIZ_BANK = [
       zh: ['1M: 兩邊取常對數 log₁₀ y = log₁₀ 3 + x log₁₀ 2', '1A: 讀出斜率 = log₁₀ 2、截距 = log₁₀ 3'],
       en: ['1M: Take log₁₀ on both sides: log₁₀ y = (log₁₀ 2)x + log₁₀ 3', '1A: Identify slope = log₁₀ 2 and intercept = log₁₀ 3'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'y = 3 · 2^{x}', reason: '指數關係' },
+        { op: '∴', expr: 'log_{10} y = log_{10}(3 · 2^{x})', reason: '兩邊取 log_{10}', dashAfter: true },
+        { op: 'i.e.', expr: 'log_{10} y = (log_{10} 2)x + log_{10} 3', mark: '1M' },
+        { op: '∴', expr: '斜率 = log_{10} 2 ,  截距 = log_{10} 3', reason: '選項 C ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'y = 3 · 2^{x}', reason: 'exponential' },
+        { op: '∴', expr: 'log_{10} y = log_{10}(3 · 2^{x})', reason: 'take log_{10}', dashAfter: true },
+        { op: 'i.e.', expr: 'log_{10} y = (log_{10} 2)x + log_{10} 3', mark: '1M' },
+        { op: '∴', expr: 'Slope = log_{10} 2 ,  intercept = log_{10} 3', reason: 'option C ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 2,
   },
   {
@@ -1001,6 +1209,20 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 建立距離方程 |y − 2| = 2（顧及 ±2 兩側）', '1A: 完整寫出 y = 4 及 y = 0'],
       en: ['1M: Form distance condition |y − 2| = 2 for both sides', '1A: State both equations y = 4 and y = 0'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'P 到水平線 y = 2 的距離恆為 2', reason: '已知', dashAfter: true },
+        { op: '∴', expr: '|y − 2| = 2', mark: '1M' },
+        { op: 'i.e.', expr: 'y − 2 = ±2' },
+        { op: '∴', expr: 'y = 4 及 y = 0（兩條平行線）', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'Distance from P to y = 2 equals 2', reason: 'given', dashAfter: true },
+        { op: '∴', expr: '|y − 2| = 2', mark: '1M' },
+        { op: 'i.e.', expr: 'y − 2 = ±2' },
+        { op: '∴', expr: 'y = 4 and y = 0 (two parallel lines)', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -1030,6 +1252,20 @@ export const QUIZ_BANK = [
       zh: ['1M: 計算圓心 (0,0) 至 x = 5 的垂直距離 d = 5 = r（或代入 x = 5 得 y² = 0）', '1A: 判別為相切且切點為 (5, 0)'],
       en: ['1M: Compute centre-to-line distance d = 5 = r (or sub x = 5 ⇒ y² = 0)', '1A: Conclude tangent with point of contact (5, 0)'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: '圓 x^{2} + y^{2} = 25 ⇒ 圓心 O(0, 0), r = 5' },
+        { op: '∴', expr: 'd(O, x = 5) = |0 − 5| = 5 = r', reason: 'd = r', dashAfter: true, mark: '1M' },
+        { op: '代', expr: 'x = 5 入圓 ⇒ y^{2} = 0 ⇒ y = 0' },
+        { op: '∴', expr: '相切於 (5, 0)', reason: '選項 C ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'x^{2} + y^{2} = 25 ⇒ centre O(0, 0), r = 5' },
+        { op: '∴', expr: 'd(O, x = 5) = |0 − 5| = 5 = r', reason: 'd = r', dashAfter: true, mark: '1M' },
+        { op: 'Sub', expr: 'x = 5 into circle ⇒ y^{2} = 0 ⇒ y = 0' },
+        { op: '∴', expr: 'Tangent at (5, 0)', reason: 'option C ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 2,
   },
   {
@@ -1058,6 +1294,22 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 寫出垂直平分線方程 x − y − 1 = 0（距離公式或中點+負倒數斜率皆可）', '1A: 聯立 x − 2y = 0 解得 C(2, 1)，故 x 坐標為 2（Paper 1 寫坐標漏括號會扣 pp-1）'],
       en: ['1M: Find perpendicular bisector x − y − 1 = 0 (distance formula or midpoint + perp. slope)', '1A: Solve with x − 2y = 0 ⇒ C(2, 1), x-coord = 2'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'A(9, −2), B(−1, 8) 且 AC = BC', reason: '已知' },
+        { op: '∴', expr: '中點 M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1' },
+        { op: '∴', expr: 'y − 3 = 1(x − 4) ⇒ x − y − 1 = 0', mark: '1M', dashAfter: true },
+        { op: '∵', expr: 'C 同時在 x = 2y 上', reason: '聯立方程' },
+        { op: 'i.e.', expr: '2y − y − 1 = 0 ⇒ y = 1 ,  x = 2', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'A(9, −2), B(−1, 8) and AC = BC', reason: 'given' },
+        { op: '∴', expr: 'M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1' },
+        { op: '∴', expr: 'y − 3 = 1(x − 4) ⇒ x − y − 1 = 0', mark: '1M', dashAfter: true },
+        { op: '∵', expr: 'C also lies on x = 2y', reason: 'simultaneous' },
+        { op: 'i.e.', expr: '2y − y − 1 = 0 ⇒ y = 1 ,  x = 2', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -1089,6 +1341,20 @@ export const QUIZ_BANK = [
       zh: ['1M: 讀出圓心 (3, 2) 並運用「弦的垂直平分線必過圓心」代入軌跡方程', '1A: 3 + 2(2) + k = 0 ⇒ k = −7'],
       en: ['1M: Read circle centre (3, 2) and substitute into chord perp. bisector x + 2y + k = 0', '1A: 3 + 2(2) + k = 0 ⇒ k = −7'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ 圓心 (3, 2)' },
+        { op: '∵', expr: '弦 AB 的垂直平分線必通過圓心', reason: '圓幾何定理', dashAfter: true },
+        { op: '代', expr: '(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0', mark: '1M' },
+        { op: '∴', expr: 'k = −7', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ centre (3, 2)' },
+        { op: '∵', expr: '⊥ bisector of chord AB passes through centre', reason: 'circle theorem', dashAfter: true },
+        { op: 'Sub', expr: '(3, 2) into x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0', mark: '1M' },
+        { op: '∴', expr: 'k = −7', reason: 'option B ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 1,
   },
   {
@@ -1117,6 +1383,20 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1M: 辨識 O、A 皆固定 ⇒ OA 為常數定長', '1A: 結論為以 A 為圓心的圓（避開「一點」及「直線／垂平線」干擾項）'],
       en: ['1M: Identify O and A are fixed, making length OA constant', '1A: Select Circle (avoiding perp. bisector trap)'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'O(0, 0) 與 A(a, 2a) 均為固定點', reason: '已知' },
+        { op: '∴', expr: "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a 為常數", dashAfter: true, mark: '1M' },
+        { op: '∵', expr: 'AP = OA（距離由定點 A 量起）' },
+        { op: '∴', expr: '以 A 為圓心、OA 為半徑的圓', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'O(0, 0) and A(a, 2a) are fixed points', reason: 'given' },
+        { op: '∴', expr: "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a is constant", dashAfter: true, mark: '1M' },
+        { op: '∵', expr: 'AP = OA (measured from fixed A)' },
+        { op: '∴', expr: 'Circle centred at A with radius OA', reason: 'option B ✓', mark: '1A', final: true },
+      ],
     },
     ans: 1,
   },
@@ -1147,6 +1427,24 @@ export const QUIZ_BANK = [
       zh: ['1M: 驗算 ℓ // L 且求出 A(37/9, 0)、B(0, −85/16) 驗證斜率 AB ≠ 4/3 (II 錯)', '1A: 運用截線定理確認 Γ 必穿過 AB 中點 (I 及 III 正確)'],
       en: ['1M: Verify ℓ // L (I true) and compute AB slope ≠ 4/3 from intercepts (II false)', '1A: Apply intercept theorem to show Γ bisects AB (III true ⇒ I and III)'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L", reason: '平行線' },
+        { op: '∴', expr: 'I. Γ ∥ L', reason: '正確 ✓' },
+        { op: '∵', expr: "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}" },
+        { op: '∴', expr: 'II. Γ ⊥ AB 不成立', reason: '錯誤 ✗', mark: '1M' },
+        { op: '∵', expr: 'ℓ, Γ, L 等距平行', reason: '截線定理', dashAfter: true },
+        { op: '∴', expr: 'III. Γ 平分 AB ⇒ 只有 I 及 III', reason: '選項 B ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L", reason: 'parallel lines' },
+        { op: '∴', expr: 'I. Γ ∥ L', reason: 'true ✓' },
+        { op: '∵', expr: "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}" },
+        { op: '∴', expr: 'II. Γ ⊥ AB fails', reason: 'false ✗', mark: '1M' },
+        { op: '∵', expr: 'ℓ, Γ, L are equally spaced parallels', reason: 'intercept thm.', dashAfter: true },
+        { op: '∴', expr: 'III. Γ bisects AB ⇒ I and III only', reason: 'option B ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 1,
   },
   {
@@ -1175,6 +1473,16 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1A: 固定點＋固定距離 5 ⇒ 圓 (x − 20)² + (y − 12)² = 25'],
       en: ['1A: Fixed point + fixed distance 5 ⇒ circle (x − 20)² + (y − 12)² = 25'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'P 到固定點 (20, 12) 的距離恆等於 5', reason: '定點定距', dashAfter: true },
+        { op: '∴', expr: '圓：(x − 20)^{2} + (y − 12)^{2} = 25', reason: '選項 A ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'P stays at constant distance 5 from (20, 12)', reason: 'fixed pt. & dist.', dashAfter: true },
+        { op: '∴', expr: 'Circle: (x − 20)^{2} + (y − 12)^{2} = 25', reason: 'option A ✓', mark: '1A', final: true },
+      ],
     },
     ans: 0,
   },
@@ -1205,6 +1513,18 @@ export const QUIZ_BANK = [
       zh: ['1A: 認出兩直線交點 A(0, 7/4) 為固定點，PA = 8 ⇒ 圓'],
       en: ['1A: Recognize intersection A(0, 7/4) is fixed, PA = 8 ⇒ circle'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 交於定點 A(0, \\frac{7}{4})" },
+        { op: '∵', expr: 'PA = 8 為固定半徑', reason: '定點定距', dashAfter: true },
+        { op: '∴', expr: "圓：x^{2} + (y − \\frac{7}{4})^{2} = 64", reason: '選項 A ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "9x + 4y − 7 = 0 & 9x − 4y + 7 = 0 meet at fixed A(0, \\frac{7}{4})" },
+        { op: '∵', expr: 'PA = 8 is constant', reason: 'fixed pt. & dist.', dashAfter: true },
+        { op: '∴', expr: "Circle: x^{2} + (y − \\frac{7}{4})^{2} = 64", reason: 'option A ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 0,
   },
   {
@@ -1233,6 +1553,16 @@ export const QUIZ_BANK = [
     markingPoints: {
       zh: ['1A: 確認 L₁ ∥ L₂（斜率同為 −2/3），故等距軌跡為 1 條直線'],
       en: ['1A: Confirm L₁ ∥ L₂ (slope −2/3) ⇒ single parallel midline'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}", reason: "斜率同為 −\\frac{2}{3}", dashAfter: true },
+        { op: '∴', expr: '正中間唯一 1 條平行直線', reason: '選項 D ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}", reason: "slope = −\\frac{2}{3}", dashAfter: true },
+        { op: '∴', expr: 'One parallel straight line midway between them', reason: 'option D ✓', mark: '1A', final: true },
+      ],
     },
     ans: 3,
   },
@@ -1263,6 +1593,16 @@ export const QUIZ_BANK = [
       zh: ['1A: PA = PB ⇒ AB 的垂直平分線'],
       en: ['1A: PA = PB ⇒ perpendicular bisector of AB'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'P 與兩定點 A(2, 0), B(1, 5) 等距，i.e. PA = PB', reason: '軌跡定義', dashAfter: true },
+        { op: '∴', expr: '線段 AB 的垂直平分線', reason: '選項 A ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'P is equidistant from A(2, 0) & B(1, 5), i.e. PA = PB', reason: 'def. of locus', dashAfter: true },
+        { op: '∴', expr: 'The perpendicular bisector of AB', reason: 'option A ✓', mark: '1A', final: true },
+      ],
+    },
     ans: 0,
   },
   {
@@ -1286,11 +1626,25 @@ export const QUIZ_BANK = [
     },
     hint: {
       zh: '快方法：先求 AB 中點 M 與 AB 斜率，再取負倒數斜率代點斜式！',
-      en: 'Fast method: find midpoint M of AB and negative-reciprocal slope −1/m_AB, then apply point-slope form.',
+      en: 'Fast method: find midpoint M of AB and negative-reciprocal slope −1/m_{AB}, then apply point-slope form.',
     },
     markingPoints: {
       zh: ['1M: 算出中點 M(3, 2) 及負倒數斜率 1/3（或列 PA² = PB²）', '1A: 化簡得 x − 3y + 3 = 0'],
       en: ['1M: Find midpoint M(3, 2) and perpendicular slope 1/3 (or expand PA² = PB²)', '1A: Simplify to x − 3y + 3 = 0'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'A(2, 5), B(4, −1) 且 AP = BP', reason: '已知' },
+        { op: '∴', expr: "中點 M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)", reason: '中點公式' },
+        { op: '∴', expr: "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true, mark: '1M' },
+        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", reason: '選項 A ✓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'A(2, 5), B(4, −1) and AP = BP', reason: 'given' },
+        { op: '∴', expr: "M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)", reason: 'mid-pt. formula' },
+        { op: '∴', expr: "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true, mark: '1M' },
+        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", reason: 'option A ✓', mark: '1A', final: true },
+      ],
     },
     ans: 0,
   },
@@ -1309,8 +1663,22 @@ export const DSE_LOCUS_CARDS = [
       en: 'A — Perpendicular bisector of AB (x − 5y + 11 = 0)',
     },
     steps: {
-      zh: ['PA = PB ⇒ 所有等距點落在 AB 垂直平分線上。', 'AB 中點 M(3/2, 5/2)，m_AB = −5 ⇒ m_⊥ = 1/5。', 'y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0。'],
+      zh: ['PA = PB ⇒ 所有等距點落在 AB 垂直平分線上。', 'AB 中點 M(3/2, 5/2)，m_{AB} = −5 ⇒ m_{⊥} = 1/5。', 'y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0。'],
       en: ['PA = PB means every point lies on the perpendicular bisector of AB.', 'Midpoint M(3/2, 5/2), slope AB = −5 ⇒ perpendicular slope = 1/5.', 'y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'PA = PB', reason: '已知', dashAfter: true },
+        { op: '∴', expr: '軌跡為 AB 的垂直平分線', reason: '軌跡定義' },
+        { op: '∴', expr: "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}" },
+        { op: '∴', expr: "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0", mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'PA = PB', reason: 'given', dashAfter: true },
+        { op: '∴', expr: 'Locus is the ⊥ bisector of AB', reason: 'def. of locus' },
+        { op: '∴', expr: "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}" },
+        { op: '∴', expr: "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0", mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '全站 Hook：先讓學生票選 A/B/C/D，再分辨「∠APB = 90°（直徑圓）」與「PA = PB（垂平線）」。',
@@ -1328,8 +1696,20 @@ export const DSE_LOCUS_CARDS = [
     },
     answer: { zh: 'A — x − 3y + 3 = 0', en: 'A — x − 3y + 3 = 0' },
     steps: {
-      zh: ['AB 中點 (3, 2)，slope AB = −3 ⇒ m_⊥ = 1/3。', 'y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。'],
+      zh: ['AB 中點 (3, 2)，slope AB = −3 ⇒ m_{⊥} = 1/3。', 'y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。'],
       en: ['Midpoint (3, 2), slope AB = −3 ⇒ perpendicular slope = 1/3.', 'y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'A(2, 5), B(4, −1) 且 AP = BP', reason: '已知' },
+        { op: '∴', expr: "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true },
+        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'A(2, 5), B(4, −1) and AP = BP', reason: 'given' },
+        { op: '∴', expr: "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true },
+        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '同步示範「中點＋負倒數」與「距離平方消去 x²、y²」兩條路徑。',
@@ -1350,6 +1730,18 @@ export const DSE_LOCUS_CARDS = [
       zh: ['AC = BC ⇒ AB 垂平線：x − y − 1 = 0。', '聯立 x = 2y ⇒ 2y − y − 1 = 0 ⇒ y = 1, x = 2。'],
       en: ['AC = BC gives perp. bisector x − y − 1 = 0.', 'Substitute x = 2y ⇒ y = 1, x = 2.'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'AC = BC ⇒ AB 垂平線: x − y − 1 = 0', dashAfter: true },
+        { op: '代', expr: 'x = 2y 入垂平線 ⇒ 2y − y − 1 = 0', mark: '1M' },
+        { op: '∴', expr: 'y = 1 ,  x = 2', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'AC = BC ⇒ ⊥ bisector: x − y − 1 = 0', dashAfter: true },
+        { op: 'Sub', expr: 'x = 2y ⇒ 2y − y − 1 = 0', mark: '1M' },
+        { op: '∴', expr: 'y = 1 ,  x = 2', mark: '1A', final: true },
+      ],
+    },
     teacher: {
       zh: '經典「兩條條件定一點」：垂平線方程＋給定直線解聯立。',
       en: 'Classic two-condition point problem: locus line intersected with given line.',
@@ -1369,8 +1761,22 @@ export const DSE_LOCUS_CARDS = [
       en: '(a) 4x − 3y − 24 = 0; (b) Yes (HK = 10, circumference 10π ≈ 31.4 > 30)',
     },
     steps: {
-      zh: ['(a) 中點 (9, 4)，m_AB = −3/4 ⇒ m_⊥ = 4/3 ⇒ 4x − 3y − 24 = 0。', '(b) H(6, 0)、K(0, −8)；∠HOK = 90° ⇒ HK 為直徑 = 10 ⇒ 圓周 10π ≈ 31.4 > 30。'],
+      zh: ['(a) 中點 (9, 4)，m_{AB} = −3/4 ⇒ m_{⊥} = 4/3 ⇒ 4x − 3y − 24 = 0。', '(b) H(6, 0)、K(0, −8)；∠HOK = 90° ⇒ HK 為直徑 = 10 ⇒ 圓周 10π ≈ 31.4 > 30。'],
       en: ['(a) M(9, 4), perpendicular slope 4/3 ⇒ 4x − 3y − 24 = 0.', '(b) H(6, 0), K(0, −8); ∠HOK = 90° so HK = 10 is diameter ⇒ 10π ≈ 31.4 > 30.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}", dashAfter: true },
+        { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A' },
+        { op: '∵', expr: 'H(6, 0), K(0, −8) 且 ∠HOK = 90°', reason: '直徑 HK = 10' },
+        { op: '∴', expr: '圓周 = 10π ≈ 31.4 > 30  (聲稱正確)', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}", dashAfter: true },
+        { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A' },
+        { op: '∵', expr: 'H(6, 0), K(0, −8) and ∠HOK = 90°', reason: 'diameter HK = 10' },
+        { op: '∴', expr: '10π ≈ 31.4 > 30  (correct)', mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '把垂平線同「半圓內接直角逆定理」及圓周串成完整長題。',
@@ -1390,6 +1796,18 @@ export const DSE_LOCUS_CARDS = [
     steps: {
       zh: ['弦 AB 的垂直平分線必過圓心。', '配方得圓心 (3, 2)，代入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0 ⇒ k = −7。'],
       en: ['The perp. bisector of chord AB passes through the circle centre.', 'Centre is (3, 2); plug into x + 2y + k = 0 ⇒ k = −7.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: '弦 AB 的垂直平分線必過圓心 (3, 2)', reason: '圓幾何定理', dashAfter: true },
+        { op: '代', expr: '(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0', mark: '1M' },
+        { op: '∴', expr: 'k = −7', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: '⊥ bisector of chord AB passes through (3, 2)', reason: 'circle theorem', dashAfter: true },
+        { op: 'Sub', expr: '(3, 2) into x + 2y + k = 0 ⇒ 3 + 4 + k = 0', mark: '1M' },
+        { op: '∴', expr: 'k = −7', mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '提醒學生唔使搵 A、B 坐標，只要認出「弦的中垂線過圓心」！',
@@ -1411,7 +1829,19 @@ export const DSE_LOCUS_CARDS = [
     },
     steps: {
       zh: ['slope Γ = 3/2 ⇒ slope L = −2/3；中點在 Γ 上得 M(36, 0), N(0, 24)。', 'Q(18, 12), R(10, 0) ⇒ 面積 ONQR = ½(36)(24) − ½(26)(12) = 432 − 156 = 276。'],
-      en: ['m_Γ = 3/2 ⇒ m_L = −2/3; midpoint on Γ yields M(36, 0), N(0, 24).', 'Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276.'],
+      en: ['m_{Γ} = 3/2 ⇒ m_{L} = −2/3; midpoint on Γ yields M(36, 0), N(0, 24).', 'Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}", reason: 'L ⊥ Γ', dashAfter: true },
+        { op: '∴', expr: 'M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0', mark: '1A' },
+        { op: '∴', expr: "Q(18, 12), R(10, 0) ⇒ 面積 = \\frac{1}{2}(36)(24) − \\frac{1}{2}(26)(12) = 276", mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}", reason: 'L ⊥ Γ', dashAfter: true },
+        { op: '∴', expr: 'M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0', mark: '1A' },
+        { op: '∴', expr: 'Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276', mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '最新年份 Paper 1 長題示範：將垂平線概念推展到多邊形面積差。',
@@ -1432,6 +1862,16 @@ export const DSE_LOCUS_CARDS = [
       zh: ['定點＋定距 ⇒ 圓，圓心 (20, 12)、半徑 5。'],
       en: ['Fixed centre + fixed distance ⇒ circle centred at (20, 12) with radius 5.'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: '定點 (20, 12) ＋ 定距 5', reason: '軌跡定義', dashAfter: true },
+        { op: '∴', expr: '圓：(x − 20)^{2} + (y − 12)^{2} = 25', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'Fixed pt. (20, 12) + fixed dist. 5', reason: 'def. of locus', dashAfter: true },
+        { op: '∴', expr: 'Circle: (x − 20)^{2} + (y − 12)^{2} = 25', mark: '1A', final: true },
+      ],
+    },
     teacher: {
       zh: '最基礎 base case：用嚟同 PA = PB（兩定點等距）做直接對比。',
       en: 'Base case to contrast directly against PA = PB (two fixed points).',
@@ -1450,6 +1890,16 @@ export const DSE_LOCUS_CARDS = [
     steps: {
       zh: ['聯立解得定點 A(0, 7/4)。', 'PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓。'],
       en: ['Solve simultaneous lines to get fixed A(0, 7/4).', 'PA = 8 defines a circle centred at A with radius 8.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "聯立兩線交於定點 A(0, \\frac{7}{4})", dashAfter: true },
+        { op: '∴', expr: 'PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "Lines meet at fixed point A(0, \\frac{7}{4})", dashAfter: true },
+        { op: '∴', expr: 'PA = 8 ⇒ circle centred at A, r = 8', mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '串連序幕「聯立求交點」同軌跡「固定距離 → 圓」。',
@@ -1470,6 +1920,18 @@ export const DSE_LOCUS_CARDS = [
       zh: ['MN = √2 ⇒ PM = √2，圓心係 M(5, 7)（唔係 N 或中點）。', '(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0。'],
       en: ['MN = √2 ⇒ circle centred at M(5, 7) with radius √2.', '(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0.'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
+        { op: '∴', expr: "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2", reason: '圓心 M(5, 7)' },
+        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
+        { op: '∴', expr: "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2", reason: 'centre M(5, 7)' },
+        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', mark: '1A', final: true },
+      ],
+    },
     teacher: {
       zh: '高頻失分點：圓心係 M，唔係中點！',
       en: 'Common trap: centre is M, NOT the midpoint of MN.',
@@ -1489,6 +1951,16 @@ export const DSE_LOCUS_CARDS = [
       zh: ['A 固定、OA = √5 a 為常數。', '距離由 A 量起 ⇒ 圓心係 A，不是 O。'],
       en: ['A is fixed and OA = √5 a is constant.', 'Distance is measured from A ⇒ centre is A, not O.'],
     },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: "A(a, 2a) 固定，OA = \\sqrt{5}a 為常數", dashAfter: true },
+        { op: '∴', expr: 'AP = OA ⇒ 以 A 為圓心、OA 為半徑的圓', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: "A(a, 2a) is fixed, OA = \\sqrt{5}a is constant", dashAfter: true },
+        { op: '∴', expr: 'AP = OA ⇒ circle centred at A, r = OA', mark: '1A', final: true },
+      ],
+    },
     teacher: {
       zh: '防錯：題目寫 AP = OA 唔好直覺以為圓心係原點 O！',
       en: 'Warn students: AP = OA does NOT mean centre O!',
@@ -1507,6 +1979,18 @@ export const DSE_LOCUS_CARDS = [
     steps: {
       zh: ['邊長 OH=15, HK=13, OK=14，周界 p=42，面積 a=84。', '由 pr = 2a 得內切圓半徑 r = 4 ⇒ 內心 I(8, 4)。', 'Γ 過 H(9, 12) 及 I(8, 4) ⇒ 斜率 8 ⇒ 8x − y − 60 = 0。'],
       en: ['Sides 15, 13, 14 ⇒ perimeter p=42, area a=84.', 'pr = 2a ⇒ inradius r = 4 ⇒ incentre I(8, 4).', 'Line through H(9, 12) & I(8, 4): 8x − y − 60 = 0.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84' },
+        { op: '∴', expr: 'pr = 2a ⇒ r = 4 ⇒ I = (8, 4)', dashAfter: true, mark: '1M' },
+        { op: '∴', expr: "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0", mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84' },
+        { op: '∴', expr: 'pr = 2a ⇒ r = 4 ⇒ I = (8, 4)', dashAfter: true, mark: '1M' },
+        { op: '∴', expr: "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0", mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '串連軌跡（角平分線）與四心（內心 pr = 2a）；提醒有內／外兩條互相垂直的角平分線。',
@@ -1529,6 +2013,18 @@ export const DSE_LOCUS_CARDS = [
     steps: {
       zh: ['y 截距取平均 (−1 + (−3))/2 = −2 ⇒ y = x/3 − 2 ⇒ x − 3y − 6 = 0。', '代入 Q(6, 0)：6 − 0 − 6 = 0 ⇒ 過圓心 Q，△AQH 與 △BQK 同底等高（1:1）。'],
       en: ['Average y-intercept is −2 ⇒ x − 3y − 6 = 0.', 'Q(6, 0) satisfies 6 − 0 − 6 = 0 ⇒ equal bases and heights give ratio 1 : 1.'],
+    },
+    proofRows: {
+      zh: [
+        { op: '∵', expr: 'L, ℓ 平行，y 截距為 −1 與 −3', dashAfter: true },
+        { op: '∴', expr: "中線截距 = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0", mark: '1A' },
+        { op: '代', expr: 'Q(6, 0) ⇒ 6 − 0 − 6 = 0  (過圓心，面積比 1 : 1)', mark: '1A', final: true },
+      ],
+      en: [
+        { op: '∵', expr: 'L ∥ ℓ with y-intercepts −1 and −3', dashAfter: true },
+        { op: '∴', expr: "Midline y-int = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0", mark: '1A' },
+        { op: 'Sub', expr: 'Q(6, 0) ⇒ 6 − 0 − 6 = 0  (ratio 1 : 1)', mark: '1A', final: true },
+      ],
     },
     teacher: {
       zh: '區分「單一定線距離 d → 兩條平行線」vs「兩條平行線等距 → 中間一條直線」。',
@@ -1583,20 +2079,20 @@ export const S8_CONSTRUCT_STEPS = {
   G: {
     zh: [
       '1. 選定 △ABC 三頂點',
-      '2. 找邊 BC 中點 M_BC',
-      '3. 連接頂點 A 至 M_BC（第一中線）',
-      '4. 找 AC 中點 M_AC 並連 B（第二中線）',
+      '2. 找邊 BC 中點 M_{BC}',
+      '3. 連接頂點 A 至 M_{BC}（第一中線）',
+      '4. 找 AC 中點 M_{AC} 並連 B（第二中線）',
       '5. 兩中線交點＝重心 G',
-      '6. 補第三中線 CM_AB，顯示 AG:GM = 2:1',
+      '6. 補第三中線 CM_{AB}，顯示 AG:GM = 2:1',
       '7. 三等分面積平衡點（恆在形內）！',
     ],
     en: [
       '1. Triangle △ABC vertices',
-      '2. Find midpoint M_BC of BC',
-      '3. Draw median from A to M_BC',
-      '4. Find midpoint M_AC & median from B',
+      '2. Find midpoint M_{BC} of BC',
+      '3. Draw median from A to M_{BC}',
+      '4. Find midpoint M_{AC} & median from B',
       '5. Intersection = Centroid G',
-      '6. Add 3rd median CM_AB & 2:1 ratio',
+      '6. Add 3rd median CM_{AB} & 2:1 ratio',
       '7. Equal-area balance point (always inside)!',
     ],
   },

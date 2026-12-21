@@ -513,7 +513,7 @@ export function resolveTutorCue(sceneId, st = {}, lang = 'zh', plot = null, opts
           en: ev.isExcludedEndpoint ? 'Endpoints A & B Excluded!' : (ev.onLocus ? '∠APB = 90° On Circle!' : 'Diameter Circle (excl. A, B)'),
         },
         hints: [
-          { zh: '以定線段 AB 為直徑畫圓，圓周角 ∠APB 永遠等於 90°（用斜率積 m_PA · m_PB = −1 或畢氏定理推導）！', en: 'Angle in a semicircle is 90° (PA² + PB² = AB²) ⇒ circle on diameter AB!' },
+          { zh: '以定線段 AB 為直徑畫圓，圓周角 ∠APB 永遠等於 90°（用斜率積 m_{PA} · m_{PB} = −1 或畢氏定理推導）！', en: 'Angle in a semicircle is 90° (PA² + PB² = AB²) ⇒ circle on diameter AB!' },
           { zh: '終極陷阱：當 P 疊落 A 或 B 上，無法構成 △APB 或 ∠APB！答題必須講明「不包括 A 及 B」。', en: 'Classic trap: when P = A or B, ∠APB does not exist — ALWAYS state "excluding A and B"!' },
         ],
         teacherQuestion: { zh: '課堂提問：點解 ∠APB = 90° 嘅軌跡雖然係以 AB 為直徑嘅圓，但選擇題寫「全個圓」會錯？', en: 'Class prompt: Why is "the whole circle" without excluding endpoints A and B marked wrong for ∠APB = 90°?' },
