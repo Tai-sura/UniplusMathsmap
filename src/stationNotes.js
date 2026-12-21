@@ -164,7 +164,8 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
         <g clip-path="url(#fig-ohk17)">
           <polygon points="69,218 300,218 217,24" fill="rgba(244,114,182,.06)" stroke="#f6e7cc" stroke-width="2" stroke-linejoin="round"/>
           <line x1="217" y1="24" x2="192" y2="218" stroke="#ff9c86" stroke-width="2.6"/>
-          <line x1="201" y1="154" x2="253" y2="192" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <line x1="201" y1="154" x2="148.4" y2="113.9" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <path d="M153.9 106.7 L161.1 112.2 L155.6 119.4" fill="none" stroke="#ffd58a" stroke-width="1.6"/>
           <line x1="201" y1="154" x2="201" y2="218" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
           <path d="M201 208 L211 208 L211 218" fill="none" stroke="#ffd58a" stroke-width="1.6"/>
         </g>
@@ -178,7 +179,7 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
         <text x="206" y="18" fill="#fff1d6" font-size="12" font-weight="700">H(9, 12)</text>
         <text x="210" y="152" fill="#ff9c86" font-size="12" font-weight="700">I(8, 4)</text>
         <text x="212" y="190" fill="#ffd58a" font-size="11">r = 4</text>
-        <text x="234" y="172" fill="#ffd58a" font-size="11">r = 4</text>
+        <text x="160" y="146" fill="#ffd58a" font-size="11">r = 4</text>
         <text x="34" y="34" fill="#ff9c86" font-size="12.5" font-weight="700">Γ: 8x − y − 60 = 0</text>
         <text x="34" y="52" fill="#b9a88c" font-size="11">${note}</text>
       </svg>`,
@@ -241,7 +242,7 @@ export const LONG_QUESTIONS = [
       { label: '(a)(i)', text: { zh: '描述 Γ 與 L 之間的幾何關係。', en: 'Describe the geometric relationship between Γ and L.' }, marks: 1 },
       { label: '(a)(ii)', text: { zh: '求 Γ 的方程。', en: 'Find the equation of Γ.' }, marks: 4 },
       { label: '(b)(i)', text: { zh: '圓 C 方程為 (x − 6)² + y² = 4，圓心為 Q。Γ 是否穿過 Q？試解釋。', en: 'Circle C is (x − 6)² + y² = 4 with centre Q. Does Γ pass through Q? Explain.' }, marks: 2 },
-      { label: '(b)(ii)', text: { zh: '若 L 切 C 於 A, B 而 Γ 切 C 於 H, K，求 △AQH 與 △BQK 面積之比。', en: 'If L cuts C at A, B while Γ cuts C at H, K, find area △AQH : area △BQK.' }, marks: 2 },
+      { label: '(b)(ii)', text: { zh: '若 L 與 C 相交於 A, B 而 Γ 與 C 相交於 H, K，求 △AQH 與 △BQK 面積之比。', en: 'If L cuts C at A, B while Γ cuts C at H, K, find area △AQH : area △BQK.' }, marks: 2 },
     ],
     hint: {
       zh: '先由截距求出 L 及 ℓ 的斜率與方程，取正中線 Γ。第二部分留意若 Γ 過圓心 Q，HK 就是圓 C 的直徑。',
@@ -250,6 +251,20 @@ export const LONG_QUESTIONS = [
     answerSummary: {
       zh: '(a)(i) Γ 平行於 L。　(a)(ii) x − 3y − 6 = 0\n(b)(i) 是，Γ 穿過 Q(6, 0)。　(b)(ii) 1 : 1',
       en: '(a)(i) Γ is parallel to L.  (a)(ii) x − 3y − 6 = 0\n(b)(i) Yes, Γ passes through Q(6, 0).  (b)(ii) 1 : 1',
+    },
+    markingPoints: {
+      zh: [
+        '(a)(i) 1A: Γ 平行於 L',
+        '(a)(ii) 1M: 由截距求得 L 斜率 1/3 · 1M: 寫出 L 及 ℓ 方程 · 1M: 中線截距 [(−1)+(−3)]/2 = −2 · 1A: x − 3y − 6 = 0',
+        '(b)(i) 1M: 代圓心 Q(6, 0) 入 Γ 得 6 − 3(0) − 6 = 0 · 1A: 是，Γ 穿過 Q',
+        '(b)(ii) 1M: HK 為直徑（QH = QK）且 L ∥ Γ 等高 · 1A: 面積比 1 : 1',
+      ],
+      en: [
+        '(a)(i) 1A: Γ is parallel to L',
+        '(a)(ii) 1M: Slope of L = 1/3 · 1M: Equations of L and ℓ · 1M: Midline y-intercept −2 · 1A: x − 3y − 6 = 0',
+        '(b)(i) 1M: Substitute Q(6, 0) into Γ giving 0 · 1A: Yes, Γ passes through Q',
+        '(b)(ii) 1M: HK is a diameter (QH = QK) & L ∥ Γ gives equal heights · 1A: Ratio 1 : 1',
+      ],
     },
     steps: {
       zh: [
@@ -292,6 +307,16 @@ export const LONG_QUESTIONS = [
     answerSummary: {
       zh: '(a) Γ: 4x − 3y − 24 = 0\n(b) 聲稱正確。H(6, 0), K(0, −8)，HK = 10 為直徑，圓周 10π ≈ 31.4 > 30。',
       en: '(a) Γ: 4x − 3y − 24 = 0\n(b) Claim is correct. H(6, 0), K(0, −8), diameter HK = 10, circumference 10π ≈ 31.4 > 30.',
+    },
+    markingPoints: {
+      zh: [
+        '(a) 1M: 列距離等式或中點 (9, 4) 及負倒數斜率 4/3 · 1A: 4x − 3y − 24 = 0',
+        '(b) 1M: 求得 H(6, 0) 及 K(0, −8) · 1M: 認出 ∠HOK = 90° 故 HK = 10 為直徑，圓周 10π ≈ 31.4 · 1A: 同意聲稱',
+      ],
+      en: [
+        '(a) 1M: Equate distances or midpoint (9, 4) with ⊥ slope 4/3 · 1A: 4x − 3y − 24 = 0',
+        '(b) 1M: Find H(6, 0) & K(0, −8) · 1M: ∠HOK = 90° ⇒ diameter HK = 10, circumference 10π ≈ 31.4 · 1A: Claim is correct',
+      ],
     },
     steps: {
       zh: [
@@ -336,6 +361,18 @@ export const LONG_QUESTIONS = [
       zh: '(a) Γ 是 MN 的垂直平分線。\n(b) L: 2x + 3y − 72 = 0（y = −2x/3 + 24）\n(c) Q(18, 12), R(10, 0)；面積 = 276。',
       en: '(a) Γ is the perpendicular bisector of MN.\n(b) L: 2x + 3y − 72 = 0 (y = −2x/3 + 24)\n(c) Q(18, 12), R(10, 0); area = 276.',
     },
+    markingPoints: {
+      zh: [
+        '(a) 1A: Γ 是線段 MN 的垂直平分線',
+        '(b) 1M: 由 Γ 斜率 3/2 得 m_L = −2/3 · 1M: 寫出 M(3c/2, 0), N(0, c) 並代中點入 Γ 求得 c = 24 · 1A: 2x + 3y − 72 = 0',
+        '(c) 1M: 求得 Q(18, 12) 及 R(10, 0) · 1M: 面積 = △OMN − △MQR = ½(36)(24) − ½(26)(12) · 1A: 276',
+      ],
+      en: [
+        '(a) 1A: Γ is the perpendicular bisector of segment MN',
+        '(b) 1M: m_Γ = 3/2 ⇒ m_L = −2/3 · 1M: Put midpoint of M(3c/2, 0), N(0, c) into Γ to get c = 24 · 1A: 2x + 3y − 72 = 0',
+        '(c) 1M: Find Q(18, 12) & R(10, 0) · 1M: Area = △OMN − △MQR = ½(36)(24) − ½(26)(12) · 1A: 276',
+      ],
+    },
     steps: {
       zh: [
         '(a) MP = NP ⇒ Γ 是線段 MN 的垂直平分線。',
@@ -379,6 +416,18 @@ export const LONG_QUESTIONS = [
       zh: '(a) 拆三角形得 a = ½pr ⇒ pr = 2a。\n(b)(i) Γ 是 ∠OHK 的角平分線。\n(b)(ii) r = 4, I(8, 4) ⇒ 8x − y − 60 = 0。',
       en: '(a) Split at I ⇒ a = ½pr ⇒ pr = 2a.\n(b)(i) Γ is the angle bisector of ∠OHK.\n(b)(ii) r = 4, I(8, 4) ⇒ 8x − y − 60 = 0.',
     },
+    markingPoints: {
+      zh: [
+        '(a) 1M: 由內心 I 拆 △CDE 為三個高為 r 之小三角形 · 1A: a = ½pr ⇒ pr = 2a',
+        '(b)(i) 1A: Γ 為 ∠OHK 的角平分線',
+        '(b)(ii) 1M: 三邊 15, 13, 14 得 p = 42, a = 84 · 1M: 由 pr = 2a 得 r = 4 · 1M: 設 I(h, 4) 用點線距求得 h = 8 · 1A: 8x − y − 60 = 0',
+      ],
+      en: [
+        '(a) 1M: Split △CDE at incentre I into 3 triangles of height r · 1A: a = ½pr ⇒ pr = 2a',
+        '(b)(i) 1A: Γ is the angle bisector of ∠OHK',
+        '(b)(ii) 1M: Sides 15, 13, 14 ⇒ p = 42, a = 84 · 1M: pr = 2a ⇒ r = 4 · 1M: I(h, 4) via point-line dist ⇒ h = 8 · 1A: 8x − y − 60 = 0',
+      ],
+    },
     steps: {
       zh: [
         '(a) 設內心 I，到三邊距離皆為 r ⇒ a = ½r·CD + ½r·DE + ½r·EC = ½pr ⇒ pr = 2a。',
@@ -421,6 +470,16 @@ export const LONG_QUESTIONS = [
     answerSummary: {
       zh: '(a) y = (x − 8)²/8 + 1 = x²/8 − 2x + 9\n(b) C 到 AB 的垂直距離 = 8（系統垂足驗算 (4.8, 5.4) ✓）。',
       en: '(a) y = (x − 8)²/8 + 1 = x²/8 − 2x + 9\n(b) Perpendicular distance from C to AB = 8 (foot verified at (4.8, 5.4) ✓).',
+    },
+    markingPoints: {
+      zh: [
+        '(a) 1M: 列 √[(x−8)²+(y−3)²] = |y+1| · 1M: 兩邊平方消去 y² · 1A: y = (x − 8)²/8 + 1（或 x²/8 − 2x + 9）',
+        '(b) 1M: 代 x = 0 得 B(0, 9) 與 C(0, −1) · 1M: 直線 AB: 3x + 4y − 36 = 0 及點線距公式 · 1A: 距離 = 8',
+      ],
+      en: [
+        '(a) 1M: Set √[(x−8)²+(y−3)²] = |y+1| · 1M: Square both sides and cancel y² · 1A: y = (x − 8)²/8 + 1 (or x²/8 − 2x + 9)',
+        '(b) 1M: Put x = 0 for B(0, 9) & C(0, −1) · 1M: Line AB: 3x + 4y − 36 = 0 & point-line distance · 1A: Distance = 8',
+      ],
     },
     steps: {
       zh: [

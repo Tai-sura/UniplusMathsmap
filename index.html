@@ -448,6 +448,7 @@ sub { bottom: -0.24em; }
   position: absolute; left: 12px; right: 12px; bottom: 14px; margin: 0 auto;
   width: fit-content; max-width: min(64%, 720px); text-align: center;
   font-family: var(--hand); font-size: clamp(15px, 1.75vw, 21px); font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.42; color: #fdf3df; letter-spacing: .02em;
   background: rgba(12, 9, 6, .80);
   border: 1px solid rgba(255, 210, 150, .18);
@@ -587,7 +588,7 @@ sub { bottom: -0.24em; }
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 17px; height: 17px; padding: 0 4px;
   border-radius: 999px;
-  font-size: 9.5px; font-weight: 800;
+  font-size: 11px; font-weight: 800;
   background: rgba(255, 210, 150, .12);
   color: #b9a88c;
 }
@@ -810,7 +811,7 @@ input[type=range]::-moz-range-track {
   white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 
-.foot { font-size: 11px; color: #8f8069; margin: 2px 2px 0; }
+.foot { font-size: 11px; color: #8f8069; margin: 0 2px; line-height: 1.25; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -1133,10 +1134,48 @@ input[type=range]::-moz-range-track {
   }
   .dock-pills { flex-wrap: wrap; }
 }
-@media (min-width: 860px) and (max-height: 770px) {
+@media (min-width: 860px) and (max-height: 830px) {
   body:not(.theatre-mode) .stage {
-    height: clamp(248px, 35.5dvh, 268px);
+    height: clamp(248px, 31dvh, 268px);
   }
+}
+@media (min-width: 860px) and (max-height: 760px) {
+  body:not(.theatre-mode) .stage {
+    height: clamp(210px, 30dvh, 248px);
+  }
+}
+
+/* Tablet / Small Laptop (<= 1180px): >=44px touch hit areas on interactive controls */
+@media (max-width: 1180px) {
+  .top-actions .btn,
+  .seg-btn,
+  .util-chip,
+  .dock-pill,
+  .sz-btn,
+  .pbtn,
+  .pbtn.icon-only,
+  .seg,
+  .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .sz-btn { padding: 0 6px; }
+  .pbtn { height: 44px; }
+  input[type=range] { min-height: 44px; }
+  body:not(.theatre-mode) .top { padding: 4px 10px; }
+  body:not(.theatre-mode) .spec-strip { padding: 2px 8px; }
+  body:not(.theatre-mode) .lab-dock { padding: 4px 8px; gap: 3px; }
+  body:not(.theatre-mode) .controls { padding: 4px 8px; }
+  body:not(.theatre-mode) .bar { padding: 3px 10px; }
+}
+@media (min-width: 860px) and (max-width: 1180px) {
+  .dock-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock-pills::-webkit-scrollbar { display: none; }
+  .dock-pill { flex: 0 0 auto; }
 }
 
 /* Mobile (< 860px) compact layout + WhatsApp 76px safe zone */
@@ -1149,27 +1188,33 @@ input[type=range]::-moz-range-track {
   .brand h1 { font-size: 13.5px; }
   .top-mid { width: 100%; justify-content: flex-start; order: 3; }
   .top-actions { gap: 5px; }
-  .top-actions .btn { min-height: 44px; padding: 4px 10px; font-size: 11.5px; }
-  .seg-btn { min-height: 44px; padding: 4px 10px; font-size: 11.5px; }
+  .top-actions .btn { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11.5px; }
+  .seg-btn { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11.5px; }
   .spec-strip { padding: 4px 6px; min-height: 44px; }
   .spec-copy { display: none; }
   .mobile-only-chip { display: inline-flex; align-items: center; }
   .util-actions {
     width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 4px;
   }
-  .util-actions::-webkit-scrollbar { display: none; }
-  .util-chip { min-height: 44px; padding: 4px 10px; font-size: 11.5px; }
+  .util-chip {
+    flex: 1 1 auto;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
   .stage { aspect-ratio: 4 / 3.65; }
   .hud { left: 10px; top: 8px; max-width: calc(100% - 24px); }
   .stitle { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stage-scale { left: 10px; top: 48px; bottom: auto; font-size: 10px; padding: 2px 8px; }
-  .stage-zoom { top: 46px; right: 8px; padding: 2px; gap: 2px; }
-  .sz-btn { min-height: 28px; min-width: 26px; padding: 0 7px; font-size: 11px; }
-  .sz-btn.sz-pct { min-width: 42px; }
+  .stage-scale { left: 10px; top: 96px; bottom: auto; font-size: 10px; padding: 2px 8px; }
+  .stage-zoom { top: 44px; right: 6px; padding: 2px; gap: 2px; }
+  .sz-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 11px; }
+  .sz-btn.sz-pct { min-width: 46px; }
   .subtitle { left: 10px; right: 10px; max-width: calc(100% - 20px); font-size: 12.5px; bottom: 8px; }
   .console-deck { display: flex; flex-direction: column; }
   #transport-bar {
@@ -1177,12 +1222,12 @@ input[type=range]::-moz-range-track {
     border-top: 0;
     border-bottom: 1px solid rgba(255, 210, 150, .12);
   }
-  .btn, .pbtn { min-height: 44px; }
+  .btn, .pbtn { min-height: 44px; min-width: 44px; }
   .tour-bar { padding-right: var(--wa-safe); }
   .bar { flex-wrap: wrap; padding-right: var(--wa-safe); gap: 6px; }
   .loop-wrap { min-width: 0; flex: 1 1 110px; }
   .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .pbtn { min-width: 40px; height: 44px; padding: 0 7px; }
+  .pbtn { min-width: 44px; height: 44px; padding: 0 7px; }
   .lab-dock { padding: 6px 8px; }
   .dock-row { gap: 6px; }
   .dock-tag { min-width: 54px; font-size: 10px; }
@@ -1191,7 +1236,7 @@ input[type=range]::-moz-range-track {
     padding-right: var(--wa-safe); scrollbar-width: none;
   }
   .dock-pills::-webkit-scrollbar { display: none; }
-  .dock-pill { min-height: 44px; padding: 5px 9px; flex: 0 0 auto; }
+  .dock-pill { min-height: 44px; min-width: 44px; padding: 5px 9px; flex: 0 0 auto; }
   .slider { flex: 1 1 140px; min-width: 130px; }
   input[type=range] { height: 44px; }
   input[type=range]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; }
@@ -1210,28 +1255,29 @@ input[type=range]::-moz-range-track {
 /* Short Landscape Phone (844x390) */
 @media (max-height: 450px) and (max-width: 920px) {
   body:not(.theatre-mode) #app {
-    padding: 4px max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
-    gap: 4px;
+    padding: 3px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left));
+    gap: 3px;
   }
-  body:not(.theatre-mode) .top { padding: 3px 8px; gap: 4px 8px; flex-wrap: nowrap; }
+  body:not(.theatre-mode) .top { padding: 2px 6px; gap: 4px 6px; flex-wrap: nowrap; }
   body:not(.theatre-mode) .top-mid { width: auto; order: 0; }
-  body:not(.theatre-mode) .brand h1 { font-size: 12.5px; }
-  body:not(.theatre-mode) .top .btn { padding: 2px 8px; font-size: 11px; min-height: 30px; }
-  body:not(.theatre-mode) .seg-btn { min-height: 28px; padding: 2px 8px; font-size: 11px; }
-  body:not(.theatre-mode) .spec-strip { display: flex; padding: 2px 6px; min-height: 30px; }
+  body:not(.theatre-mode) .brand h1 { font-size: 12px; }
+  body:not(.theatre-mode) .top .btn { padding: 2px 8px; font-size: 11px; min-height: 44px; min-width: 44px; }
+  body:not(.theatre-mode) .seg-btn { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 11px; }
+  body:not(.theatre-mode) .spec-strip { display: flex; padding: 2px 4px; min-height: 44px; }
   body:not(.theatre-mode) .spec-copy { display: none; }
-  body:not(.theatre-mode) .util-chip { min-height: 28px; padding: 2px 9px; font-size: 11px; }
-  body:not(.theatre-mode) .stage { aspect-ratio: auto; height: 48dvh; max-height: 188px; }
+  body:not(.theatre-mode) .util-actions { flex-wrap: nowrap; }
+  body:not(.theatre-mode) .util-chip { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 11px; }
+  body:not(.theatre-mode) .stage { aspect-ratio: auto; height: 42dvh; max-height: 158px; }
   body:not(.theatre-mode) .stage-scale { display: none; }
-  body:not(.theatre-mode) .stage-zoom { top: 6px; right: 8px; }
+  body:not(.theatre-mode) .stage-zoom { top: 4px; right: 6px; }
   body:not(.theatre-mode) #transport-bar {
     order: -1;
     border-top: 0;
     border-bottom: 1px solid rgba(255, 210, 150, .12);
   }
-  body:not(.theatre-mode) .bar { padding: 4px var(--wa-safe) 4px 8px; }
-  body:not(.theatre-mode) .pbtn { min-height: 34px; height: 34px; min-width: 34px; }
-  body:not(.theatre-mode) input[type=range] { height: 28px; }
+  body:not(.theatre-mode) .bar { padding: 2px var(--wa-safe) 2px 6px; flex-wrap: nowrap; }
+  body:not(.theatre-mode) .pbtn { min-height: 44px; height: 44px; min-width: 44px; }
+  body:not(.theatre-mode) input[type=range] { height: 44px; }
 }
 
 /* Mobile Theatre Mode: >= 68-72% unobstructed canvas + 76px bottom-right WhatsApp safe zone */
@@ -1271,7 +1317,7 @@ body.theatre-mode .hud { max-width: calc(100% - 134px); }
 body.theatre-mode .stitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.theatre-mode .theatre-exit-btn {
   display: inline-flex; align-items: center;
-  top: 8px; right: 10px; padding: 6px 12px; min-height: 44px;
+  top: 8px; right: 10px; padding: 6px 12px; min-height: 44px; min-width: 44px;
 }
 body.theatre-mode .stage-zoom { top: 58px; right: 10px; }
 body.theatre-mode .bar {
@@ -1284,7 +1330,7 @@ body.theatre-mode .bar {
 }
 body.theatre-mode .bar-left { gap: 4px; }
 body.theatre-mode .pbtn-txt { display: none; }
-body.theatre-mode .pbtn { min-width: 32px; padding: 0 6px; height: 36px; min-height: 36px; }
+body.theatre-mode .pbtn { min-width: 44px; padding: 0 6px; height: 44px; min-height: 44px; }
 body.theatre-mode .loop-wrap { flex: 1 1 72px; min-width: 52px; padding: 0 2px; }
 body.theatre-mode #loop-badge { display: none; }
 body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
@@ -1403,7 +1449,7 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
 </div>
 
 <!-- DSE Synced Quiz Modal -->
-<div class="modal" id="quiz-modal" role="dialog" aria-modal="true" aria-hidden="true">
+<div class="modal" id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title" aria-hidden="true">
   <div class="modal-card" tabindex="-1">
     <div class="modal-head">
       <h2 id="quiz-title">HKDSE 綜合小測</h2>
@@ -1416,18 +1462,18 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
 </div>
 
 <!-- Bilingual Glossary & Past Paper Modal -->
-<div class="modal" id="glossary-modal" role="dialog" aria-modal="true" aria-hidden="true">
+<div class="modal" id="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-title" aria-hidden="true">
   <div class="modal-card" tabindex="-1">
     <div class="modal-head">
       <h2 id="glossary-title">HKDSE 雙語術語表</h2>
-      <button class="btn" id="btn-glossary-close">關閉 / Close</button>
+      <button class="btn" id="btn-glossary-close">關閉詞彙表</button>
     </div>
     <div id="glossary-body"></div>
   </div>
 </div>
 
 <!-- Station Derivation Notes & Traps Modal -->
-<div class="modal" id="notes-modal" role="dialog" aria-modal="true" aria-hidden="true">
+<div class="modal" id="notes-modal" role="dialog" aria-modal="true" aria-labelledby="notes-title" aria-hidden="true">
   <div class="modal-card" tabindex="-1">
     <div class="modal-head">
       <h2 id="notes-title">原理筆記與 45 分鐘教師手冊</h2>

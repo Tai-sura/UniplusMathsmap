@@ -79,6 +79,10 @@ def check_theatre_metrics(page, browser_name, tag):
     return m
 
 
+def dbg_url(base_url, qs=""):
+    return f"{base_url}?{qs}&debug=1" if qs else f"{base_url}?debug=1"
+
+
 def main():
     httpd, port = start_server()
     base_url = f"http://127.0.0.1:{port}/index.html"
@@ -98,7 +102,22 @@ def main():
                 page.on("pageerror", lambda e: page_errors.append(str(e)))
                 page.on("requestfailed", lambda r: failed_reqs.append(f"{r.url}: {r.failure}"))
 
-                page.goto(f"{base_url}?debug=1", wait_until="domcontentloaded")
+                # P2-14: Production bare URL (no ?debug=1) exposes read-only __sim only and NO __film
+                page.goto(base_url, wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                prod_api = page.evaluate("""() => ({
+                    hasFilm: window.__film !== undefined,
+                    hasGetState: typeof (window.__sim && window.__sim.getState) === 'function',
+                    hasAnswerQuiz: typeof (window.__sim && window.__sim.answerQuiz) !== 'undefined',
+                    hasResetProgress: typeof (window.__sim && window.__sim.resetProgress) !== 'undefined',
+                    hasGoTo: typeof (window.__sim && window.__sim.goTo) !== 'undefined',
+                    simKeys: window.__sim ? Object.keys(window.__sim).sort() : [],
+                })""")
+                assert prod_api["hasFilm"] is False, f"[{browser_name}] P2-14 __film exposed in prod: {prod_api}"
+                assert prod_api["hasGetState"] is True, f"[{browser_name}] P2-14 read-only getState missing: {prod_api}"
+                assert not prod_api["hasAnswerQuiz"] and not prod_api["hasResetProgress"] and not prod_api["hasGoTo"], f"[{browser_name}] P2-14 mutating __sim methods exposed in prod: {prod_api}"
+
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 assert_layout_clean(page, f"{browser_name}-1440x900")
                 if browser_name == "chromium":
@@ -358,12 +377,12 @@ def main():
 
                 # 11. Verify whitelisted Deep Link + Paused subtitle (AUD-004) + Teacher Mode spoiler hiding (AUD-011) + AUD-V22-004 pure ?preset=
                 page.set_viewport_size({"width": 1440, "height": 900})
-                page.goto(f"{base_url}?lang=en&s=5&preset=s5-exp-semilog&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=en&s=5&preset=s5-exp-semilog&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 assert page.locator('#dock-row-3 .dock-pill[data-preset-id="s5-exp-semilog"].on').count() == 1, "AUD-V22-004 pure ?preset= did not highlight active preset in #dock-row-3!"
                 assert "y = 3 · 2<sup>x</sup>" in page.inner_html("#mobile-telemetry") and "log<sub>10</sub>" in page.inner_html("#mobile-telemetry"), f"AUD-V22-004 pure ?preset= left #mobile-telemetry stale: {page.inner_html('#mobile-telemetry')}"
 
-                page.goto(f"{base_url}?lang=en&s=8&preset=s8-obtuse&paused=1&teacher=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=en&s=8&preset=s8-obtuse&paused=1&teacher=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 dl_state = page.evaluate("() => window.__sim.getState()")
                 assert dl_state["lang"] == "en" and dl_state["sceneIdx"] == 8 and dl_state["teacherMode"] is True
@@ -375,7 +394,7 @@ def main():
 
                 # 11b. Verify localStorage persistence across reload & #btn-quiz-reset-progress
                 page.set_viewport_size({"width": 1440, "height": 900})
-                page.goto(base_url, wait_until="domcontentloaded")
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.evaluate("() => { window.__sim.openQuiz(); window.__sim.answerQuiz(0); window.__sim.closeQuiz(true); }")
                 page.reload(wait_until="domcontentloaded")
@@ -395,7 +414,7 @@ def main():
 
                 # 11c. Verify V2.3 Features (S8 O/I/G/H constructions, S7 tangent square, Deep Link speed/base, Quiz diagnostics/retry-wrong, Voice, Shortcuts, Share/iframe)
                 page.set_viewport_size({"width": 1440, "height": 900})
-                page.goto(f"{base_url}?lang=zh&s=8&preset=s8-obtuse&phase=construct&active=H&constrStep=5&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=8&preset=s8-obtuse&phase=construct&active=H&constrStep=5&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 dl8 = page.evaluate("() => window.__sim.getState()")
                 assert dl8["sceneIdx"] == 8 and dl8["st"]["phase"] == "construct" and dl8["st"]["active"] == "H" and dl8["st"]["constrStep"] == 5, f"S8 construct H Deep Link fail: {dl8}"
@@ -418,7 +437,7 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "17_desktop_s8_construct_I.png"))
 
-                page.goto(f"{base_url}?lang=zh&s=7&b=1&preset=s7-vert-tangent&lineKind=vertical&xVert=5&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=7&b=1&preset=s7-vert-tangent&lineKind=vertical&xVert=5&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 dl7 = page.evaluate("() => window.__sim.getState()")
                 assert dl7["sceneIdx"] == 7 and dl7["st"]["lineKind"] == "vertical" and dl7["st"]["xVert"] == 5
@@ -428,13 +447,13 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "18_desktop_s7_tangent_perp.png"))
 
-                page.goto(f"{base_url}?s=5&preset=s5-base2&base=2&speed=1.5&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&s=5&preset=s5-base2&base=2&speed=1.5&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 dl5 = page.evaluate("() => window.__sim.getState()")
                 assert dl5["sceneIdx"] == 5 and dl5["st"]["base"] == 2 and dl5["speed"] == 1.5, f"S5 base/speed Deep Link fail: {dl5}"
                 assert page.text_content("#btn-speed").strip() == "1.5×"
 
-                page.goto(base_url, wait_until="domcontentloaded")
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.click("#btn-quiz")
                 page.click("#btn-quiz-reset-progress")
@@ -524,7 +543,7 @@ def main():
                     assert forbidden not in html_lower, f"[{browser_name}] Forbidden public string leaked: {forbidden}"
 
                 # 11d. Verify V2.4 Interactive Stick-Figure Tutor, ?tutor=0 Deep Link, Canvas Hits, KeyH/Escape & Captures
-                page.goto(f"{base_url}?s=3&preset=s3-domain&tutor=0&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&s=3&preset=s3-domain&tutor=0&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 t0_st = page.evaluate("() => window.__sim.getState()")
                 assert t0_st["tutorEnabled"] is False, f"?tutor=0 failed: {t0_st}"
@@ -569,7 +588,7 @@ def main():
                 page.wait_for_timeout(80)
                 assert page.evaluate("() => window.__sim.getState().tutorState.mood") != "eureka", "Eureka mood leaked across startScene!"
 
-                page.goto(f"{base_url}?lang=zh&s=7&b=1&preset=s7-vert-tangent&lineKind=vertical&xVert=5&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=7&b=1&preset=s7-vert-tangent&lineKind=vertical&xVert=5&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.keyboard.press("KeyH")
                 page.wait_for_timeout(150)
@@ -578,7 +597,7 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "22_desktop_tutor_eureka_s7.png"))
 
-                page.goto(f"{base_url}?lang=zh&s=8&preset=s8-obtuse&teacher=1&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=8&preset=s8-obtuse&teacher=1&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 snap8 = page.evaluate("() => window.__sim.clickTutor()")
                 page.wait_for_timeout(150)
@@ -587,7 +606,7 @@ def main():
                     page.screenshot(path=str(SHOTS_DIR / "23_desktop_tutor_teacher_s8.png"))
 
                 page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"{base_url}?lang=zh&s=3&preset=s3-domain&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=3&preset=s3-domain&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.keyboard.press("KeyH")
                 page.wait_for_timeout(150)
@@ -603,7 +622,7 @@ def main():
                 # 11e. Verify V2.6 Lab Dock (3 non-merging rows), Continuous Loop, Tour Restore, F/NF Filter, Info Toggle, S7 Δ=0 & S8 stepLocked
                 for vw, vh, tag in [(1440, 900, "v26-1440x900"), (1920, 1080, "v26-1920x1080")]:
                     page.set_viewport_size({"width": vw, "height": vh})
-                    page.goto(base_url, wait_until="domcontentloaded")
+                    page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                     page.wait_for_function("() => window.__ready === true", timeout=10000)
                     dock_m = page.evaluate("""() => {
                         const r1 = document.getElementById('dock-row-1').getBoundingClientRect();
@@ -626,7 +645,7 @@ def main():
 
                 # Continuous Loop on s0 without auto-switching stations or overwriting rateA slider
                 page.set_viewport_size({"width": 1440, "height": 900})
-                page.goto(f"{base_url}?debug=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&debug=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.evaluate("""() => {
                     const sliders = Array.from(document.querySelectorAll('#controls label.slider'));
@@ -836,11 +855,11 @@ def main():
                 page.click("#btn-lang")
 
                 # Deep-link ?scene= / ?station= aliases and live hashchange without reload
-                page.goto(f"{base_url}?scene=s3", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&scene=s3", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 assert page.evaluate("() => window.__sim.getState().sceneIdx") == 3, f"[{browser_name}] ?scene=s3 failed"
 
-                page.goto(f"{base_url}?station=6", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&station=6", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 assert page.evaluate("() => window.__sim.getState().sceneIdx") == 6, f"[{browser_name}] ?station=6 failed"
 
@@ -964,7 +983,7 @@ def main():
                 page.set_viewport_size({"width": 1280, "height": 800})
 
                 # 11h. V2.9 Agile Stick-Figure Tutor (fly-in, trap pop-in, free-drag, auto-facing, Pref 1 auto-restore, mobile safe zone)
-                page.goto(f"{base_url}?lang=zh&s=7&preset=s7-std&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=7&preset=s7-std&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(650)
                 st_v29_init = page.evaluate("() => window.__sim.getState().tutorState")
@@ -1067,7 +1086,7 @@ def main():
                 page.set_viewport_size({"width": 1280, "height": 800})
 
                 # 11i. V3.0 Uni+ Flagship Design System, Console Order, 2-Row Slider Cards & Bottom-Left Scale Badge
-                page.goto(f"{base_url}?lang=zh&s=7&preset=s7-lead2&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=7&preset=s7-lead2&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(550)
                 v30_m = page.evaluate("""() => {
@@ -1164,7 +1183,7 @@ def main():
                 page.set_viewport_size({"width": 1280, "height": 800})
 
                 # 11j. V3.1 Full Fusion Verification (SM16 S6 5-point, Notes Modal, Quiz 24+5+SVGs, Glossary Mini-Canvases, Mobile Drawer)
-                page.goto(f"{base_url}?lang=zh&s=6&preset=s6-bisector&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&s=6&preset=s6-bisector&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(300)
 
@@ -1319,7 +1338,7 @@ def main():
                 page.set_viewport_size({"width": 1280, "height": 800})
 
                 # 11k. Exhaustive All-Stations x All-Modes Live Runtime Sweep & S3 Delta Fix
-                page.goto(f"{base_url}?lang=zh&paused=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&lang=zh&paused=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(120)
                 for s_idx in range(10):
@@ -1358,6 +1377,9 @@ def main():
                 page.wait_for_timeout(100)
                 dbg_gate = page.evaluate("() => ({ hasSim: typeof window.__sim === 'object', hasFilm: window.__film !== undefined })")
                 assert dbg_gate["hasSim"] is True and dbg_gate["hasFilm"] is False, f"[{browser_name}] V3.2 __film must be hidden without ?debug=1: {dbg_gate}"
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(80)
 
                 # P0 #2: preset -> mode clears activePreset & .pill-preset.on on S6 and S7
                 for si, pr_idx, mode_id in [(6, 1, "A"), (7, 0, "B")]:
@@ -1471,7 +1493,7 @@ def main():
                 page.wait_for_timeout(80)
                 tele_k0_list = page.evaluate("() => window.__sim.getTelemetry().map(x => x.t || '')")
                 tele_k0_eq = tele_k0_list[0] if tele_k0_list else ""
-                assert "x² + y²" not in tele_k0_eq and ("4x" in tele_k0_eq or "−4x" in tele_k0_eq), f"[{browser_name}] V3.2 S7 k=0 wrong equation: {tele_k0_list}"
+                assert tele_k0_eq == "2x + 3y + 2 = 0", f"[{browser_name}] V3.2 S7 k=0 wrong reduced equation: {tele_k0_list}"
 
                 # P1 #5: Modal Focus Trap (#quiz-modal 15 Tabs + #btn-quiz-back-all + opener restore; #notes-modal 5 Tabs)
                 page.evaluate("() => window.__sim.resetProgress()")
@@ -1601,7 +1623,7 @@ def main():
 
                 # 11m. V4.0 Warm Cinema, Darwin Bird Mascot, Apollonius, 12 DSE Cards & Teacher Handbook
                 page.set_viewport_size({"width": 1280, "height": 800})
-                page.goto(base_url, wait_until="domcontentloaded")
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(180)
                 v4_env = page.evaluate("""async () => {
@@ -1737,14 +1759,14 @@ def main():
                 assert page.evaluate("() => window.__sim.getState().sceneIdx === 6 && window.__sim.getState().st.activePreset === 's6-dse2015'"), f"[{browser_name}] V4 DSE card jump target wrong"
 
                 # Deep-link ?s=6&beat=2&still=1 lands paused at beatIdx 1
-                page.goto(f"{base_url}?s=6&beat=2&still=1", wait_until="domcontentloaded")
+                page.goto(f"{base_url}?debug=1&s=6&beat=2&still=1", wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.wait_for_timeout(100)
                 dl_v4 = page.evaluate("() => ({ s: window.__sim.getState().sceneIdx, b: window.__sim.getState().beatIdx, playing: window.__sim.getState().playing })")
                 assert dl_v4 == {"s": 6, "b": 1, "playing": False}, f"[{browser_name}] V4 ?s=6&beat=2&still=1 failed: {dl_v4}"
 
                 # S8 warm four centres screenshot
-                page.goto(base_url, wait_until="domcontentloaded")
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.locator("#dock-pills-1 .dock-pill[data-scene-idx='8']").click()
                 page.wait_for_timeout(200)
@@ -1771,7 +1793,7 @@ def main():
 
                 # 11n. Option A: Widescreen 1:1 Equal-Aspect, Zoom +/-/Fit/Reset, Wheel Anchor Zoom, Blank Pan & Mobile
                 page.set_viewport_size({"width": 1280, "height": 800})
-                page.goto(base_url, wait_until="domcontentloaded")
+                page.goto(dbg_url(base_url), wait_until="domcontentloaded")
                 page.wait_for_function("() => window.__ready === true", timeout=10000)
                 page.locator("#dock-pills-1 .dock-pill[data-scene-idx='6']").click()
                 page.wait_for_timeout(120)
@@ -2483,6 +2505,187 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "82_v43_mobile_390_scrub.png"))
                 page.set_viewport_size({"width": 1440, "height": 900})
+
+                # 11o. V4.4 Subtitle Stability, Audio-Master Wait Weights, i18n, Focus Restore, Touch Targets & URL Sync
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.goto(f"{base_url}?debug=1&s=0&lang=zh-HK", wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(120)
+
+                # P0-1: Check beatStartFrac / beatEndFrac across all 10 stations (no 999s collapse, no 0-weight pause at t=0)
+                tour_weights = page.evaluate("""() => {
+                    const out = [];
+                    const scs = window.__film.scenes;
+                    for (let i = 0; i < scs.length; i++) {
+                        const sc = scs[i];
+                        const ws = window.__film.getTourBeatWeights(sc);
+                        const firstWaitIdx = sc.beats.findIndex(b => b.wait || Number(b.dur) >= 90);
+                        const b0Wait = firstWaitIdx === 0;
+                        out.push({
+                            id: sc.id,
+                            ws,
+                            firstWaitIdx,
+                            b0Wait,
+                            firstWaitStart: firstWaitIdx >= 0 ? window.__film.beatStartFrac(sc, firstWaitIdx) : null,
+                            firstWaitEnd: firstWaitIdx >= 0 ? window.__film.beatEndFrac(sc, firstWaitIdx) : null,
+                        });
+                    }
+                    return out;
+                }""")
+                for tw in tour_weights:
+                    assert all(0 < w <= 8.0 for w in tw["ws"]), f"[{browser_name}] V4.4 P0-1 bad weight on {tw['id']}: {tw}"
+                    if tw["firstWaitIdx"] >= 0:
+                        if tw["b0Wait"]:
+                            assert tw["firstWaitEnd"] > 0.15, f"[{browser_name}] V4.4 P0-1 beat0 wait collapsed on {tw['id']}: {tw}"
+                        else:
+                            assert tw["firstWaitStart"] > 0.08, f"[{browser_name}] V4.4 P0-1 wait start too early on {tw['id']}: {tw}"
+
+                # P0-1 runtime: tour on s0 stays on beat 0 after 550ms; completing hit10 advances without rewinding
+                page.click("#btn-tour")
+                page.wait_for_timeout(550)
+                beat_after_550 = page.evaluate("() => window.__sim.getState().beatIdx")
+                assert beat_after_550 == 0, f"[{browser_name}] V4.4 P0-1 s0 tour jumped prematurely after 550ms: beatIdx={beat_after_550}"
+                page.evaluate("() => { window.__film.jumpToBeat(2); window.__film.api.set('x', 10); window.__film.checkGoal(); }")
+                page.wait_for_timeout(1200)
+                after_hit10 = page.evaluate("() => ({ beatIdx: window.__sim.getState().beatIdx, waiting: window.__film.E.waiting })")
+                assert after_hit10["beatIdx"] >= 2 and after_hit10["waiting"] is False, f"[{browser_name}] V4.4 P0-1 s0 tour rewound after hit10: {after_hit10}"
+                page.click("#btn-tour-exit")
+                page.wait_for_timeout(100)
+
+                # Subtitle flicker check on s0 auto-play (!isScrubbing)
+                page.evaluate("() => { window.__sim.goTo(0, 0); window.__sim.setLoopFrac(0.145); }")
+                samples = []
+                for _ in range(6):
+                    page.wait_for_timeout(60)
+                    samples.append(page.evaluate("() => document.getElementById('subtitle')?.textContent || ''"))
+                assert not any("$301." in s for s in samples), f"[{browser_name}] V4.4 s0 subtitle flickered floating cost: {samples}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "83_v44_desktop_s0_stable_sub.png"))
+
+                # P1-1: Glossary DSE locus cards show zero raw dseCards* keys in ZH & EN
+                for lng_check, want_open, want_closed in [("zh", "收起思路", "展開思路與出處"), ("en", "Hide Steps", "Show Steps & Source")]:
+                    page.evaluate(f"() => window.__sim.setLanguage('{lng_check}')")
+                    page.wait_for_timeout(80)
+                    page.click("#btn-glossary")
+                    page.wait_for_timeout(140)
+                    g_txt = page.evaluate("() => document.getElementById('glossary-body')?.textContent || ''")
+                    assert "dseCards" not in g_txt, f"[{browser_name}] V4.4 P1-1 raw dseCards key leaked in {lng_check} glossary!"
+                    first_toggle = page.locator("#dse-locus-cards [data-dse-toggle]").first
+                    if lng_check == "zh":
+                        assert want_closed in (first_toggle.text_content() or ""), f"[{browser_name}] V4.4 P1-1 toggle label mismatch: {first_toggle.text_content()}"
+                        first_toggle.click()
+                        page.wait_for_timeout(100)
+                        assert want_open in (page.locator("#dse-locus-cards [data-dse-toggle]").first.text_content() or ""), f"[{browser_name}] V4.4 P1-1 open toggle mismatch"
+                        if browser_name == "chromium":
+                            page.locator("#glossary-modal .modal-card").evaluate("el => document.getElementById('dse-locus-cards')?.scrollIntoView({block:'start'})")
+                            page.wait_for_timeout(100)
+                            page.screenshot(path=str(SHOTS_DIR / "84_v44_desktop_glossary_dse_cards.png"))
+                        page.locator("#dse-locus-cards [data-dse-toggle]").first.click()
+                        page.wait_for_timeout(80)
+                    else:
+                        assert want_closed in (first_toggle.text_content() or ""), f"[{browser_name}] V4.4 P1-1 EN toggle label mismatch: {first_toggle.text_content()}"
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(100)
+                page.evaluate("() => window.__sim.setLanguage('zh')")
+                page.wait_for_timeout(80)
+
+                # P1-2 & P2-12: Mouse-click opener restore & close-button initial focus + aria-labelledby
+                for opener_id, close_id, modal_id in [
+                    ("btn-quiz", "btn-quiz-close", "quiz-modal"),
+                    ("btn-notes", "btn-notes-close", "notes-modal"),
+                    ("btn-glossary", "btn-glossary-close", "glossary-modal"),
+                ]:
+                    labelled_by = page.evaluate(f"() => document.getElementById('{modal_id}')?.getAttribute('aria-labelledby')")
+                    assert labelled_by, f"[{browser_name}] V4.4 P2-12 {modal_id} missing aria-labelledby"
+                    page.click(f"#{opener_id}")
+                    page.wait_for_timeout(120)
+                    init_focus = page.evaluate("() => document.activeElement && document.activeElement.id")
+                    assert init_focus == close_id, f"[{browser_name}] V4.4 P1-2/P2-12 {modal_id} initial focus expected {close_id}, got {init_focus}"
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(100)
+                    restored = page.evaluate("() => ({ activeId: document.activeElement && document.activeElement.id, inert: Boolean(document.getElementById('app').inert) })")
+                    assert restored["activeId"] == opener_id and restored["inert"] is False, f"[{browser_name}] V4.4 P1-2 {modal_id} Escape failed to restore {opener_id}: {restored}"
+
+                # P2-10: All 5 Paper 1 long questions render .q-marking when revealed
+                page.click("#btn-quiz")
+                page.wait_for_timeout(100)
+                page.locator("#quiz-modal [data-quiz-tab='long']").click()
+                page.wait_for_timeout(120)
+                ans_btns = page.locator("#quiz-body button[data-lq-act='answer']")
+                assert ans_btns.count() == 5, f"[{browser_name}] V4.4 P2-10 expected 5 LQ answer buttons, got {ans_btns.count()}"
+                for i in range(5):
+                    ans_btns.nth(i).click()
+                    page.wait_for_timeout(40)
+                mk_cnt = page.locator("#quiz-body .q-marking").count()
+                assert mk_cnt == 5, f"[{browser_name}] V4.4 P2-10 expected 5 .q-marking blocks on long Qs, got {mk_cnt}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "86_v44_desktop_lq_marking.png"))
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(80)
+
+                # P1-5: URL sync on mode & preset + reload restoration
+                page.goto(f"{base_url}?debug=1&s=2&lang=zh-HK", wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.locator("#dock-pills-2 .pill-mode[data-mode-id='B']").click()
+                page.wait_for_timeout(100)
+                qs_mode = page.evaluate("() => location.search")
+                assert "phase=perp" in qs_mode, f"[{browser_name}] V4.4 P1-5 phase=perp missing from URL: {qs_mode}"
+                page.reload(wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(80)
+                assert page.evaluate("() => window.__sim.getState().st.phase") == "perp", f"[{browser_name}] V4.4 P1-5 reload lost phase=perp"
+                page.locator("#dock-pills-3 .pill-preset[data-preset-id='s2-trap']").click()
+                page.wait_for_timeout(100)
+                qs_pr = page.evaluate("() => location.search")
+                assert "preset=s2-trap" in qs_pr, f"[{browser_name}] V4.4 P1-5 preset=s2-trap missing from URL: {qs_pr}"
+                page.reload(wait_until="domcontentloaded")
+                page.wait_for_function("() => window.__ready === true", timeout=10000)
+                page.wait_for_timeout(80)
+                assert page.evaluate("() => window.__sim.getState().st.activePreset") == "s2-trap", f"[{browser_name}] V4.4 P1-5 reload lost preset=s2-trap"
+
+                # P2-16: 1180x820 scrollHeight <= 820
+                page.set_viewport_size({"width": 1180, "height": 820})
+                page.evaluate("() => window.__sim.goTo(0, 0)")
+                page.wait_for_timeout(120)
+                sh_1180 = page.evaluate("() => document.documentElement.scrollHeight")
+                assert sh_1180 <= 820, f"[{browser_name}] V4.4 P2-16 1180x820 scrollHeight={sh_1180} > 820"
+
+                # P1-3 & P1-4: 390x844 #btn-theatre inside viewport + clickable + >=44px touch targets
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.evaluate("() => window.scrollTo(0, 0)")
+                page.wait_for_timeout(160)
+                v44_mob = page.evaluate("""() => {
+                    const th = document.getElementById('btn-theatre');
+                    const r = th.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const hit = document.elementFromPoint(cx, cy);
+                    const hitOk = Boolean(hit && (hit === th || th.contains(hit)));
+                    const sels = '.top-actions .btn, .seg-btn, .util-chip, .sz-btn, .pbtn, .dock-pill';
+                    const small = Array.from(document.querySelectorAll(sels))
+                        .filter(el => el.offsetParent !== null)
+                        .map(el => ({ id: el.id || el.className, txt: el.textContent.trim().slice(0, 14), w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }))
+                        .filter(m => m.w < 43.5 || m.h < 43.5);
+                    return { right: r.right, left: r.left, hitOk, small };
+                }""")
+                assert v44_mob["right"] <= 390 and v44_mob["hitOk"], f"[{browser_name}] V4.4 P1-3 390x844 #btn-theatre not visible/clickable: {v44_mob}"
+                assert len(v44_mob["small"]) == 0, f"[{browser_name}] V4.4 P1-4 390x844 touch targets <44px: {v44_mob['small']}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "85_v44_mobile_390_theatre_visible.png"))
+
+                # P2-13: EN Theatre Mode #btn-theatre-exit has zero CJK characters
+                page.click("#btn-lang")
+                page.wait_for_timeout(100)
+                page.click("#btn-theatre")
+                page.wait_for_timeout(120)
+                en_th_exit = page.evaluate("() => document.getElementById('btn-theatre-exit')?.textContent || ''")
+                assert not re.search(r"[\u4e00-\u9fff]", en_th_exit) and "Exit" in en_th_exit, f"[{browser_name}] V4.4 P2-13 EN theatre exit contains CJK: {en_th_exit}"
+                en_th_m = check_theatre_metrics(page, browser_name, "v44-en-390-theatre")
+                assert en_th_m["clearRatio"] >= 0.68
+                page.click("#btn-theatre-exit")
+                page.wait_for_timeout(80)
+                page.click("#btn-lang")
+                page.wait_for_timeout(80)
 
                 # 12. Verify reduced motion context
                 rm_ctx = browser.new_context(viewport={"width": 1180, "height": 740}, reduced_motion="reduce")

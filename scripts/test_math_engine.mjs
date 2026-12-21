@@ -1992,10 +1992,10 @@ defineTest('MAT-073', 'cleanZero export, static M.* import audit, exhaustive 10-
 defineTest('MAT-074', 'formatGeneralCircle k=0 degenerate linear & negative leading coeffs', () => {
   const k0 = formatGeneralCircle(0, -4, -6, -4);
   assert.ok(!k0.includes('x²') && !k0.includes('y²'), `k=0 must not emit x²/y²: ${k0}`);
-  assert.ok(k0.includes('4x') && k0.includes('6y') && k0.includes('4 = 0'), `Unexpected k=0 linear eq: ${k0}`);
+  assert.equal(k0, '2x + 3y + 2 = 0', `Unexpected reduced k=0 linear eq: ${k0}`);
 
   const k0Const = formatGeneralCircle(0, 0, 0, 5);
-  assert.equal(k0Const, '5 = 0');
+  assert.equal(k0Const, '無軌跡（0 ≠ 5）');
   const k0Zero = formatGeneralCircle(0, 0, 0, 0);
   assert.equal(k0Zero, '0 = 0');
 
@@ -2554,6 +2554,75 @@ defineTest('MAT-088', 'All 56 sliderCtrl keys mapped & dynamic slider/timeline n
   assert.ok(s6Para.includes('焦距 = 2') && s6Para.includes('準線距 = 2') && !s6Para.includes('= —'), `s6 parabola live dist fail: ${s6Para}`);
 });
 
+// MAT-089: V4.4 subtitle stability/quantization, √3 angle bisectors, locusMethod alias normalization, LQ markingPoints, Apollonius ZH hint
+defineTest('MAT-089', 'V4.4 narration stability/quantization, √3 bisectors, locusMethod aliases, LQ markingPoints & Apollonius ZH hint', () => {
+  const s0 = SCENES.find((s) => s.id === 's0');
+  const s2 = SCENES.find((s) => s.id === 's2');
+  const s6 = SCENES.find((s) => s.id === 's6');
+  const s7 = SCENES.find((s) => s.id === 's7');
+  const s8 = SCENES.find((s) => s.id === 's8');
+
+  // Auto-play (!isScrubbing) must remain rock-steady across nearby frames
+  const s0a = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.14, isScrubbing: false });
+  const s0b = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.155, isScrubbing: false });
+  assert.equal(s0a, s0b, `s0 auto-play subtitle flickered: "${s0a}" vs "${s0b}"`);
+  assert.ok(!/\$301\./.test(s0a), `s0 auto-play subtitle leaked floating cost: ${s0a}`);
+
+  const s2St = { ...s2.init(), phase: 'perp' };
+  const s2a = resolveTimelineNarration('s2', s2St, 'zh', { loopFrac: 0.42, isScrubbing: false });
+  const s2b = resolveTimelineNarration('s2', s2St, 'zh', { loopFrac: 0.44, isScrubbing: false });
+  assert.equal(s2a, s2b, `s2 auto-play subtitle flickered: "${s2a}" vs "${s2b}"`);
+
+  const s7Line = { ...s7.init(), phase: 'line' };
+  assert.equal(
+    resolveTimelineNarration('s7', s7Line, 'zh', { loopFrac: 0.42, isScrubbing: false }),
+    resolveTimelineNarration('s7', s7Line, 'zh', { loopFrac: 0.44, isScrubbing: false }),
+    's7 line auto-play subtitle flickered',
+  );
+  const s7Tan = { ...s7.init(), phase: 'cross', crossKind: 'tangent2024' };
+  assert.equal(
+    resolveTimelineNarration('s7', s7Tan, 'zh', { loopFrac: 0.42, isScrubbing: false }),
+    resolveTimelineNarration('s7', s7Tan, 'zh', { loopFrac: 0.44, isScrubbing: false }),
+    's7 tangent2024 auto-play subtitle flickered',
+  );
+  const s8Obt = { ...s8.init(), ax: 0, ay: 0, bx: 4, by: 0, cx: -3, cy: 4 };
+  assert.equal(
+    resolveTimelineNarration('s8', s8Obt, 'zh', { loopFrac: 0.62, isScrubbing: false }),
+    resolveTimelineNarration('s8', s8Obt, 'zh', { loopFrac: 0.64, isScrubbing: false }),
+    's8 obtuse auto-play subtitle flickered',
+  );
+
+  // Scrubbing s0 quantizes x to 0.5 GB increments so displayed cost matches x identically
+  const s0Scrub = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.15066, isScrubbing: true });
+  assert.ok(s0Scrub.includes('x = 3 GB') && s0Scrub.includes('$300') && s0Scrub.includes('$580') && !s0Scrub.includes('$301'), `s0 scrub quantization mismatch: ${s0Scrub}`);
+
+  // 60° intersecting lines through origin emit exact √3 surd labels
+  const ang60 = evaluateLocus('angle', { x: 1, y: 1 }, {
+    L1: { A: 0, B: 1, C: 0 },
+    L2: { A: Math.sqrt(3), B: -1, C: 0 },
+  });
+  assert.equal(ang60.valid, true);
+  const angLbls = ang60.lines.map((l) => l.label).join(' | ');
+  assert.ok(angLbls.includes('√3') && !angLbls.includes('0.866'), `Expected √3 surd labels at 60°, got: ${angLbls}`);
+
+  // locusMethod enum alias normalization
+  assert.equal(parseDeepLink('?s=6&locusMethod=dist').stateOverrides.locusMethod, 'dist');
+  assert.equal(parseDeepLink('?s=6&locusMethod=algebra').stateOverrides.locusMethod, 'dist');
+  assert.equal(parseDeepLink('?s=6&locusMethod=geom').stateOverrides.locusMethod, 'geo');
+
+  // All 5 Paper 1 long questions include bilingual markingPoints
+  assert.equal(LONG_QUESTIONS.length, 5);
+  for (const lq of LONG_QUESTIONS) {
+    assert.ok(Array.isArray(lq.markingPoints?.zh) && lq.markingPoints.zh.length >= 1, `missing zh markingPoints on ${lq.id}`);
+    assert.ok(Array.isArray(lq.markingPoints?.en) && lq.markingPoints.en.length >= 1, `missing en markingPoints on ${lq.id}`);
+  }
+
+  // P1-7 Apollonius ZH hint wording fix
+  const apCue = resolveTutorCue('s6', { ...s6.init(), mode: 'apollonius', locusRatio: 2 }, 'zh');
+  const apStr = JSON.stringify(apCue);
+  assert.ok(apStr.includes('係數同為') && apStr.includes('唔會對消') && !apStr.includes('係數唔相等對消'), `Unexpected Apollonius ZH cue: ${apStr}`);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2568,4 +2637,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 86 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 89 ? 0 : 1);
