@@ -48,6 +48,7 @@ import {
   solveCircleLineTangent,
   solveExternalTangents,
   analyzeTriangleCentres,
+  analyzeRightTriangleCircles,
   footOfPerpendicular,
   checkAspectEqual,
   reduceLinearCoeffs,
@@ -79,8 +80,6 @@ import {
 import {
   resolveLabSubtitle,
   resolveTutorCue,
-  SLIDER_NARRATION_KEYS,
-  resolveSliderNarration,
   resolveTimelineNarration,
 } from '../src/tutorCues.js';
 import { SCENES } from '../src/scenes.js';
@@ -852,41 +851,18 @@ defineTest('MAT-029', 'checkAspectEqual equal-aspect sx === sy enforcement', () 
 });
 
 // MAT-030: Cross-module SSOT consistency with QUIZ_BANK in mathmapBridge.js
-defineTest('MAT-030', 'SSOT engine answers QUIZ_BANK items consistently without hardcoding', () => {
-  assert.equal(QUIZ_BANK.length, 24);
-
-  // Q1: 2x - y + 3 = 0 perp to x + 2y - 4 = 0
+defineTest('MAT-030', 'SSOT engine answers pure-geometry QUIZ_BANK items consistently without hardcoding', () => {
+  assert.equal(QUIZ_BANK.length, 20);
   const q1 = classifyGeneralLines({ A: 2, B: -1, C: 3 }, { A: 1, B: 2, C: -4 });
   assert.equal(q1.perpendicular, true);
-  const q1Trap = classifyGeneralLines({ A: 2, B: -1, C: 3 }, { A: 2, B: 1, C: -1 });
-  assert.equal(q1Trap.perpendicular, false);
-
-  // Q2: ax + 3y - 6 = 0 & 4x + 6y - 12 = 0 coincident => a = 2
+  assert.equal(classifyGeneralLines({ A: 2, B: -1, C: 3 }, { A: 2, B: 1, C: -1 }).perpendicular, false);
   assert.equal(classifyGeneralLines({ A: 2, B: 3, C: -6 }, { A: 4, B: 6, C: -12 }).classification, 'coincident');
   assert.equal(classifyGeneralLines({ A: 1, B: 3, C: -6 }, { A: 4, B: 6, C: -12 }).classification, 'unique');
-
-  // Q3: y = -2(x + 3)^2 + 7 => vertex (-3, 7), opens down
-  const q3 = analyzeParabola(-2, -3, 7);
-  assert.deepEqual(q3.vertex, { x: -3, y: 7 });
-  assert.equal(q3.opens, 'down');
-
-  // Q4: f(2(x - 3)) => h = 3, b = 2 => horizFactor = 0.5, right shift 3
-  const q4 = transformPoint(4, 10, { a: 1, b: 2, h: 3, k: 0 });
-  assert.equal(q4.horizFactor, 0.5);
-  assert.equal(q4.x, 5); // 3 + 4/2
-
-  // Q5: log2 y = 3 log2 x + 2 => y = 4 x^3 (at x=8, y=4*512=2048 => v=3*3+2=11)
-  const q5 = validateLogPoint(8, 2048, 2, 'loglog');
-  assert.equal(q5.valid, true);
-  approx(q5.v, 3 * q5.u + 2, 1e-12);
-
-  // Q7: 2x^2 + 2y^2 - 8x + 12y - 10 = 0 => center (2, -3)
   const q7 = analyzeGeneralCircle(-8, 12, -10, 2);
   assert.deepEqual(q7.center, { x: 2, y: -3 });
-
-  // Q11: M(5,7), N(6,8), PM = MN = sqrt(2) => circle (x-5)^2 + (y-7)^2 = 2
   const q11 = evaluateLocus('circle', { x: 6, y: 8 }, { A: { x: 5, y: 7 }, r: Math.SQRT2, tol: 1e-9 });
   assert.equal(q11.onLocus, true);
+  assert.ok(QUIZ_BANK.some((q) => q.id === 'q25_thales_excl'), 'Expected V5.0 Thales excluded-endpoint quiz item');
 });
 
 // MAT-031: formatGeneralCircle formatting & leading coefficient preservation
@@ -1078,8 +1054,8 @@ defineTest('MAT-038', 'buildDeepLink and parseDeepLink preserve preset, base, co
 });
 
 // MAT-039: QUIZ_BANK V3.1 HKDSE marking metadata completeness
-defineTest('MAT-039', 'All 24 QUIZ_BANK items include F/NF level, marks, and bilingual markingPoints', () => {
-  assert.equal(QUIZ_BANK.length, 24);
+defineTest('MAT-039', 'All 20 QUIZ_BANK items include F/NF level, marks, and bilingual markingPoints', () => {
+  assert.equal(QUIZ_BANK.length, 20);
   for (const item of QUIZ_BANK) {
     assert.ok(item.level === 'F' || item.level === 'NF', `${item.id} invalid level`);
     assert.ok(typeof item.marks === 'string' && item.marks.length > 0, `${item.id} missing marks`);
@@ -1153,79 +1129,31 @@ defineTest('MAT-042', 'computeSmartDodge steps aside and lowers opacity near bot
 });
 
 // MAT-043: Zero-DOM SSOT resolveTutorCue coverage across S0-S9 and trap detection
-defineTest('MAT-043', 'resolveTutorCue aligns strictly with mathEngine across all 10 stations in zh & en', () => {
-  const s0Trap = resolveTutorCue('s0', { rateA: 60, baseB: 400, rateB: 100, x: 5 }, 'zh', null);
-  assert.equal(s0Trap.cueId, 's0-neg-trap');
-  assert.equal(s0Trap.trap, true);
-  assert.equal(s0Trap.mood, 'warn');
-
-  const s2Wait = resolveTutorCue('s2', { phase: 'q', qChoice: 0 }, 'zh', null);
-  assert.equal(s2Wait.cueId, 's2-q-wait');
-  assert.equal(s2Wait.mood, 'think');
-  assert.equal(s2Wait.trap, false);
-
-  const s2Par = resolveTutorCue('s2', { phase: 'q', qChoice: 1 }, 'en', null);
-  assert.equal(s2Par.cueId, 's2-q-parallel');
-  assert.equal(s2Par.trap, true);
-  assert.equal(s2Par.mood, 'warn');
-
-  const s2Ok = resolveTutorCue('s2', { phase: 'q', qChoice: 2 }, 'zh', null);
-  assert.equal(s2Ok.cueId, 's2-perp-ok');
-  assert.equal(s2Ok.mood, 'eureka');
-  approx(s2Ok.worldTarget.x, 1.2, 1e-6, 'S2 B intersection x');
-  approx(s2Ok.worldTarget.y, 1.6, 1e-6, 'S2 B intersection y');
-
-  const s2Recip = resolveTutorCue('s2', { phase: 'q', qChoice: 3 }, 'en', null);
-  assert.equal(s2Recip.cueId, 's2-q-pos-recip');
-  assert.equal(s2Recip.trap, true);
-  approx(s2Recip.worldTarget.x, 0, 1e-6, 'S2 C intersection x');
-  approx(s2Recip.worldTarget.y, 1, 1e-6, 'S2 C intersection y');
-
-  const s2Trap = resolveTutorCue('s2', { phase: 'perp', m2: -0.5 }, 'zh', null);
-  assert.equal(s2Trap.cueId, 's2-sign-trap');
-  assert.equal(s2Trap.trap, true);
-  approx(s2Trap.worldTarget.x, 0, 1e-6, 'S2 perp trap intersection x');
-  approx(s2Trap.worldTarget.y, 1, 1e-6, 'S2 perp trap intersection y');
-
-  const s3Oob = resolveTutorCue('s3', { phase: 'garden', x: 12.5 }, 'en', null);
-  assert.equal(s3Oob.cueId, 's3-garden-oob');
-  assert.equal(s3Oob.trap, true);
-
-  const s4OrderTrap = resolveTutorCue('s4', { phase: 'order', order: ['up3', 'str2', 'r2'] }, 'zh', null);
-  assert.equal(s4OrderTrap.cueId, 's4-order-trap');
-  assert.equal(s4OrderTrap.trap, true);
-
-  const s5DomainTrap = resolveTutorCue('s5', { dataset: 'exp', sx: 'log', sy: 'log', base: 10 }, 'en', null);
-  assert.equal(s5DomainTrap.cueId, 's5-domain-excluded');
-  assert.equal(s5DomainTrap.trap, true);
-
-  const s7Lead2 = resolveTutorCue('s7', { phase: 'general', leadCoeff: 2, D: -4, E: -6, F: -4 }, 'zh', null);
-  assert.equal(s7Lead2.cueId, 's7-lead2-trap');
-  assert.equal(s7Lead2.trap, true);
-
-  const s7k0 = resolveTutorCue('s7', { phase: 'general', leadCoeff: 0 }, 'zh', null);
-  assert.equal(s7k0.cueId, 's7-k0-trap');
-  assert.equal(s7k0.trap, true);
-
-  const s8Obtuse = resolveTutorCue('s8', { ax: 0, ay: 0, bx: 6, by: 0, cx: -1, cy: 2.5, active: 'H' }, 'en', null);
-  assert.equal(s8Obtuse.trap, true);
-  assert.equal(s8Obtuse.mood, 'warn');
-
-  const s8Equil = resolveTutorCue('s8', { ax: 0, ay: 0, bx: 4, by: 0, cx: 2, cy: 2 * Math.sqrt(3) }, 'zh', null);
-  assert.equal(s8Equil.cueId, 's8-equil');
-  assert.equal(s8Equil.mood, 'eureka');
-
-  const mockHandles = Array.from({ length: 10 }, (_, idx) => ({ id: idx, x: 100 + idx * 40, y: 180 + idx * 5 }));
-  const s9Hover = resolveTutorCue('s9', { selected: 2 }, 'zh', null, { handles: mockHandles, hoverNode: 4 });
-  assert.deepEqual(s9Hover.screenTarget, { x: mockHandles[4].x, y: mockHandles[4].y });
-
-  for (const sid of ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9']) {
-    const cue = resolveTutorCue(sid, {}, 'zh', null, { handles: mockHandles });
-    assert.ok(cue.title?.zh && cue.title?.en, `${sid} missing bilingual title`);
-    assert.equal(cue.hints?.length, 2, `${sid} must provide 2 progressive hints`);
-    assert.ok(cue.hints[0].zh && cue.hints[0].en && cue.hints[1].zh && cue.hints[1].en, `${sid} hints incomplete`);
-    assert.ok(cue.teacherQuestion?.zh && cue.teacherQuestion?.en, `${sid} teacherQuestion incomplete`);
+defineTest('MAT-043', 'resolveTutorCue aligns strictly with mathEngine across all 7 V5.0 stations in zh & en', () => {
+  for (const sc of SCENES) {
+    const st = sc.init();
+    for (const lang of ['zh', 'en']) {
+      const cue = resolveTutorCue(sc.id, st, lang, null);
+      assert.ok(cue && typeof cue.shortTip === 'string' && cue.shortTip.length > 0, `${sc.id} (${lang}) missing shortTip`);
+      assert.ok(typeof cue.deepTip === 'string' && cue.deepTip.length > 0, `${sc.id} (${lang}) missing deepTip`);
+    }
   }
+  const s3Trap = resolveTutorCue('s3', { phase: 'perp', m1: 0.5, m2: -0.5 }, 'zh', null);
+  assert.equal(s3Trap.cueId, 's3-sign-trap');
+  assert.equal(s3Trap.trap, true);
+  assert.equal(s3Trap.mood, 'warn');
+
+  const s3Ok = resolveTutorCue('s3', { phase: 'perp', m1: 0.5, m2: -2 }, 'en', null);
+  assert.equal(s3Ok.cueId, 's3-perp-ok');
+  assert.equal(s3Ok.mood, 'eureka');
+
+  const s4Trap = resolveTutorCue('s4', { phase: 'general', D: -8, E: 12, F: -10, leadCoeff: 2 }, 'zh', null);
+  assert.equal(s4Trap.cueId, 's4-lead-trap');
+  assert.equal(s4Trap.trap, true);
+
+  const s6Obt = resolveTutorCue('s6', { ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5 }, 'en', null);
+  assert.equal(s6Obt.trap, true);
+  assert.ok(s6Obt.shortTip.includes('O & H'));
 });
 
 // MAT-044: Deep Link tutor=0/1 allowlist round-trip
@@ -1324,95 +1252,67 @@ defineTest('MAT-047', 'V2.6 Deep Link allowlist supports view, tour, info, and e
 });
 
 // MAT-048: resolveTutorCue reacts dynamically to V2.6 editable scene parameters
-defineTest('MAT-048', 'resolveTutorCue tracks custom c1, m1, fenceLen, deltaK, and lineM dynamically', () => {
-  const s1Co = resolveTutorCue('s1', { m2: 1, c1: 3, c2: 3 }, 'zh', null);
-  assert.equal(s1Co.cueId, 's1-coincident');
-
-  const s2Perp = resolveTutorCue('s2', { m1: 2, m2: -0.5, x1: 0, y1: 0, x2: 2, y2: 4 }, 'zh', null);
-  assert.equal(s2Perp.cueId, 's2-perp-ok');
-
-  const s2NotTrap = resolveTutorCue('s2', { m1: 1, m2: -1, x1: 0, y1: 0, x2: 1, y2: 1 }, 'zh', null);
-  assert.equal(s2NotTrap.cueId, 's2-perp-ok');
-
-  const s3Custom = resolveTutorCue('s3', { phase: 'delta', deltaA: -1, deltaK: 6, L: 10 }, 'zh', null);
-  assert.equal(s3Custom.trap, true);
-  assert.equal(s3Custom.cueId, 's3-delta-none');
-
-  const s3Tan = resolveTutorCue('s3', { phase: 'delta', deltaA: -1, deltaK: 6, L: 6 }, 'zh', null);
-  assert.equal(s3Tan.cueId, 's3-delta-tan');
-
-  const s3GardenMax = resolveTutorCue('s3', { phase: 'garden', fenceLen: 40, x: 10 }, 'zh', null);
-  assert.equal(s3GardenMax.cueId, 's3-garden-max');
-
-  const s7Tan = resolveTutorCue('s7', { phase: 'line', cx: 0, cy: 0, r: 5, lineM: 0, lineB: 5 }, 'en', null);
-  assert.equal(s7Tan.cueId, 's7-line-tangent');
+defineTest('MAT-048', 'resolveTutorCue tracks custom S3 slopes, S4 leadCoeff, S5 phases & S6 triangle types dynamically', () => {
+  const s3Perp = resolveTutorCue('s3', { phase: 'perp', m1: 2, m2: -0.5 }, 'zh', null);
+  assert.equal(s3Perp.cueId, 's3-perp-ok');
+  const s4Imag = resolveTutorCue('s4', { phase: 'general', D: -6, E: -8, F: 35, leadCoeff: 1 }, 'en', null);
+  assert.equal(s4Imag.trap, true);
+  assert.ok(s4Imag.shortTip.includes('r² < 0'));
+  const s5In = resolveTutorCue('s5', { phase: 'incircle', rtB: 6, rtC: 8 }, 'zh', null);
+  assert.ok(s5In.shortTip.includes('斜邊'));
+  const s6Eq = resolveTutorCue('s6', { ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3) }, 'en', null);
+  assert.equal(s6Eq.mood, 'eureka');
+  assert.ok(s6Eq.shortTip.includes('All 4 coincide'));
+  const s6Rt = resolveTutorCue('s6', { ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8 }, 'en', null);
+  assert.ok(!/coincide/i.test(s6Rt.shortTip), `Right triangle must not claim equilateral: ${s6Rt.shortTip}`);
 });
 
 // MAT-049: V2.6 SCENES metadata completeness (1-10, F/NF/ALL, A-D modes, i-v presets, buildLabControls)
-defineTest('MAT-049', 'All 10 SCENES satisfy V2.6 dockTitle, level, modes, presets, and buildLabControls contracts', () => {
-  assert.equal(SCENES.length, 10, 'SCENES must have 10 stations');
+defineTest('MAT-049', 'All 7 V5.0 SCENES satisfy pure-geometry, equal-aspect, unified scenarios, <=3 telemetry & buildLabControls contracts', () => {
+  assert.equal(SCENES.length, 7, 'V5.0 SCENES must have 7 stations');
   SCENES.forEach((sc, idx) => {
-    assert.ok(['F', 'NF', 'ALL'].includes(sc.level), `${sc.id} level must be F, NF, or ALL`);
+    assert.equal(sc.isGeometric, true, `${sc.id} must be isGeometric: true`);
     assert.ok(sc.dockTitle?.zh && sc.dockTitle?.en, `${sc.id} missing bilingual dockTitle`);
-    assert.ok(Array.isArray(sc.modes) && sc.modes.length >= 2 && sc.modes.length <= 7, `${sc.id} must define 2..7 modes`);
-    sc.modes.forEach((m) => {
-      assert.ok(m.id && m.label?.zh && m.label?.en, `${sc.id} mode ${m.id} missing label`);
-      assert.equal(typeof m.isActive, 'function', `${sc.id} mode ${m.id} missing isActive`);
-      assert.equal(typeof m.apply, 'function', `${sc.id} mode ${m.id} missing apply`);
-    });
-    assert.ok(Array.isArray(sc.presets) && sc.presets.length >= 3 && sc.presets.length <= 9, `${sc.id} presets count out of 3..9`);
-    const pIds = new Set(sc.presets.map((p) => p.id));
-    assert.equal(pIds.size, sc.presets.length, `${sc.id} duplicate preset IDs`);
-    sc.presets.forEach((p) => {
-      assert.ok(p.label?.zh && p.label?.en, `${sc.id} preset ${p.id} missing bilingual label`);
+    assert.ok(Array.isArray(sc.modes) && sc.modes.length === 0, `${sc.id} must use unified scenarios (modes: [])`);
+    assert.ok(Array.isArray(sc.scenarios) && sc.scenarios.length >= 3 && sc.scenarios.length <= 4, `${sc.id} scenarios count out of 3..4`);
+    assert.deepEqual(sc.presets, sc.scenarios, `${sc.id} presets must alias scenarios`);
+    const pIds = new Set(sc.scenarios.map((p) => p.id));
+    assert.equal(pIds.size, sc.scenarios.length, `${sc.id} duplicate scenario IDs`);
+    sc.scenarios.forEach((p) => {
+      assert.ok(p.label?.zh && p.label?.en, `${sc.id} scenario ${p.id} missing bilingual label`);
     });
     assert.equal(typeof sc.buildLabControls, 'function', `${sc.id} (${idx}) missing buildLabControls`);
+    assert.equal(typeof sc.render, 'function', `${sc.id} missing uniform render wrapper`);
+    for (const lang of ['zh', 'en']) {
+      const tele = sc.getTelemetry(sc.init(), lang);
+      assert.ok(Array.isArray(tele) && tele.length >= 1 && tele.length <= 3, `${sc.id} (${lang}) telemetry must be 1..3 lines`);
+    }
   });
 });
 
 // MAT-050: resolveLabSubtitle SSOT dynamic updates for circle, locus, bilingual & Teacher Mode
-defineTest('MAT-050', 'resolveLabSubtitle dynamically tracks s7/s6 presets and Teacher Mode without stale copy', () => {
-  const s7 = SCENES[7];
+defineTest('MAT-050', 'resolveLabSubtitle dynamically tracks V5.0 s4/s2/s5/s6 scenarios without stale copy', () => {
+  const s4 = SCENES[4];
+  const s2 = SCENES[2];
+  const s5 = SCENES[5];
   const s6 = SCENES[6];
   const stateFor = (sc, pid) => {
-    const pr = sc.presets.find((p) => p.id === pid);
-    assert.ok(pr, `Missing preset ${pid}`);
+    const pr = sc.scenarios.find((p) => p.id === pid);
+    assert.ok(pr, `Missing scenario ${pid}`);
     return { ...sc.init(), ...pr.vals, activePreset: pid };
   };
-
-  const stdZh = resolveLabSubtitle('s7', stateFor(s7, 's7-std'), 'zh');
-  assert.ok(stdZh.includes('(3, 4)') && stdZh.includes('r = 5'), `Unexpected s7-std zh: ${stdZh}`);
-
-  const lead2Zh = resolveLabSubtitle('s7', stateFor(s7, 's7-lead2'), 'zh');
-  assert.ok(lead2Zh.includes('(2, -3)') && lead2Zh.includes('4.24'), `Unexpected s7-lead2 zh: ${lead2Zh}`);
-  assert.ok(!lead2Zh.includes('(3, 4)') && !lead2Zh.includes('r = 5'), `Stale s7-std copy in s7-lead2: ${lead2Zh}`);
-
-  const lead2En = resolveLabSubtitle('s7', stateFor(s7, 's7-lead2'), 'en');
-  assert.ok(lead2En.includes('(2, -3)') && lead2En.includes('4.24'), `Unexpected s7-lead2 en: ${lead2En}`);
-
-  const ptZh = resolveLabSubtitle('s7', stateFor(s7, 's7-point'), 'zh');
-  assert.ok(ptZh.includes('點圓') && ptZh.includes('r² = 0'), `Unexpected s7-point zh: ${ptZh}`);
-
-  const imagEn = resolveLabSubtitle('s7', stateFor(s7, 's7-imag'), 'en');
-  assert.ok(imagEn.includes('No real locus') && imagEn.includes('< 0'), `Unexpected s7-imag en: ${imagEn}`);
-
-  const tanZh = resolveLabSubtitle('s7', stateFor(s7, 's7-vert-tangent'), 'zh');
-  assert.ok(tanZh.includes('相切') && tanZh.includes('(5, 0)'), `Unexpected s7-vert-tangent zh: ${tanZh}`);
-
-  const s7Teacher = resolveLabSubtitle('s7', stateFor(s7, 's7-std'), 'zh', { teacherMode: true });
-  assert.ok(s7Teacher.length > 8 && !s7Teacher.includes('(3, 4)') && !s7Teacher.includes('r = 5'), `Teacher prompt leaked answers: ${s7Teacher}`);
-
-  const bisZh = resolveLabSubtitle('s6', stateFor(s6, 's6-bisector'), 'zh');
-  assert.ok(bisZh.includes('PA = PB') || bisZh.includes('x = 3'), `Unexpected s6-bisector zh: ${bisZh}`);
-
-  const cirEn = resolveLabSubtitle('s6', stateFor(s6, 's6-circle'), 'en');
-  assert.ok(cirEn.includes('x² + y² = 9') && !cirEn.includes('PA = PB'), `Unexpected s6-circle en: ${cirEn}`);
-
-  const angZh = resolveLabSubtitle('s6', stateFor(s6, 's6-angle'), 'zh');
-  assert.ok(angZh.includes('一對互相垂直的角平分線'), `Unexpected s6-angle zh: ${angZh}`);
-
-  const parEn = resolveLabSubtitle('s6', stateFor(s6, 's6-parallel'), 'en');
-  assert.ok(parEn.includes('y = 4') && parEn.includes('y = 0') && !parEn.includes('PA = PB'), `Unexpected s6-parallel en: ${parEn}`);
+  const stdZh = resolveLabSubtitle('s4', stateFor(s4, 'g4-general'), 'zh');
+  assert.ok(stdZh.includes('(3, 4)') && stdZh.includes('5'), `Unexpected g4-general zh: ${stdZh}`);
+  const lead2Zh = resolveLabSubtitle('s4', stateFor(s4, 'g4-lead2'), 'zh');
+  assert.ok(lead2Zh.includes('k = 2'), `Unexpected g4-lead2 zh: ${lead2Zh}`);
+  const k0En = resolveLabSubtitle('s4', { ...s4.init(), phase: 'general', D: -4, E: -6, F: -4, leadCoeff: 0 }, 'en');
+  assert.ok(k0En.includes('k = 0') && k0En.includes('not a circle'), `Unexpected k=0 en: ${k0En}`);
+  const bisZh = resolveLabSubtitle('s2', stateFor(s2, 'g2-bisector'), 'zh');
+  assert.ok(bisZh.includes('PA') && bisZh.includes('PB'), `Unexpected g2-bisector zh: ${bisZh}`);
+  const inEn = resolveLabSubtitle('s5', stateFor(s5, 'g5-incircle'), 'en');
+  assert.ok(inEn.includes('R = 5') && inEn.includes('r = 2'), `Unexpected g5-incircle en: ${inEn}`);
+  const obtEn = resolveLabSubtitle('s6', stateFor(s6, 'g6-obtuse'), 'en');
+  assert.ok(obtEn.includes('O & H') && obtEn.includes('outside'), `Unexpected g6-obtuse en: ${obtEn}`);
 });
 
 // MAT-051: Option 1A Row 3 preset labels strip P1-P8 prefixes while keeping pedagogy metadata
@@ -1449,21 +1349,19 @@ defineTest('MAT-053', 'UI_TEXT keys match identically, GLOSSARY & PAST_PAPER_SLO
   const zhKeys = Object.keys(UI_TEXT.zh).sort();
   const enKeys = Object.keys(UI_TEXT.en).sort();
   assert.deepEqual(zhKeys, enKeys, 'UI_TEXT.zh and UI_TEXT.en must have identical key sets');
-
-  assert.ok(GLOSSARY.some((g) => g.zh === '一對互相垂直的角平分線'), 'GLOSSARY bisector disambiguation missing');
-  assert.ok(GLOSSARY.some((g) => g.en === 'Centroid (divides each median 2:1)'), 'GLOSSARY EN Centroid alignment missing');
-
-  assert.ok(PAST_PAPER_SLOTS.length >= 9, 'PAST_PAPER_SLOTS must cover S0..S8');
+  assert.ok(GLOSSARY.some((g) => g.zh.includes('角平分線')), 'GLOSSARY bisector entry missing');
+  assert.ok(GLOSSARY.some((g) => g.en.includes('Centroid') && g.en.includes('2:1')), 'GLOSSARY EN Centroid alignment missing');
+  assert.equal(PAST_PAPER_SLOTS.length, 4, 'V5.0 PAST_PAPER_SLOTS covers 4 core geometry stations');
   for (const slot of PAST_PAPER_SLOTS) {
     assert.ok(['intro', 'verified', 'pending'].includes(slot.verifiedStatus), `Invalid verifiedStatus on ${slot.id}`);
-    assert.ok(typeof slot.verifiedRefs?.zh === 'string' && slot.verifiedRefs.zh.trim().length > 0, `Missing zh verifiedRefs on ${slot.id}`);
-    assert.ok(typeof slot.verifiedRefs?.en === 'string' && slot.verifiedRefs.en.trim().length > 0, `Missing en verifiedRefs on ${slot.id}`);
-    assert.equal(/[\u4e00-\u9fff]/.test(slot.verifiedRefs.en), false, `CJK leak in EN verifiedRefs on ${slot.id}: ${slot.verifiedRefs.en}`);
+    assert.ok(slot.stationIdx >= 0 && slot.stationIdx < 7, `Invalid stationIdx on ${slot.id}`);
+    assert.ok(slot.verifiedRefs?.zh && slot.verifiedRefs?.en, `Missing verifiedRefs on ${slot.id}`);
+    assert.equal(/[\u4e00-\u9fff]/.test(slot.verifiedRefs.en), false, `CJK leak in EN verifiedRefs on ${slot.id}`);
   }
-
   for (const q of QUIZ_BANK) {
-    assert.ok(q.zh.q.startsWith('第 '), `Quiz ${q.id} zh question should start with "第 ": ${q.zh.q}`);
-    assert.ok(q.en.q.startsWith('Station '), `Quiz ${q.id} en question should start with "Station ": ${q.en.q}`);
+    assert.ok(typeof q.zh.q === 'string' && q.zh.q.trim().length >= 8, `Quiz ${q.id} zh question too short: ${q.zh.q}`);
+    assert.ok(typeof q.en.q === 'string' && q.en.q.trim().length >= 8, `Quiz ${q.id} en question too short: ${q.en.q}`);
+    assert.ok(q.stationIdx >= 0 && q.stationIdx < 7, `Quiz ${q.id} stationIdx out of V5.0 range: ${q.stationIdx}`);
   }
 });
 
@@ -1522,64 +1420,50 @@ defineTest('MAT-055', 'solveExternalTangents resolves 2024 P1 Q17 concyclic area
 });
 
 // MAT-056: V2.8 q16-q19 past-paper SSOT verification + all 24 quiz hints non-empty bilingual
-defineTest('MAT-056', 'QUIZ_BANK q16-q19 verified via SSOT and all 24 items carry non-empty bilingual hints', () => {
-  assert.equal(QUIZ_BANK.length, 24);
+defineTest('MAT-056', 'QUIZ_BANK q16-q19 verified via SSOT and all 20 items carry non-empty bilingual hints', () => {
+  assert.equal(QUIZ_BANK.length, 20);
   for (const q of QUIZ_BANK) {
     assert.ok(typeof q.hint?.zh === 'string' && q.hint.zh.trim().length >= 8, `Missing zh hint on ${q.id}`);
     assert.ok(typeof q.hint?.en === 'string' && q.hint.en.trim().length >= 8, `Missing en hint on ${q.id}`);
   }
-  // q16: 2016 P2 Q26 C on x - 2y = 0 with AC = BC, A(9,-2), B(-1,8) -> C(2,1)
   const q16 = evaluateLocus('bisector', { x: 2, y: 1 }, { A: { x: 9, y: -2 }, B: { x: -1, y: 8 }, tol: 1e-9 });
   assert.equal(q16.onLocus, true);
-  // q17: 2017 P2 Q27 circle centre (3, 2) on x + 2y + k = 0 -> k = -7
   const q17c = analyzeGeneralCircle(-6, -4, -87, 1);
   assert.deepEqual({ h: q17c.h, k: q17c.k }, { h: 3, k: 2 });
   assert.equal(-(q17c.h + 2 * q17c.k), -7);
-  // q19: 2023 P2 Q26 9x+12y-37=0 & 12x+16y+85=0 parallel midline
   const q19 = evaluateLocus('midline', { x: 1, y: -0.5 }, { L1: { A: 9, B: 12, C: -37 }, L2: { A: 12, B: 16, C: 85 } });
   assert.equal(q19.valid, true);
 });
 
 // MAT-057: LOCUS_QUICK_REF 6-row table, ROUTES R5, and all-verified s6/s7/s8 Exam Index metadata
-defineTest('MAT-057', 'LOCUS_QUICK_REF has 6 mapped presets, ROUTES includes R5 [6,7,8], and s6-s8 Exam Index verified', () => {
-  assert.equal(LOCUS_QUICK_REF.length, 6);
-  const s6PresetIds = new Set(SCENES[6].presets.map((p) => p.id));
+defineTest('MAT-057', 'LOCUS_QUICK_REF has 5 core mapped presets (no Parabola) and Exam Index verified', () => {
+  assert.equal(LOCUS_QUICK_REF.length, 5);
   for (const row of LOCUS_QUICK_REF) {
-    assert.ok(s6PresetIds.has(row.presetId), `LOCUS_QUICK_REF invalid presetId: ${row.presetId}`);
+    assert.ok(row.sceneIdx >= 0 && row.sceneIdx < SCENES.length, `Invalid sceneIdx on ${row.typeNo}`);
+    assert.equal(row.stationIdx, row.sceneIdx, `stationIdx must match sceneIdx on ${row.typeNo}`);
+    const ids = new Set(SCENES[row.sceneIdx].scenarios.map((p) => p.id));
+    assert.ok(ids.has(row.presetId), `LOCUS_QUICK_REF invalid presetId: ${row.presetId}`);
     assert.ok(row.condZh && row.condEn && row.shapeZh && row.shapeEn && row.trapZh && row.trapEn && row.eq);
   }
-  assert.equal(ROUTES.length, 5);
-  assert.equal(ROUTES[4].id, 'R5');
-  assert.deepEqual(ROUTES[4].nodes, [6, 7, 8]);
-  for (const id of ['s6', 's7', 's8']) {
+  for (const id of ['s2', 's4', 's6']) {
     const slot = PAST_PAPER_SLOTS.find((x) => x.id === id);
     assert.equal(slot?.verifiedStatus, 'verified', `${id} must have verifiedStatus='verified'`);
   }
 });
 
 // MAT-058: V2.8 resolveLabSubtitle & resolveTutorCue cover all new S6/S7/S8 modes and Teacher Mode hiding
-defineTest('MAT-058', 'V2.8 cues and subtitles cover S6 diameter/midline/parabola, S7 cross presets, and S8 2019 incentre', () => {
+defineTest('MAT-058', 'V5.0 subtitles cover S2 4 core loci, S5 Thales/concyclic/chord/incircle & S6 obtuse/equilateral', () => {
+  const s2 = SCENES[2];
+  const s5 = SCENES[5];
   const s6 = SCENES[6];
-  const s7 = SCENES[7];
-  const s8 = SCENES[8];
-  const stFor = (sc, pid) => ({ ...sc.init(), ...sc.presets.find((p) => p.id === pid).vals, activePreset: pid });
-
-  const s6Diam = resolveLabSubtitle('s6', stFor(s6, 's6-diameter'), 'zh');
-  assert.ok(s6Diam.includes('90°') && s6Diam.includes('剔除'), `s6-diameter subtitle fail: ${s6Diam}`);
-  const s6Mid = resolveLabSubtitle('s6', stFor(s6, 's6-midline'), 'en');
-  assert.ok(s6Mid.includes('2018') && s6Mid.includes('align'), `s6-midline subtitle fail: ${s6Mid}`);
-  const s6Para = resolveLabSubtitle('s6', stFor(s6, 's6-parabola'), 'zh');
-  assert.ok(s6Para.includes('拋物線') && s6Para.includes('(x − 3)²'), `s6-parabola subtitle fail: ${s6Para}`);
-
-  const s7Tan = resolveLabSubtitle('s7', stFor(s7, 's7-tangent-2024'), 'en');
-  assert.ok(s7Tan.includes('2024') && s7Tan.includes('102.1'), `s7-tangent-2024 subtitle fail: ${s7Tan}`);
-  const s7Chord = resolveLabSubtitle('s7', stFor(s7, 's7-chord-2017'), 'zh');
-  assert.ok(s7Chord.includes('2017') && s7Chord.includes('G(3, 2)'), `s7-chord-2017 subtitle fail: ${s7Chord}`);
-
-  const s8In = resolveLabSubtitle('s8', stFor(s8, 's8-2019-incentre'), 'zh');
-  assert.ok(s8In.includes('2019') && s8In.includes('8x − y − 60 = 0'), `s8-2019-incentre subtitle fail: ${s8In}`);
-  const s8Cue = resolveTutorCue('s8', stFor(s8, 's8-2019-incentre'), 'en');
-  assert.equal(s8Cue.cueId, 's8-2019-incentre');
+  const stFor = (sc, pid) => ({ ...sc.init(), ...sc.scenarios.find((p) => p.id === pid).vals, activePreset: pid });
+  assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-parallel'), 'en').includes('parallel') || resolveLabSubtitle('s2', stFor(s2, 'g2-parallel'), 'en').includes('Parallel'));
+  assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-angle'), 'zh').includes('角平分線'));
+  assert.ok(resolveLabSubtitle('s5', stFor(s5, 'g5-thales'), 'zh').includes('90°'));
+  assert.ok(resolveLabSubtitle('s5', stFor(s5, 'g5-concyclic'), 'en').includes('concyclic'));
+  assert.ok(resolveLabSubtitle('s5', stFor(s5, 'g5-chord'), 'en').includes('centre'));
+  assert.ok(resolveLabSubtitle('s5', stFor(s5, 'g5-incircle'), 'zh').includes('內切圓'));
+  assert.ok(resolveLabSubtitle('s6', stFor(s6, 'g6-equil'), 'en').includes('O = I = G = H'));
 });
 
 // MAT-059: V2.9 clampTutorPosition safe bounds & mobile 390x844 WhatsApp 76px safe zone
@@ -1900,14 +1784,13 @@ defineTest('MAT-071', 'SSOT engine verifies lq5_parabola_classic d(C, AB) = 8 wi
 });
 
 // MAT-072: V3.1 STATION_NOTES, LONG_QUESTIONS & QUESTION_FIGURE_IDS integrity
-defineTest('MAT-072', 'STATION_NOTES (s0-s9 + 6 s6 subTypes), LONG_QUESTIONS (5), and 6 bilingual SVG figures validate', () => {
-  for (let i = 0; i < 10; i++) {
+defineTest('MAT-072', 'STATION_NOTES (s0-s6), LONG_QUESTIONS (4), and 5 bilingual SVG figures validate', () => {
+  for (let i = 0; i < 7; i++) {
     const sid = `s${i}`;
     assert.ok(STATION_NOTES[sid]?.title?.zh && STATION_NOTES[sid]?.title?.en, `Missing ${sid} bilingual title`);
   }
-  assert.equal(STATION_NOTES.s6.subTypes.length, 6);
-  assert.equal(LONG_QUESTIONS.length, 5);
-  assert.equal(QUESTION_FIGURE_IDS.length, 6);
+  assert.equal(LONG_QUESTIONS.length, 4);
+  assert.equal(QUESTION_FIGURE_IDS.length, 5);
   for (const lq of LONG_QUESTIONS) {
     assert.ok(QUESTION_FIGURE_IDS.includes(lq.figureId), `${lq.id} unknown figureId`);
     assert.ok(lq.label?.zh && lq.label?.en && lq.steps?.zh?.length >= 1 && lq.steps?.en?.length >= 1);
@@ -1921,10 +1804,9 @@ defineTest('MAT-072', 'STATION_NOTES (s0-s9 + 6 s6 subTypes), LONG_QUESTIONS (5)
 });
 
 // MAT-073: Hotfix guard — cleanZero export, static M.* audit, exhaustive 10-scene render/telemetry sweep, and S3 delta formatting
-defineTest('MAT-073', 'cleanZero export, static M.* import audit, exhaustive 10-scene sweep, and S3 delta telemetry', () => {
+defineTest('MAT-073', 'cleanZero export, static M.* import audit, exhaustive 7-scene sweep & S3 line classification telemetry', () => {
   assert.equal(Object.is(cleanZero(-0), 0), true, 'cleanZero(-0) must return +0');
   assert.equal(Object.is(cleanZero(0), 0), true, 'cleanZero(0) must return +0');
-
   const srcDir = path.resolve(__dirname, '../src');
   const mKeys = new Set(Object.keys(MathEngineNS));
   for (const fname of fs.readdirSync(srcDir).filter((f) => f.endsWith('.js'))) {
@@ -1934,7 +1816,6 @@ defineTest('MAT-073', 'cleanZero export, static M.* import audit, exhaustive 10-
       assert.ok(mKeys.has(match[1]), `Unexported M.${match[1]} referenced in src/${fname}`);
     }
   }
-
   const stub = {
     save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
     fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
@@ -1944,50 +1825,28 @@ defineTest('MAT-073', 'cleanZero export, static M.* import audit, exhaustive 10-
     quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
     measureText: (s) => ({ width: String(s || '').length * 7 }),
   };
-
   let sweepCount = 0;
-  const runState = (sc, label, st) => {
+  const runState = (sc, st) => {
     for (const lang of ['zh', 'en']) {
       for (const teacherMode of [false, true]) {
         sweepCount++;
-        if (typeof sc.getTelemetry === 'function') sc.getTelemetry(st, lang, { teacherMode });
+        sc.getTelemetry(st, lang, { teacherMode });
         sc.render(stub, 960, 480, st, 1.5, lang, { teacherMode, showInfo: true, loopFrac: 0.35 });
         resolveLabSubtitle(sc.id, st, lang, { teacherMode });
         resolveTutorCue(sc.id, st, lang, sc._p || null, { handles: sc._handles || [] });
       }
     }
   };
-
   for (const sc of SCENES) {
-    runState(sc, 'init', sc.init());
-    for (const mode of (sc.modes || [])) {
-      const st = sc.init();
-      mode.apply(st);
-      runState(sc, `mode:${mode.id}`, st);
-    }
-    for (const pr of (sc.presets || [])) {
-      const st = { ...sc.init(), ...(pr.vals || {}), activePreset: pr.id };
-      runState(sc, `preset:${pr.id}`, st);
-    }
-    for (let bi = 0; bi < (sc.beats || []).length; bi++) {
-      const st = sc.init();
-      const b = sc.beats[bi];
-      if (typeof b.enter === 'function') b.enter(st);
-      runState(sc, `beat:${bi}`, st);
+    runState(sc, sc.init());
+    for (const pr of (sc.scenarios || [])) {
+      runState(sc, { ...sc.init(), ...(pr.vals || {}), activePreset: pr.id });
     }
   }
-  assert.ok(sweepCount >= 400, `Expected comprehensive sweep count, got ${sweepCount}`);
-
-  // Explicit S3 delta telemetry checks
+  assert.ok(sweepCount >= 120, `Expected comprehensive V5.0 sweep count, got ${sweepCount}`);
   const s3 = SCENES[3];
-  const t1 = s3.getTelemetry({ ...s3.init(), phase: 'delta', deltaA: 1, deltaK: -1, L: 2 }, 'zh').map((x) => x.t).join(' | ');
-  assert.ok(t1.includes('y = (x − 2)² − 1') && t1.includes('Δ = 12'), `Unexpected S3 delta (1,-1,2): ${t1}`);
-
-  const t2 = s3.getTelemetry({ ...s3.init(), phase: 'delta', deltaA: -1, deltaK: 0, L: 0 }, 'zh').map((x) => x.t).join(' | ');
-  assert.ok(t2.includes('y = −(x − 2)²') && !t2.includes('+ 0') && t2.includes('Δ = 0'), `Unexpected S3 delta (-1,0,0): ${t2}`);
-
-  const t3 = s3.getTelemetry({ ...s3.init(), phase: 'delta', deltaA: 0, deltaK: 3, L: 1 }, 'zh').map((x) => x.t).join(' | ');
-  assert.ok(t3.includes('a = 0'), `Expected S3 delta linear guard for a=0: ${t3}`);
+  const tInt = s3.getTelemetry({ ...s3.init(), phase: 'intersect', m1: 1, c1: 1, m2: -0.5, c2: 4 }, 'en').map((x) => x.t).join(' | ');
+  assert.ok(tInt.includes('(2, 3)'), `Unexpected S3 intersection telemetry: ${tInt}`);
 });
 
 // MAT-074: formatGeneralCircle handles k = 0 degenerate linear & negative leading coeffs cleanly
@@ -2040,9 +1899,9 @@ defineTest('MAT-075', 'reduceLinearCoeffs, reduced locus equations & coincident 
 });
 
 // MAT-076: Storage schema v4 lang persistence & v2/v3 legacy key backward compatibility
-defineTest('MAT-076', 'stateManager storage v4 lang persistence & legacy key compatibility', () => {
-  assert.equal(STORAGE_KEY, 'uniplus_mathsmap_v4_progress');
-  assert.equal(STORAGE_SCHEMA_VERSION, 4);
+defineTest('MAT-076', 'stateManager storage v5 lang migration without colliding retired 10-station indices', () => {
+  assert.equal(STORAGE_KEY, 'uniplus_mathsmap_v5_progress');
+  assert.equal(STORAGE_SCHEMA_VERSION, 5);
   const store = new Map();
   const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {
@@ -2055,33 +1914,21 @@ defineTest('MAT-076', 'stateManager storage v4 lang persistence & legacy key com
   });
   try {
     clearProgress();
-    assert.equal(loadProgress(['s0'], 24), null);
-
-    // Save v4 with lang: 'en'
+    assert.equal(loadProgress(['s0'], 20), null);
     assert.equal(saveProgress({ s0: 'visited' }, [1, null], { lang: 'en' }), true);
     const loaded1 = loadProgress(['s0'], 2);
-    assert.equal(loaded1.version, 4);
+    assert.equal(loaded1.version, 5);
     assert.equal(loaded1.lang, 'en');
     assert.equal(loaded1.mastery.s0, 'visited');
     assert.equal(loaded1.quizAnswers[0], 1);
 
-    // Subsequent save omitting opts.lang preserves saved lang: 'en'
-    assert.equal(saveProgress({ s0: 'mastered' }, [1, 2]), true);
-    const loaded2 = loadProgress(['s0'], 2);
-    assert.equal(loaded2.version, 4);
-    assert.equal(loaded2.lang, 'en');
-    assert.equal(loaded2.mastery.s0, 'mastered');
-    assert.equal(loaded2.quizAnswers[1], 2);
-
-    // Backward-compat read of legacy v2 key without version/lang
+    // Migrates lang from v4 key while resetting mastery/quizAnswers cleanly
     store.delete(STORAGE_KEY);
-    store.set('uniplus_point_journey_v2_progress', JSON.stringify({ mastery: { s0: 'explored' }, quizAnswers: [3] }));
-    const loadedLegacy = loadProgress(['s0'], 2);
-    assert.equal(loadedLegacy.version, 2);
-    assert.equal(loadedLegacy.lang, null);
-    assert.equal(loadedLegacy.mastery.s0, 'explored');
-    assert.equal(loadedLegacy.quizAnswers[0], 3);
-    assert.equal(loadedLegacy.quizAnswers[1], null);
+    store.set('uniplus_mathsmap_v4_progress', JSON.stringify({ version: 4, lang: 'en', mastery: { s0: 'mastered' }, quizAnswers: [3] }));
+    const loadedV4 = loadProgress(['s0'], 2);
+    assert.equal(loadedV4.lang, 'en');
+    assert.deepEqual(loadedV4.mastery, {});
+    assert.equal(loadedV4.quizAnswers[0], null);
   } finally {
     if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
     else delete globalThis.localStorage;
@@ -2139,7 +1986,7 @@ defineTest('MAT-078', 'parseDeepLink supports ?beat=1-based, ?still=1, locusRati
 });
 
 // MAT-079: V4.0 12 Verified DSE Locus Cards (6/4/1/1) & 10-Station Teacher Handbook
-defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s9 bilingual integrity', () => {
+defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s6 bilingual integrity', () => {
   assert.equal(DSE_LOCUS_CARDS.length, 12);
   const famCounts = { bisector: 0, circle: 0, angle: 0, mid: 0 };
   for (const c of DSE_LOCUS_CARDS) {
@@ -2150,8 +1997,7 @@ defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s9 
     assert.ok(c.source?.zh && c.source?.en && c.teacher?.zh && c.teacher?.en);
   }
   assert.deepEqual(famCounts, { bisector: 6, circle: 4, angle: 1, mid: 1 });
-
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 7; i++) {
     const sid = `s${i}`;
     const hb = TEACHER_HANDBOOK[sid];
     assert.ok(hb, `Missing TEACHER_HANDBOOK.${sid}`);
@@ -2161,8 +2007,6 @@ defineTest('MAT-079', 'DSE_LOCUS_CARDS (12, 6/4/1/1) & TEACHER_HANDBOOK s0–s9 
     assert.ok(getTeacherCue(sid, 0, {}, 'zh').length > 4);
     assert.ok(getTeacherCue(sid, 0, {}, 'en').length > 4);
   }
-  assert.ok(getTeacherCue('s6', 0, { activePreset: 's6-dse2015' }, 'zh').includes('A/B/C/D'));
-  assert.ok(getTeacherCue('s6', 0, { mode: 'apollonius' }, 'en').includes('Apollonius'));
 });
 
 // MAT-080: Tightened locus onLocus checks (bisector distToLine, Apollonius ratioDiff & exact presets)
@@ -2243,9 +2087,9 @@ defineTest('MAT-081', 'Viewport helpers maintain widescreen sx === sy, anchor zo
 });
 
 // MAT-082: S0-S8 export valid getContentBounds(st) & bilingual zoom UI_TEXT keys
-defineTest('MAT-082', 'S0-S8 provide finite getContentBounds and UI_TEXT has matching bilingual zoom keys', () => {
-  for (let i = 0; i < 9; i++) {
-    const sc = SCENES[i];
+defineTest('MAT-082', 'All 7 V5.0 stations provide finite getContentBounds and UI_TEXT has matching bilingual zoom keys', () => {
+  assert.equal(SCENES.length, 7);
+  for (const sc of SCENES) {
     assert.equal(typeof sc.getContentBounds, 'function', `${sc.id} missing getContentBounds`);
     const b = sc.getContentBounds(sc.init());
     assert.ok([b.x0, b.x1, b.y0, b.y1].every(Number.isFinite), `${sc.id} bounds contain non-finite value`);
@@ -2482,123 +2326,26 @@ defineTest('MAT-087', 'parseMathRuns, toPlainMathText, formatPowerTerm, formatLo
   assert.equal(sampleLogCurvePoint('exp', 1, 'lin', 'log', { k: 3, aBase: 2 }, 1).valid, false);
 });
 
-defineTest('MAT-088', 'All 56 sliderCtrl keys mapped & dynamic slider/timeline narration (V4.3)', () => {
+defineTest('MAT-088', 'V5.0 sliderCtrl keys & resolveTimelineNarration across all 7 stations', () => {
   const scenesSrc = fs.readFileSync(path.resolve(__dirname, '../src/scenes.js'), 'utf8');
-  const allKeys = new Set(Object.values(SLIDER_NARRATION_KEYS).flat());
-  const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
-  const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
-
-  // Static audit: every sliderCtrl({ ... }) call declares a key (or helper shorthand key)
   const calls = scenesSrc.match(/sliderCtrl\(\{[\s\S]{0,60}/g) || [];
-  assert.equal(calls.length, 56, `expected 56 sliderCtrl calls, found ${calls.length}`);
+  assert.ok(calls.length >= 15, `expected >= 15 sliderCtrl calls, found ${calls.length}`);
   for (const snippet of calls) {
-    const mKey = snippet.match(/sliderCtrl\(\{\s*(?:key:\s*'([^']+)'|key\b)/);
-    assert.ok(mKey, `sliderCtrl missing key in: ${snippet.replace(/\s+/g, ' ')}`);
-    if (mKey[1]) {
-      assert.ok(allKeys.has(mKey[1]), `slider key "${mKey[1]}" missing from SLIDER_NARRATION_KEYS`);
-    }
+    assert.ok(/sliderCtrl\(\{\s*(?:key:\s*'([^']+)'|key\b)/.test(snippet), `sliderCtrl missing key in: ${snippet}`);
   }
-
-  // Test every station & every slider key in zh and en
-  for (const [sceneId, keys] of Object.entries(SLIDER_NARRATION_KEYS)) {
-    const sc = SCENES.find((s) => s.id === sceneId);
-    assert.ok(sc, `missing scene ${sceneId}`);
-    for (const sk of keys) {
-      const st = sc.init();
-      for (const lang of ['zh', 'en']) {
-        const msg = resolveSliderNarration(sceneId, sk, st, lang);
-        assert.ok(msg && msg.length >= 6, `empty slider narration ${sceneId}.${sk} (${lang})`);
-        assert.ok(!/\bNaN\b|\bundefined\b/.test(msg), `bad value in ${sceneId}.${sk} (${lang}): ${msg}`);
-        assert.ok(!bareCaret.test(msg), `bare ^ in ${sceneId}.${sk} (${lang}): ${msg}`);
-        assert.ok(!bareLog.test(msg), `bare log_ in ${sceneId}.${sk} (${lang}): ${msg}`);
-      }
-    }
-  }
-
-  // S5 decimal exponent preserves raised ^{2.5} and lowered _{10}
-  const s5 = SCENES.find((s) => s.id === 's5');
-  const s5St = { ...s5.init(), dataset: 'power', powerK: 2, powerN: 2.5, sx: 'lin', sy: 'log', base: 10 };
-  const s5SlZh = resolveSliderNarration('s5', 'powerN', s5St, 'zh');
-  assert.ok(s5SlZh.includes('2x^{2.5}') && s5SlZh.includes('log_{10}'), `s5 slider markup fail: ${s5SlZh}`);
-  const s5TlEn = resolveTimelineNarration('s5', s5St, 'en', { loopFrac: 0.25 });
-  assert.ok(s5TlEn.includes('2x^{2.5}') && s5TlEn.includes('log_{10}'), `s5 timeline markup fail: ${s5TlEn}`);
-
-  // Timeline narration across ALL 10 stations s0..s9 at 0.08, 0.50, 0.90
+  const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
   for (const sc of SCENES) {
     for (const lang of ['zh', 'en']) {
-      const st = sc.init();
-      const seq = [0.08, 0.50, 0.90].map((f) => resolveTimelineNarration(sc.id, st, lang, { loopFrac: f }));
-      for (const s of seq) {
-        assert.ok(s && s.length >= 6, `empty timeline narration ${sc.id} (${lang})`);
-        assert.ok(!/\bNaN\b|\bundefined\b/.test(s), `bad value in timeline ${sc.id} (${lang}): ${s}`);
-        assert.ok(!bareCaret.test(s), `bare ^ in timeline ${sc.id} (${lang}): ${s}`);
-        assert.ok(!bareLog.test(s), `bare log_ in timeline ${sc.id} (${lang}): ${s}`);
-      }
-      if (['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's9'].includes(sc.id)) {
-        assert.ok(new Set(seq).size >= 2, `expected dynamic stage variation on ${sc.id} (${lang}): ${JSON.stringify(seq)}`);
-      }
+      const msg = resolveTimelineNarration(sc.id, sc.init(), lang, { loopFrac: 0.35 });
+      assert.ok(msg && msg.length >= 6, `empty narration ${sc.id} (${lang})`);
+      assert.ok(!/\bNaN\b|\bundefined\b/.test(msg), `bad token in ${sc.id} (${lang}): ${msg}`);
+      assert.ok(!bareCaret.test(msg), `bare ^ in ${sc.id} (${lang}): ${msg}`);
     }
   }
-
-  // Priority routing: Teacher Mode > activeSlider > loopFrac
-  const s7 = SCENES.find((s) => s.id === 's7');
-  const s7St = s7.init();
-  const tmMsg = resolveLabSubtitle('s7', s7St, 'zh', { teacherMode: true, activeSlider: { key: 'F' }, loopFrac: 0.5 });
-  assert.ok(tmMsg.includes('課堂提問'), `Teacher Mode must win priority: ${tmMsg}`);
-  const slMsg = resolveLabSubtitle('s7', s7St, 'zh', { activeSlider: { key: 'F' }, loopFrac: 0.5 });
-  assert.ok(slMsg.includes('調整 F'), `activeSlider must win over loopFrac: ${slMsg}`);
-
-  // Exact live distance assertions for S6 bisector & parabola (guards PA/PB/dL keys)
-  const s6 = SCENES.find((s) => s.id === 's6');
-  const s6Bis = resolveSliderNarration('s6', 'px', { ...s6.init(), px: 3, py: -2.4 }, 'zh');
-  assert.ok(s6Bis.includes('PA = 3.84') && s6Bis.includes('PB = 3.84'), `s6 bisector live PA/PB fail: ${s6Bis}`);
-  const s6Para = resolveSliderNarration('s6', 'px', { ...s6.init(), mode: 'parabola', locusFocusX: 3, locusFocusY: 4, locusDirK: 0, px: 3, py: 2 }, 'zh');
-  assert.ok(s6Para.includes('焦距 = 2') && s6Para.includes('準線距 = 2') && !s6Para.includes('= —'), `s6 parabola live dist fail: ${s6Para}`);
 });
 
 // MAT-089: V4.4 subtitle stability/quantization, √3 angle bisectors, locusMethod alias normalization, LQ markingPoints, Apollonius ZH hint
-defineTest('MAT-089', 'V4.4 narration stability/quantization, √3 bisectors, locusMethod aliases, LQ markingPoints & Apollonius ZH hint', () => {
-  const s0 = SCENES.find((s) => s.id === 's0');
-  const s2 = SCENES.find((s) => s.id === 's2');
-  const s6 = SCENES.find((s) => s.id === 's6');
-  const s7 = SCENES.find((s) => s.id === 's7');
-  const s8 = SCENES.find((s) => s.id === 's8');
-
-  // Auto-play (!isScrubbing) must remain rock-steady across nearby frames
-  const s0a = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.14, isScrubbing: false });
-  const s0b = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.155, isScrubbing: false });
-  assert.equal(s0a, s0b, `s0 auto-play subtitle flickered: "${s0a}" vs "${s0b}"`);
-  assert.ok(!/\$301\./.test(s0a), `s0 auto-play subtitle leaked floating cost: ${s0a}`);
-
-  const s2St = { ...s2.init(), phase: 'perp' };
-  const s2a = resolveTimelineNarration('s2', s2St, 'zh', { loopFrac: 0.42, isScrubbing: false });
-  const s2b = resolveTimelineNarration('s2', s2St, 'zh', { loopFrac: 0.44, isScrubbing: false });
-  assert.equal(s2a, s2b, `s2 auto-play subtitle flickered: "${s2a}" vs "${s2b}"`);
-
-  const s7Line = { ...s7.init(), phase: 'line' };
-  assert.equal(
-    resolveTimelineNarration('s7', s7Line, 'zh', { loopFrac: 0.42, isScrubbing: false }),
-    resolveTimelineNarration('s7', s7Line, 'zh', { loopFrac: 0.44, isScrubbing: false }),
-    's7 line auto-play subtitle flickered',
-  );
-  const s7Tan = { ...s7.init(), phase: 'cross', crossKind: 'tangent2024' };
-  assert.equal(
-    resolveTimelineNarration('s7', s7Tan, 'zh', { loopFrac: 0.42, isScrubbing: false }),
-    resolveTimelineNarration('s7', s7Tan, 'zh', { loopFrac: 0.44, isScrubbing: false }),
-    's7 tangent2024 auto-play subtitle flickered',
-  );
-  const s8Obt = { ...s8.init(), ax: 0, ay: 0, bx: 4, by: 0, cx: -3, cy: 4 };
-  assert.equal(
-    resolveTimelineNarration('s8', s8Obt, 'zh', { loopFrac: 0.62, isScrubbing: false }),
-    resolveTimelineNarration('s8', s8Obt, 'zh', { loopFrac: 0.64, isScrubbing: false }),
-    's8 obtuse auto-play subtitle flickered',
-  );
-
-  // Scrubbing s0 quantizes x to 0.5 GB increments so displayed cost matches x identically
-  const s0Scrub = resolveTimelineNarration('s0', s0.init(), 'zh', { loopFrac: 0.15066, isScrubbing: true });
-  assert.ok(s0Scrub.includes('x = 3 GB') && s0Scrub.includes('$300') && s0Scrub.includes('$580') && !s0Scrub.includes('$301'), `s0 scrub quantization mismatch: ${s0Scrub}`);
-
-  // 60° intersecting lines through origin emit exact √3 surd labels
+defineTest('MAT-089', 'V5.0 √3 bisectors, locusMethod aliases & 4 LQ markingPoints', () => {
   const ang60 = evaluateLocus('angle', { x: 1, y: 1 }, {
     L1: { A: 0, B: 1, C: 0 },
     L2: { A: Math.sqrt(3), B: -1, C: 0 },
@@ -2606,142 +2353,128 @@ defineTest('MAT-089', 'V4.4 narration stability/quantization, √3 bisectors, lo
   assert.equal(ang60.valid, true);
   const angLbls = ang60.lines.map((l) => l.label).join(' | ');
   assert.ok(angLbls.includes('√3') && !angLbls.includes('0.866'), `Expected √3 surd labels at 60°, got: ${angLbls}`);
-
-  // locusMethod enum alias normalization
-  assert.equal(parseDeepLink('?s=6&locusMethod=dist').stateOverrides.locusMethod, 'dist');
-  assert.equal(parseDeepLink('?s=6&locusMethod=algebra').stateOverrides.locusMethod, 'dist');
-  assert.equal(parseDeepLink('?s=6&locusMethod=geom').stateOverrides.locusMethod, 'geo');
-
-  // All 5 Paper 1 long questions include bilingual markingPoints
-  assert.equal(LONG_QUESTIONS.length, 5);
+  assert.equal(parseDeepLink('?s=2&locusMethod=dist', '', 7).stateOverrides.locusMethod, 'dist');
+  assert.equal(parseDeepLink('?s=2&locusMethod=algebra', '', 7).stateOverrides.locusMethod, 'dist');
+  assert.equal(parseDeepLink('?s=2&locusMethod=geom', '', 7).stateOverrides.locusMethod, 'geo');
+  assert.equal(LONG_QUESTIONS.length, 4);
   for (const lq of LONG_QUESTIONS) {
     assert.ok(Array.isArray(lq.markingPoints?.zh) && lq.markingPoints.zh.length >= 1, `missing zh markingPoints on ${lq.id}`);
     assert.ok(Array.isArray(lq.markingPoints?.en) && lq.markingPoints.en.length >= 1, `missing en markingPoints on ${lq.id}`);
   }
-
-  // P1-7 Apollonius ZH hint wording fix
-  const apCue = resolveTutorCue('s6', { ...s6.init(), mode: 'apollonius', locusRatio: 2 }, 'zh');
-  const apStr = JSON.stringify(apCue);
-  assert.ok(apStr.includes('係數同為') && apStr.includes('唔會對消') && !apStr.includes('係數唔相等對消'), `Unexpected Apollonius ZH cue: ${apStr}`);
 });
 
 // MAT-090: V4.5 TOUR_TIMELINES match audio/manifest.json, cover [0, durationSec] contiguously, clean markup & zero telemetry errors
-defineTest('MAT-090', 'V4.5 TOUR_TIMELINES durations match manifest, contiguous cues, clean markup & valid cumulative scene telemetry', () => {
-  const manifestPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'audio', 'manifest.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const durByTrack = new Map();
-  for (const t of manifest.tracks || []) {
-    if (t.track === 'tour_zh' || t.track === 'tour_en') {
-      durByTrack.set(`${t.sceneId}:${t.track === 'tour_en' ? 'en' : 'zh'}`, t.durationSec);
-    }
-  }
+defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with contiguous cues & valid telemetry', () => {
   const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
   const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
-
-  assert.equal(Object.keys(TOUR_TIMELINES).length, 10, 'TOUR_TIMELINES must define all 10 stations');
+  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.0 stations');
   for (const sc of SCENES) {
     for (const lang of ['zh', 'en']) {
       const tl = getTourTimeline(sc.id, lang);
-      const expectedDur = durByTrack.get(`${sc.id}:${lang}`);
-      assert.ok(expectedDur > 1, `missing manifest duration for ${sc.id}:${lang}`);
-      approx(tl.durationSec, expectedDur, 0.01, `durationSec mismatch on ${sc.id}:${lang}`);
+      assert.equal(tl.audioMode, 'speech', `${sc.id}:${lang} must use speech mode`);
+      assert.ok(tl.durationSec >= 8, `durationSec too short on ${sc.id}:${lang}`);
       assert.ok(Array.isArray(tl.cues) && tl.cues.length >= 3, `expected >= 3 cues on ${sc.id}:${lang}`);
       assert.equal(tl.cues[0].tStart, 0, `first cue must start at 0 on ${sc.id}:${lang}`);
       approx(tl.cues[tl.cues.length - 1].tEnd, tl.durationSec, 0.01, `last cue must end at durationSec on ${sc.id}:${lang}`);
-
       const st = sc.init();
       for (let i = 0; i < tl.cues.length; i++) {
         const c = tl.cues[i];
         assert.ok(c.tEnd > c.tStart, `non-positive cue duration on ${sc.id}:${lang}[${i}]`);
-        if (i > 0) {
-          approx(c.tStart, tl.cues[i - 1].tEnd, 1e-6, `gap/overlap between cues ${i - 1} and ${i} on ${sc.id}:${lang}`);
-        }
-        assert.ok(typeof c.subtitle === 'string' && c.subtitle.trim().length >= 8, `short/empty subtitle on ${sc.id}:${lang}[${i}]`);
-        assert.ok(!/\bNaN\b|\bundefined\b/.test(c.subtitle), `bad token in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
-        assert.ok(!bareCaret.test(c.subtitle), `bare ^ in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
-        assert.ok(!bareLog.test(c.subtitle), `bare log_ in subtitle ${sc.id}:${lang}[${i}]: ${c.subtitle}`);
+        if (i > 0) approx(c.tStart, tl.cues[i - 1].tEnd, 1e-6, `gap/overlap on ${sc.id}:${lang}[${i}]`);
+        assert.ok(typeof c.subtitle === 'string' && c.subtitle.trim().length >= 8, `empty subtitle on ${sc.id}:${lang}[${i}]`);
+        assert.ok(!/\bNaN\b|\bundefined\b/.test(c.subtitle.replace(/slope\s+(?:is\s+)?undefined/gi, '').replace(/undefined\s+slope/gi, '').replace(/angle\s+(?:is\s+)?undefined/gi, '')), `bad token in subtitle ${sc.id}:${lang}[${i}]`);
+        assert.ok(!bareCaret.test(c.subtitle), `bare ^ in subtitle ${sc.id}:${lang}[${i}]`);
+        assert.ok(!bareLog.test(c.subtitle), `bare log_ in subtitle ${sc.id}:${lang}[${i}]`);
         if (c.set && typeof c.set === 'object') Object.assign(st, c.set);
         const tele = sc.getTelemetry(st, lang, { teacherMode: false });
-        assert.ok(Array.isArray(tele) && tele.length >= 1, `empty telemetry on ${sc.id}:${lang}[${i}]`);
-        for (const row of tele) {
-          const scrubbed = String(row?.t || '')
-            .replace(/m[₁₂] undefined/gi, '')
-            .replace(/slope undefined/gi, '')
-            .replace(/locus undefined/gi, '');
-          assert.ok(!/\bNaN\b|\bundefined\b/.test(scrubbed), `bad telemetry on ${sc.id}:${lang}[${i}]: ${row?.t}`);
-        }
-        const mid = (c.tStart + c.tEnd) / 2;
-        const hit = getTourCueAtTime(sc.id, lang, mid);
-        assert.equal(hit.index, i, `getTourCueAtTime missed cue ${i} at ${mid} on ${sc.id}:${lang}`);
+        assert.ok(Array.isArray(tele) && tele.length >= 1 && tele.length <= 3, `bad telemetry len on ${sc.id}:${lang}[${i}]`);
+        const hit = getTourCueAtTime(sc.id, lang, (c.tStart + c.tEnd) / 2);
+        assert.equal(hit.index, i, `getTourCueAtTime missed cue ${i} on ${sc.id}:${lang}`);
       }
-      assert.equal(getTourCueAtTime(sc.id, lang, 0).index, 0);
-      assert.equal(getTourCueAtTime(sc.id, lang, tl.durationSec).index, tl.cues.length - 1);
     }
   }
 });
 
 // MAT-091: V4.6 parseRichMathRuns AST, toPlainMathText flattening, HKDSE vertical proofs & UI_TEXT keys
-defineTest('MAT-091', 'V4.6 parseRichMathRuns AST, proofParts/proofRows schema, zero raw underscores & V4.6 UI_TEXT keys', () => {
+defineTest('MAT-091', 'V5.0 parseRichMathRuns AST, proofParts/proofRows schema, zero raw underscores & handbook UI_TEXT/deep-links', () => {
   const ast = parseRichMathRuns('m_{L} = \\frac{−1 + (−3)}{2} = \\sqrt{x^{2} + y^{2}}');
   assert.ok(ast.some((n) => n.type === 'sub' && n.text === 'L'), 'Expected _{L} sub node');
   assert.ok(ast.some((n) => n.type === 'frac' && Array.isArray(n.num) && Array.isArray(n.den)), 'Expected \\frac node');
   assert.ok(ast.some((n) => n.type === 'sqrt' && Array.isArray(n.body) && n.body.some((c) => c.type === 'sup' && c.text === '2')), 'Expected nested \\sqrt{...^{2}} node');
-
   const plain = toPlainMathText('r = \\frac{\\sqrt{x^{2} + 9}}{2}');
   assert.ok(plain.includes('√(') && plain.includes('/') && !plain.includes('\\frac') && !plain.includes('\\sqrt'), `Bad plain math: ${plain}`);
-
   const rawUndRe = /\b(?:m_(?:[A-Za-zΓ⊥]+)|M_(?:[A-Z]{2})|[xy]_M)\b/;
   const checkRow = (row, ctx) => {
     assert.ok(row && typeof row.expr === 'string' && row.expr.trim().length > 0, `${ctx}: missing expr`);
     const blob = `${row.op || ''} ${row.expr || ''} ${row.reason || ''} ${row.mark || ''}`;
-    assert.ok(!/\bNaN\b|\bundefined\b/.test(blob), `${ctx}: NaN/undefined in "${blob}"`);
+    assert.ok(!/\bNaN\b|\bundefined\b/.test(blob.replace(/angle\s+(?:is\s+)?undefined/gi, '').replace(/slope\s+(?:is\s+)?undefined/gi, '')), `${ctx}: NaN/undefined in "${blob}"`);
     assert.ok(!rawUndRe.test(blob), `${ctx}: raw underscore in "${blob}"`);
     const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
     assert.ok(!bareCaret.test(row.expr), `${ctx}: bare caret in "${row.expr}"`);
   };
-
-  assert.equal(LONG_QUESTIONS.length, 5);
+  assert.equal(LONG_QUESTIONS.length, 4);
   for (const lq of LONG_QUESTIONS) {
     for (const lng of ['zh', 'en']) {
       const parts = lq.proofParts && lq.proofParts[lng];
       assert.ok(Array.isArray(parts) && parts.length >= 1, `LQ ${lq.id}.${lng} missing proofParts`);
-      parts.forEach((pt, pi) => {
-        assert.ok(pt.part && Array.isArray(pt.rows) && pt.rows.length >= 1, `LQ ${lq.id}.${lng}[${pi}] invalid`);
-        pt.rows.forEach((r, ri) => checkRow(r, `LQ ${lq.id}.${lng}[${pi}].rows[${ri}]`));
-      });
+      parts.forEach((pt, pi) => pt.rows.forEach((r, ri) => checkRow(r, `LQ ${lq.id}.${lng}[${pi}].rows[${ri}]`)));
     }
   }
-
   assert.equal(DSE_LOCUS_CARDS.length, 12);
   for (const card of DSE_LOCUS_CARDS) {
     for (const lng of ['zh', 'en']) {
-      const rows = card.proofRows && card.proofRows[lng];
-      assert.ok(Array.isArray(rows) && rows.length >= 1, `DSE card ${card.id}.${lng} missing proofRows`);
-      rows.forEach((r, ri) => checkRow(r, `DSE ${card.id}.${lng}[${ri}]`));
+      card.proofRows[lng].forEach((r, ri) => checkRow(r, `DSE ${card.id}.${lng}[${ri}]`));
     }
   }
-
-  assert.equal(QUIZ_BANK.length, 24);
+  assert.equal(QUIZ_BANK.length, 20);
   for (const q of QUIZ_BANK) {
     for (const lng of ['zh', 'en']) {
-      const rows = q.proofRows && q.proofRows[lng];
-      assert.ok(Array.isArray(rows) && rows.length >= 1, `Quiz ${q.id}.${lng} missing proofRows`);
-      rows.forEach((r, ri) => checkRow(r, `Quiz ${q.id}.${lng}[${ri}]`));
+      q.proofRows[lng].forEach((r, ri) => checkRow(r, `Quiz ${q.id}.${lng}[${ri}]`));
     }
   }
-
   const reqKeys = [
-    'icoTour', 'icoQuiz', 'icoNotes', 'icoGlossary', 'icoTeacher', 'icoTelemetry', 'icoTheatre',
-    'viewAllShort', 'viewFShort', 'viewNFShort',
+    'icoTour', 'icoQuiz', 'icoHandbook', 'icoTelemetry', 'icoTheatre',
+    'handbookBtn', 'handbookTitle', 'handbookClose', 'btnHandbookAria',
+    'handbookTabDeriv', 'handbookTabCards', 'handbookTabGlossary', 'handbookTabTeacher',
+    'optionsBtn', 'optionsTitle', 'optionsAria',
     'consoleTipToSliders', 'consoleTipToHidden', 'consoleTipToFull',
-    'consoleLabelFull', 'consoleLabelSliders', 'consoleLabelHidden', 'zoomToggleAria',
   ];
   for (const k of reqKeys) {
-    assert.ok(UI_TEXT.zh[k] && UI_TEXT.en[k], `Missing V4.6 UI_TEXT key ${k}`);
+    assert.ok(UI_TEXT.zh[k] && UI_TEXT.en[k], `Missing V5.0 UI_TEXT key ${k}`);
   }
-  assert.equal(parseDeepLink('?console=sliders', '', 10).consoleMode, 'sliders');
-  assert.equal(parseDeepLink('?console=hidden', '', 10).consoleMode, 'hidden');
-  assert.equal(parseDeepLink('?console=invalid', '', 10).consoleMode, null);
+  assert.equal(parseDeepLink('?handbook=cards', '', 7).handbook, 'cards');
+  assert.equal(parseDeepLink('?handbook=glossary', '', 7).handbook, 'glossary');
+  assert.equal(parseDeepLink('?handbook=handbook', '', 7).handbook, 'handbook');
+  assert.equal(parseDeepLink('?glossary=1', '', 7).handbook, 'glossary');
+  assert.equal(parseDeepLink('?notes=1', '', 7).handbook, 'deriv');
+  assert.equal(parseDeepLink('?console=sliders', '', 7).consoleMode, 'sliders');
+  assert.equal(parseDeepLink('?console=hidden', '', 7).consoleMode, 'hidden');
+  assert.equal(parseDeepLink('?console=invalid', '', 7).consoleMode, null);
+});
+
+// MAT-092: V5.0 analyzeRightTriangleCircles exact circumcircle/incircle & tangent foot perpendicularity
+defineTest('MAT-092', 'analyzeRightTriangleCircles computes exact (6,8,10) & (3,4,5) circum/incircles and tangent foot T_BC', () => {
+  const rt68 = analyzeRightTriangleCircles(6, 8);
+  assert.equal(rt68.valid, true);
+  approx(rt68.a, 10, 1e-12);
+  assert.deepEqual(rt68.circumcircle.O, { x: 3, y: 4 });
+  approx(rt68.circumcircle.R, 5, 1e-12);
+  approx(rt68.incircle.I.x, 2, 1e-12);
+  approx(rt68.incircle.I.y, 2, 1e-12);
+  approx(rt68.incircle.r, 2, 1e-12);
+  const tbc = rt68.incircle.T_BC;
+  assert.ok(tbc && Number.isFinite(tbc.x) && Number.isFinite(tbc.y), 'T_BC must have finite x,y');
+  const dot = (tbc.x - rt68.incircle.I.x) * (rt68.C.x - rt68.B.x) + (tbc.y - rt68.incircle.I.y) * (rt68.C.y - rt68.B.y);
+  approx(dot, 0, 1e-10, 'I->T_BC must be perpendicular to hypotenuse BC');
+  approx(Math.hypot(tbc.x - rt68.incircle.I.x, tbc.y - rt68.incircle.I.y), rt68.incircle.r, 1e-10, '|I-T_BC| must equal inradius r');
+
+  const rt34 = analyzeRightTriangleCircles(3, 4);
+  assert.equal(rt34.valid, true);
+  approx(rt34.a, 5, 1e-12);
+  approx(rt34.circumcircle.R, 2.5, 1e-12);
+  approx(rt34.incircle.r, 1, 1e-12);
+
+  assert.equal(analyzeRightTriangleCircles(0, 5).valid, false);
 });
 
 let passed = 0;

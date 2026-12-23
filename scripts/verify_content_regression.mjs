@@ -74,8 +74,8 @@ if (JSON.stringify(zhKeys) !== JSON.stringify(enKeys)) {
   console.error('FAIL [mathmapBridge.js]: UI_TEXT zh and en keys differ!');
   failures++;
 }
-if (bridgeMod.QUIZ_BANK.length !== 24) {
-  console.error(`FAIL [mathmapBridge.js]: expected 24 quiz items, got ${bridgeMod.QUIZ_BANK.length}`);
+if (bridgeMod.QUIZ_BANK.length !== 20) {
+  console.error(`FAIL [mathmapBridge.js]: expected 20 quiz items, got ${bridgeMod.QUIZ_BANK.length}`);
   failures++;
 }
 for (const q of bridgeMod.QUIZ_BANK) {
@@ -104,8 +104,8 @@ for (const q of bridgeMod.QUIZ_BANK) {
     failures++;
   }
 }
-if (!Array.isArray(bridgeMod.LOCUS_QUICK_REF) || bridgeMod.LOCUS_QUICK_REF.length !== 6) {
-  console.error(`FAIL [mathmapBridge.js]: expected 6 LOCUS_QUICK_REF rows, got ${bridgeMod.LOCUS_QUICK_REF?.length}`);
+if (!Array.isArray(bridgeMod.LOCUS_QUICK_REF) || bridgeMod.LOCUS_QUICK_REF.length !== 5) {
+  console.error(`FAIL [mathmapBridge.js]: expected 5 LOCUS_QUICK_REF rows, got ${bridgeMod.LOCUS_QUICK_REF?.length}`);
   failures++;
 }
 for (const slot of bridgeMod.PAST_PAPER_SLOTS) {
@@ -129,36 +129,17 @@ for (const g of bridgeMod.GLOSSARY) {
   }
 }
 
-// Verify STATION_NOTES (s0-s9 + 6 s6 subTypes), LONG_QUESTIONS (5), and QUESTION_FIGURE_IDS (6)
-for (let i = 0; i < 10; i++) {
+// Verify V5.0 STATION_NOTES (s0-s6), LONG_QUESTIONS (4), and QUESTION_FIGURE_IDS (5)
+for (let i = 0; i < 7; i++) {
   const sid = `s${i}`;
   const note = notesMod.STATION_NOTES[sid];
   if (!note || !note.title?.zh || !note.title?.en) {
     console.error(`FAIL [stationNotes.js]: missing bilingual STATION_NOTES.${sid}`);
     failures++;
-    continue;
-  }
-  if (sid === 's6') {
-    if (!Array.isArray(note.subTypes) || note.subTypes.length !== 6) {
-      console.error(`FAIL [stationNotes.js]: s6.subTypes expected 6 entries, got ${note.subTypes?.length}`);
-      failures++;
-    } else {
-      for (const st of note.subTypes) {
-        const stepsOk = Array.isArray(st.steps) && st.steps.length >= 1
-          && st.steps.every((s) => s.h?.zh && s.h?.en && s.body?.zh && s.body?.en);
-        if (!st.condition?.zh || !st.condition?.en || !st.result?.zh || !st.result?.en
-          || !stepsOk
-          || !Array.isArray(st.examTips?.zh) || st.examTips.zh.length < 1 || !Array.isArray(st.examTips?.en) || st.examTips.en.length < 1
-          || !Array.isArray(st.traps?.zh) || st.traps.zh.length < 1 || !Array.isArray(st.traps?.en) || st.traps.en.length < 1) {
-          console.error(`FAIL [stationNotes.js]: incomplete bilingual s6 subType ${st.typeNo}`);
-          failures++;
-        }
-      }
-    }
   }
 }
-if (!Array.isArray(notesMod.LONG_QUESTIONS) || notesMod.LONG_QUESTIONS.length !== 5) {
-  console.error(`FAIL [stationNotes.js]: expected 5 LONG_QUESTIONS, got ${notesMod.LONG_QUESTIONS?.length}`);
+if (!Array.isArray(notesMod.LONG_QUESTIONS) || notesMod.LONG_QUESTIONS.length !== 4) {
+  console.error(`FAIL [stationNotes.js]: expected 4 LONG_QUESTIONS, got ${notesMod.LONG_QUESTIONS?.length}`);
   failures++;
 } else {
   for (const lq of notesMod.LONG_QUESTIONS) {
@@ -179,8 +160,8 @@ if (!Array.isArray(notesMod.LONG_QUESTIONS) || notesMod.LONG_QUESTIONS.length !=
     }
   }
 }
-if (!Array.isArray(notesMod.QUESTION_FIGURE_IDS) || notesMod.QUESTION_FIGURE_IDS.length !== 6) {
-  console.error(`FAIL [stationNotes.js]: expected 6 QUESTION_FIGURE_IDS, got ${notesMod.QUESTION_FIGURE_IDS?.length}`);
+if (!Array.isArray(notesMod.QUESTION_FIGURE_IDS) || notesMod.QUESTION_FIGURE_IDS.length !== 5) {
+  console.error(`FAIL [stationNotes.js]: expected 5 QUESTION_FIGURE_IDS, got ${notesMod.QUESTION_FIGURE_IDS?.length}`);
   failures++;
 } else {
   for (const fid of notesMod.QUESTION_FIGURE_IDS) {
@@ -309,12 +290,12 @@ if (!Array.isArray(bridgeMod.DSE_LOCUS_CARDS) || bridgeMod.DSE_LOCUS_CARDS.lengt
   }
 }
 
-// Validate V4.0 TEACHER_HANDBOOK (s0..s9)
+// Validate V5.0 TEACHER_HANDBOOK (s0..s6)
 if (!notesMod.TEACHER_HANDBOOK || typeof notesMod.getTeacherCue !== 'function') {
   console.error('FAIL [stationNotes.js]: missing TEACHER_HANDBOOK or getTeacherCue');
   failures++;
 } else {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 7; i++) {
     const sid = `s${i}`;
     const hb = notesMod.TEACHER_HANDBOOK[sid];
     if (!hb || !Array.isArray(hb.flow) || hb.flow.length < 3
@@ -374,7 +355,7 @@ for (const mf of MASCOT_FILES) {
   }
 }
 
-// V4.6 Proof schema validation (5 LQs proofParts, 12 DSE cards proofRows, 24 MC quiz proofRows)
+// V5.0 Proof schema validation (4 LQs proofParts, 12 DSE cards proofRows, 20 MC quiz proofRows)
 {
   const checkProofRows = (rows, label) => {
     if (!Array.isArray(rows) || rows.length < 1) {
@@ -447,5 +428,5 @@ for (const mf of MASCOT_FILES) {
 }
 
 const ok = failures === 0;
-console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, dseCards: bridgeMod.DSE_LOCUS_CARDS?.length || 0, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, mascotSprites: MASCOT_FILES.length, failures }, null, 2));
+console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, dseCards: bridgeMod.DSE_LOCUS_CARDS?.length || 0, quickRef: bridgeMod.LOCUS_QUICK_REF.length, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, mascotSprites: MASCOT_FILES.length, failures }, null, 2));
 process.exit(ok ? 0 : 1);

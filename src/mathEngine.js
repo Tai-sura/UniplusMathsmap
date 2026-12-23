@@ -3126,3 +3126,39 @@ export function sampleLogCurvePoint(datasetKind = 'power', base = 10, sx = 'lin'
 
   return { valid: true, x, y, u, v };
 }
+
+/**
+ * Pure zero-DOM solver for a right triangle A(0, 0), B(b, 0), C(0, c) (b > 0, c > 0):
+ * computes the circumcircle (hypotenuse BC as diameter, O(b/2, c/2), R = a/2)
+ * and the incircle (I(r, r), r = (b + c - a) / 2, tangent feet T_AB, T_AC, T_BC).
+ */
+export function analyzeRightTriangleCircles(b, c) {
+  const bv = Number(b);
+  const cv = Number(c);
+  if (!Number.isFinite(bv) || !Number.isFinite(cv) || bv <= EPS || cv <= EPS) {
+    return { valid: false };
+  }
+  const a = Math.hypot(bv, cv);
+  const A = { x: 0, y: 0 };
+  const B = { x: bv, y: 0 };
+  const C = { x: 0, y: cv };
+  const area = 0.5 * bv * cv;
+  const perimeter = a + bv + cv;
+  const O = { x: bv / 2, y: cv / 2 };
+  const R = a / 2;
+  const r = (bv + cv - a) / 2;
+  const I = { x: r, y: r };
+  const T_AB = { x: r, y: 0 };
+  const T_AC = { x: 0, y: r };
+  const foot = footOfPerpendicular(I, B, C);
+  const T_BC = foot && foot.valid ? { x: foot.x, y: foot.y } : { x: bv / 2, y: cv / 2 };
+  return {
+    valid: true,
+    A, B, C,
+    a, b: bv, c: cv,
+    area,
+    perimeter,
+    circumcircle: { O, R },
+    incircle: { I, r, T_AB, T_AC, T_BC },
+  };
+}

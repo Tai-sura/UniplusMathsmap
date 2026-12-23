@@ -1349,27 +1349,121 @@ input[type=range]::-moz-range-track {
   }
 }
 
-/* Desktop (>= 860px): slim single-row icon bar + flexible stage + 3-state console mode */
+/* Desktop (>= 860px): slim single-row icon bar + spacious default stage + 3-state console mode */
 @media (min-width: 860px) {
   .mobile-only-chip { display: none !important; }
   body:not(.theatre-mode) .stage {
     aspect-ratio: auto;
-    height: clamp(300px, 48dvh, 490px);
+    height: clamp(400px, 58dvh, 560px);
   }
   .dock-pills { flex-wrap: wrap; }
 }
 @media (min-width: 860px) and (max-height: 830px) {
   body:not(.theatre-mode) .stage {
-    height: clamp(285px, 40dvh, 336px);
+    height: clamp(390px, 56dvh, 456px);
   }
 }
 @media (min-width: 860px) and (max-height: 760px) {
   body:not(.theatre-mode) .stage {
-    height: clamp(235px, 34dvh, 272px);
+    height: clamp(340px, 51dvh, 392px);
   }
 }
 
-/* V4.6 3-State Collapsible Console Modes (full | sliders | hidden) */
+/* V5.0 Calm Minimal Scale Label, 2-Row Dock & ⚙ Options Popover */
+.stage-scale {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  color: rgba(246, 231, 204, 0.56) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.02em;
+}
+.dock-row-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dock-row-wrap > .dock-pills { flex: 1 1 auto; min-width: 0; }
+.opts-anchor { position: relative; flex: 0 0 auto; }
+.btn-options {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 30px; min-height: 30px; padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 213, 138, 0.34);
+  background: rgba(22, 17, 11, 0.92);
+  color: #ebd6b2; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  white-space: nowrap;
+}
+.btn-options .ui-ico { width: 14px; height: 14px; }
+.btn-options.on, .btn-options:hover {
+  border-color: rgba(255, 213, 138, 0.65);
+  background: rgba(255, 213, 138, 0.14);
+  color: #fff2d6;
+}
+.options-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 248px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(16, 12, 8, 0.98);
+  border: 1px solid rgba(255, 213, 138, 0.38);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.options-popover[hidden] { display: none !important; }
+.opt-title {
+  font-size: 11px; font-weight: 700; color: var(--gold);
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid rgba(255, 213, 138, 0.14);
+  margin-bottom: 2px;
+}
+.opt-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 36px; padding: 6px 8px;
+  border: 0; border-radius: 9px;
+  background: transparent; color: #f0e1c6;
+  font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.opt-item:hover { background: rgba(255, 213, 138, 0.1); }
+.opt-state {
+  font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08); color: #b9a88c;
+}
+.opt-item.on .opt-state {
+  background: rgba(126, 232, 166, 0.2); color: #9df0be;
+}
+.opt-sep {
+  height: 1px; background: rgba(255, 213, 138, 0.12); margin: 4px 0;
+}
+.hb-tabs {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 213, 138, 0.14); padding-bottom: 10px;
+}
+.hb-tab {
+  min-height: 34px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 213, 138, 0.24);
+  background: rgba(255, 255, 255, 0.03); color: #dccbb0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.hb-tab.on {
+  border-color: var(--gold); background: rgba(255, 213, 138, 0.16); color: #fff5dc;
+}
+@media (max-width: 859px) {
+  .btn-options { min-height: 44px; min-width: 44px; padding: 0 10px; }
+  .opt-item { min-height: 44px; }
+  .hb-tab { min-height: 40px; }
+}
+
+/* V4.6/V5.0 3-State Collapsible Console Modes (full | sliders | hidden) */
 body:not(.theatre-mode)[data-console-mode="sliders"] #lab-dock {
   display: none !important;
 }
@@ -1389,22 +1483,22 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
 }
 @media (min-width: 860px) {
   body:not(.theatre-mode)[data-console-mode="sliders"] .stage {
-    height: clamp(390px, 60dvh, 660px) !important;
+    height: clamp(460px, 67dvh, 660px) !important;
   }
   body:not(.theatre-mode)[data-console-mode="hidden"] .stage {
-    height: calc(100dvh - 134px) !important;
+    height: calc(100dvh - 126px) !important;
     min-height: 440px;
   }
 }
 @media (max-width: 859px) {
   body:not(.theatre-mode)[data-console-mode="sliders"] .stage {
     aspect-ratio: auto;
-    height: 54dvh;
+    height: 56dvh;
     min-height: 360px;
   }
   body:not(.theatre-mode)[data-console-mode="hidden"] .stage {
     aspect-ratio: auto;
-    height: 68dvh;
+    height: 70dvh;
     min-height: 450px;
   }
 }
@@ -1421,7 +1515,8 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
   .pbtn,
   .pbtn.icon-only,
   .seg,
-  .btn {
+  .btn,
+  .btn-options {
     min-height: 44px;
     min-width: 44px;
   }
@@ -1444,7 +1539,7 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
   .dock-pill { flex: 0 0 auto; }
 }
 
-/* Mobile (< 860px): EXACTLY 2-Row Top Icon Bar + Compact Zoom Toggle + WhatsApp 76px Safe Zone */
+/* Mobile (< 860px): Clean 2-Row Top Icon Bar (5 buttons on Row 2) + Compact Zoom Toggle + WhatsApp 76px Safe Zone */
 @media (max-width: 859px) {
   #app {
     padding: 6px max(10px, env(safe-area-inset-right)) 16px max(10px, env(safe-area-inset-left));
@@ -1461,21 +1556,21 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
     gap: 6px;
     justify-content: space-between;
   }
-  .brand h1 { font-size: 13px; }
+  .brand h1 { font-size: 13.5px; }
   .vw-full { display: none; }
   .vw-short { display: inline; }
   .seg-btn { min-height: 44px; min-width: 44px; padding: 2px 6px; font-size: 11px; }
-  .lang-btn { min-height: 44px; min-width: 44px; padding: 0 6px !important; font-size: 11px; }
+  .lang-btn { min-height: 44px; min-width: 44px; padding: 0 10px !important; font-size: 11.5px; }
   .top-tools {
     width: 100%;
-    gap: 3px;
+    gap: 4px;
     justify-content: space-between;
   }
-  .top-actions { flex: 2 1 0; gap: 3px; }
+  .top-actions { flex: 3 1 0; gap: 4px; }
   .util-actions {
-    flex: 5 1 0;
-    gap: 3px;
-    padding-left: 3px;
+    flex: 2 1 0;
+    gap: 4px;
+    padding-left: 4px;
     border-left: 1px solid rgba(255, 210, 150, .14);
   }
   .mobile-only-chip { display: inline-flex; }
@@ -1487,18 +1582,17 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
     min-height: 44px;
     flex-direction: column;
     gap: 2px;
-    padding: 3px 1px;
+    padding: 3px 2px;
     border-radius: 9px;
   }
   .ico-btn .ui-ico { width: 16px; height: 16px; }
   .ico-lbl { display: block; font-size: 9.5px; line-height: 1; }
-  .ico-badge { top: 1px; right: 2px; min-width: 14px; height: 14px; line-height: 14px; font-size: 8.5px; }
-  /* Hide hover tooltips on narrow touch screens so labels stay clean */
+  .ico-badge { top: 1px; right: 4px; min-width: 14px; height: 14px; line-height: 14px; font-size: 8.5px; }
   [data-tip]::after { display: none !important; }
-  .stage { aspect-ratio: 4 / 3.85; }
+  .stage { aspect-ratio: 4 / 3.9; }
   .hud { left: 10px; top: 8px; max-width: calc(100% - 96px); }
   .stitle { font-size: 12.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stage-scale { left: 10px; top: 52px; bottom: auto; font-size: 10px; padding: 2px 8px; }
+  .stage-scale { left: 10px; top: 48px; bottom: auto; font-size: 10px; }
   .stage-zoom { top: 8px; right: 8px; padding: 2px; gap: 2px; }
   .sz-btn.sz-toggle { display: inline-flex; align-items: center; justify-content: center; }
   .stage-zoom:not(.zoom-open) > .sz-btn:not(.sz-toggle) { display: none; }
@@ -1509,7 +1603,7 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
   }
   .sz-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 11px; }
   .sz-btn.sz-pct { min-width: 44px; }
-  .subtitle { left: 10px; right: 10px; max-width: calc(100% - 20px); font-size: 12.5px; bottom: 8px; }
+  .subtitle { left: 10px; right: 10px; max-width: calc(100% - 20px); font-size: 12px; bottom: 8px; }
   .console-deck { display: flex; flex-direction: column; }
   #transport-bar {
     order: -1;
@@ -1531,10 +1625,10 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
   .pbtn { min-width: 44px; height: 44px; padding: 0 6px; }
   .lab-dock { padding: 6px 8px; }
   .dock-row { gap: 6px; }
-  .dock-tag { min-width: 54px; font-size: 10px; }
+  .dock-tag { min-width: 52px; font-size: 10px; }
   .dock-pills {
     flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
-    padding-right: var(--wa-safe); scrollbar-width: none;
+    padding-right: 6px; scrollbar-width: none;
   }
   .dock-pills::-webkit-scrollbar { display: none; }
   .dock-pill { min-height: 44px; min-width: 44px; padding: 5px 9px; flex: 0 0 auto; }
@@ -1656,26 +1750,19 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
     <div class="top-primary">
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <h1 id="brand-title">Uni+ HKDSE 數學 · 一個點嘅旅程 V4.0</h1>
+        <h1 id="brand-title">Uni+ 幾何旅程 V5.0</h1>
       </div>
-      <span class="sr-only" id="brand-sub">HKDSE 必修＋初中四心銜接 · 幾何站 1:1 等比例坐標 · 雙語互動實驗室</span>
-      <span class="sr-only" id="top-hint">圖上拖點 · 固定三列控制台與滑桿卡 · 空格＝播放／暫停 · 導覽講解 · H＝小老師 · C＝收合控制台 · T/L/R/0–9＝快捷鍵</span>
-      <div class="seg-group view-filter" id="perspective-group" role="group" aria-label="Curriculum Perspective Filter">
-        <button class="seg-btn on" id="btn-view-all" data-view="all" aria-pressed="true"><span class="vw-full">全課程</span><span class="vw-short">全</span></button>
-        <button class="seg-btn" id="btn-view-f" data-view="F" aria-pressed="false"><span class="vw-full">基礎 (F)</span><span class="vw-short">F</span></button>
-        <button class="seg-btn" id="btn-view-nf" data-view="NF" aria-pressed="false"><span class="vw-full">非基礎 (NF)</span><span class="vw-short">NF</span></button>
-      </div>
+      <span class="sr-only" id="brand-sub">7 站純坐標幾何主線 · 全站 1:1 等比例 · 雙語互動實驗室</span>
+      <span class="sr-only" id="top-hint">圖上拖點 · 精簡 2 列情境 · ⚙ 選項 · 空格＝播放／暫停 · C＝收合控制台</span>
       <button class="btn top-ghost lang-btn tip-below" id="btn-lang" aria-label="切換至英文介面" data-tip="切換至英文介面">EN</button>
     </div>
     <div class="top-tools">
       <div class="top-actions">
         <button class="btn ico-btn tour-cta tip-below" id="btn-tour" aria-pressed="false" aria-label="切換語音導覽講解" data-tip="導覽講解"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span class="ico-lbl">導覽</span></button>
-        <button class="btn ico-btn quiz-cta tip-below" id="btn-quiz" aria-label="開啟 HKDSE 綜合小測" data-tip="DSE 小測 (24+5)"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="ico-badge" aria-hidden="true">29</span><span class="ico-lbl">小測</span></button>
+        <button class="btn ico-btn tip-below" id="btn-handbook" aria-label="開啟幾何溫習手冊" data-tip="溫習手冊"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="ico-lbl">手冊</span></button>
+        <button class="btn ico-btn quiz-cta tip-below" id="btn-quiz" aria-label="開啟 HKDSE 綜合小測" data-tip="DSE 小測 (20+4)"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="ico-badge" aria-hidden="true">24</span><span class="ico-lbl">小測</span></button>
       </div>
       <div class="util-actions" aria-label="輔助工具">
-        <button class="util-chip ico-btn tip-below" id="btn-notes" aria-label="開啟原理筆記與教師手冊" data-tip="原理筆記／教師手冊"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="ico-lbl">筆記</span></button>
-        <button class="util-chip ico-btn tip-below" id="btn-glossary" aria-label="開啟雙語詞彙與 12 條真題卡" data-tip="雙語詞彙／12 條真題"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="ico-lbl">詞彙</span></button>
-        <button class="util-chip ico-btn tip-below" id="btn-teacher" aria-label="切換教師提問模式" data-tip="教師模式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ico-lbl">教師</span></button>
         <button class="util-chip ico-btn mobile-only-chip tip-below" id="btn-telemetry-toggle" aria-label="展開即時公式" data-tip="即時公式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="ico-lbl">公式</span></button>
         <button class="util-chip ico-btn tip-below tip-right" id="btn-theatre" aria-label="切換劇院模式" data-tip="劇院模式"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="ico-lbl">劇院</span></button>
       </div>
@@ -1688,7 +1775,7 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
 
   <main class="player">
     <div class="stage" id="stage">
-      <canvas id="screen" role="img" aria-label="一個點嘅旅程 互動數學坐標畫布" aria-describedby="sr-canvas-summary"></canvas>
+      <canvas id="screen" role="img" aria-label="Uni+ 幾何旅程 互動坐標畫布" aria-describedby="sr-canvas-summary"></canvas>
       <div id="sr-canvas-summary" class="sr-only" aria-live="polite"></div>
       <div class="hud">
         <div class="kicker" id="kicker"></div>
@@ -1723,16 +1810,21 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
     <div class="console-deck" id="console-deck">
       <section class="lab-dock" id="lab-dock" aria-label="Interactive Lab Controls">
         <div class="dock-row" id="dock-row-1">
-          <span class="dock-tag" id="dock-tag-1">1–10 課題</span>
+          <span class="dock-tag" id="dock-tag-1">1–7 幾何主線</span>
           <div class="dock-pills" id="dock-pills-1"></div>
         </div>
         <div class="dock-row" id="dock-row-2">
-          <span class="dock-tag" id="dock-tag-2">A–G 模式</span>
-          <div class="dock-pills" id="dock-pills-2"></div>
-        </div>
-        <div class="dock-row" id="dock-row-3">
-          <span class="dock-tag" id="dock-tag-3">i–ix 預設</span>
-          <div class="dock-pills" id="dock-pills-3"></div>
+          <span class="dock-tag" id="dock-tag-2">情境切換</span>
+          <div class="dock-row-wrap" style="flex:1;min-width:0;">
+            <div class="dock-pills" id="dock-pills-2"></div>
+            <div class="opts-anchor">
+              <button class="btn-options" id="btn-options" type="button" aria-expanded="false" aria-controls="options-popover" aria-label="開啟畫面與教學選項">
+                <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span id="options-btn-lbl">選項</span>
+              </button>
+              <div class="options-popover" id="options-popover" role="menu" hidden></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1755,15 +1847,15 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
       </div>
     </div>
 
-    <p class="foot" id="footer-text">Uni+ Education 薈進教育 · 《一個點嘅旅程》V4.0 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途（條件改寫、答案及出處）</p>
+    <p class="foot" id="footer-text">Uni+ Education 薈進教育 · 《一個點嘅旅程》幾何專精版 V5.0 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途</p>
   </main>
 </div>
 
-<!-- DSE Synced Quiz Modal -->
+<!-- DSE Synced Quiz Modal (20 MC + 4 Paper 1 Long Qs) -->
 <div class="modal" id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title" aria-hidden="true">
   <div class="modal-card" tabindex="-1">
     <div class="modal-head">
-      <h2 id="quiz-title">HKDSE 綜合小測</h2>
+      <h2 id="quiz-title">HKDSE 幾何小測</h2>
       <span id="quiz-score" class="mini"></span>
       <button class="btn skip" id="btn-quiz-reset-progress">重設進度</button>
       <button class="btn" id="btn-quiz-close">關閉並還原</button>
@@ -1772,25 +1864,15 @@ body.theatre-mode .sceneinfo { min-width: 0; max-width: 100%; overflow: hidden; 
   </div>
 </div>
 
-<!-- Bilingual Glossary & Past Paper Modal -->
-<div class="modal" id="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-title" aria-hidden="true">
+<!-- Unified Geometry Study Guide Modal (Notes + 12 DSE Cards + Glossary & Quick Ref + Teacher Handbook) -->
+<div class="modal" id="handbook-modal" role="dialog" aria-modal="true" aria-labelledby="handbook-title" aria-hidden="true">
   <div class="modal-card" tabindex="-1">
     <div class="modal-head">
-      <h2 id="glossary-title">HKDSE 雙語術語表</h2>
-      <button class="btn" id="btn-glossary-close">關閉詞彙表</button>
+      <h2 id="handbook-title">幾何溫習手冊</h2>
+      <button class="btn" id="btn-handbook-close">關閉手冊</button>
     </div>
-    <div id="glossary-body"></div>
-  </div>
-</div>
-
-<!-- Station Derivation Notes & Traps Modal -->
-<div class="modal" id="notes-modal" role="dialog" aria-modal="true" aria-labelledby="notes-title" aria-hidden="true">
-  <div class="modal-card" tabindex="-1">
-    <div class="modal-head">
-      <h2 id="notes-title">原理筆記與 45 分鐘教師手冊</h2>
-      <button class="btn" id="btn-notes-close">關閉筆記</button>
-    </div>
-    <div id="notes-body"></div>
+    <div class="hb-tabs" id="handbook-tabs" role="tablist"></div>
+    <div id="handbook-body"></div>
   </div>
 </div>
 

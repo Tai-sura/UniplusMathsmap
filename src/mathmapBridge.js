@@ -1,2119 +1,3584 @@
 /**
- * Bilingual content bridge for Uni+ A Point's Journey
- * (Glossary, Exam Index, Routes & Quiz Bank).
+ * Uni+ HKDSE Geometry Bridge — V5.0 (7 Pure Geometry Stations)
+ * Bilingual UI_TEXT, 20 pure-geometry MC items, 12 verified DSE locus cards,
+ * 5 core LOCUS_QUICK_REF rows, pure-geometry GLOSSARY, and S8_CONSTRUCT_STEPS.
  */
 
 export const UI_TEXT = {
-  zh: {
-    brandTitle: 'Uni+ HKDSE 數學 · 一個點嘅旅程 V4.0',
-    brandSub: 'HKDSE 必修＋初中四心銜接 · 幾何站 1:1 等比例坐標 · 雙語互動實驗室',
-    hint: '圖上拖點 · 固定三列控制台與滑桿卡 · 空格＝播放／暫停 · 導覽講解 · H＝小老師 · T/L/R/0–9＝快捷鍵',
-    langBtn: 'EN',
-    theatreEnter: '劇院模式',
-    theatreExit: '退出劇院',
-    teacherOn: '教師模式：開',
-    teacherOff: '教師模式',
-    tourBtnOn: '結束導覽',
-    tourBtnOff: '導覽講解',
-    tourExitBtn: '返回自由實驗',
-    viewAll: '全課程',
-    viewF: '基礎 (F)',
-    viewNF: '非基礎 (NF)',
-    dockRow1Tag: '1–10 課題',
-    dockRow2Tag: 'A–G 模式',
-    dockRow3Tag: 'i–ix 預設',
-    layerInfoOn: '讀數框：開',
-    layerInfoOff: '讀數框：關',
-    loopPrefix: '循環',
-    tourLoopPrefix: '導覽',
-    loopScrubLabel: '循環進度條',
-    filmScrubTip: '任意拖拉或點擊跳到任意時間點',
-    sliderNarrHint: '拖拉滑桿即時查看動態旁白',
-    snapTangentBtn: '一鍵解析相切 (Δ=0)',
-    voiceOn: '雙語配音：開',
-    voiceOff: '雙語配音：關',
-    tutorOn: '小老師：開',
-    tutorOff: '小老師：關',
-    tutorTapHint: '點達爾文鳥或按 H 看本站提示',
-    tutorTrapBadge: '易錯提醒',
-    tutorTeacherTitle: '課堂提問卡',
-    tutorNextTip: '點我切換下一條',
-    tutorCloseTip: '關閉小老師提示',
-    tutorPinnedBadge: '↺ 自動站位',
-    tutorDragTip: '可自由拖拉達爾文鳥 · 雙擊恢復自動站位',
-    notesBtn: '筆記／教師手冊',
-    notesTitle: '原理筆記與 45 分鐘教師手冊',
-    notesTabDeriv: '原理推導與易錯位',
-    notesTabHandbook: '教師手冊 (45 分鐘)',
-    hbFlowTitle: '45 分鐘課堂流程',
-    hbBoardTitle: '標準黑板板書',
-    hbTrapsTitle: '常見易錯位',
-    hbExitTitle: 'Exit Ticket（3 分鐘快問）',
-    hbDisclaimer: '版權備註：僅列條件改寫、答案與 HKEAA 出處；完整題目上堂請使用歷屆原卷。',
-    teacherCuePrefix: '教師提示',
-    algProofOn: '代數對消步驟：開',
-    algProofOff: '代數對消步驟：關',
-    notesClose: '關閉筆記',
-    notesMobileCta: '開啟本站筆記／教師手冊',
-    notesCondLabel: 'CONDITION · 題目條件',
-    notesResultLabel: 'RESULT · 對應結果／軌跡',
-    notesEqLabel: '關鍵公式',
-    notesStepsTitle: '分步推導與方法',
-    notesExamTitle: 'DSE 出法',
-    notesTrapTitle: '易錯位',
-    notesTryModeBtn: '去畫布實測',
-    glossaryBtn: '詞彙／12 條真題',
-    quizBtn: 'DSE 小測 (24+5)',
-    resetBtn: '重設本站',
-    tryTag: '你試',
-    skipBtn: '跳過',
-    prevScene: '上一站',
-    prevBeat: '上一句',
-    playPause: '播放／暫停',
-    playShort: '播放',
-    pauseShort: '暫停',
-    replayShort: '重播',
-    scaleEqualPrefix: '1:1 等比例 · 1 格 =',
-    scaleDualPrefix: '雙軸尺度',
-    scaleLogPrefix: '對數坐標',
-    scaleMapLabel: '知識星圖 · 10 站聯動',
-    zoomOut: '縮小坐標圖',
-    zoomIn: '放大坐標圖',
-    zoomReset: '重設縮放至 100%',
-    zoomFit: '全覽',
-    zoomGroupAria: '坐標圖縮放控制',
-    zoomFitTip: '全覽完整圖形 (F)',
-    zoomResetTip: '點擊重設視角 (100%)',
-    nextBeat: '下一句',
-    replayScene: '重播本站循環',
-    nextScene: '下一站',
-    replayAll: '↺ 重播導覽',
-    backStart: '返回開場',
-    finishedBanner: '《一個點嘅旅程》導覽講解完成！',
-    teacherHiddenHint: '（教師提問模式：已隱藏提示與目標指引）',
-    teacherHiddenAnswer: '（教師提問模式：答案已隱藏，按下「揭曉」前請先口頭提問）',
-    revealBtn: '揭曉答案',
-    glossaryTitle: 'HKDSE 雙語術語表、12 條真題卡與考點索引',
-    dseCardsTitle: '12 條已核對軌跡真題卡（2012–2025）',
-    dseCardsSub: '只列條件改寫、答案、逐步思路與出處；完整題目請用歷屆原卷。',
-    dseFilterAll: '全部 12',
-    dseFilterBisector: '垂直平分線 · 6',
-    dseFilterCircle: '固定距離圓 · 4',
-    dseFilterAngle: '角平分線 · 1',
-    dseFilterMid: '平行線中線 · 1',
-    dseShowSteps: '展開思路與出處',
-    dseHideSteps: '收起思路',
-    dseJumpLab: '去畫布實測 →',
-    pastPaperTitle: 'HKDSE 常見考點與已核對真題索引',
-    locusMiniTitle: 'HKDSE 6 類軌跡動態總覽（點擊跳轉畫布）',
-    locusQuickRefTitle: 'HKDSE 軌跡 6 類速查表（條件 → 軌跡 → 方程）',
-    locusColCond: '題目條件',
-    locusColShape: '軌跡形狀',
-    locusColEq: '代表方程與伏位',
-    locusTestBtn: '畫布實測',
-    paperStatusVerified: '已核對真題',
-    paperStatusPending: '考點涵蓋 · 年份待補',
-    paperStatusIntro: '情境導入',
-    canvasAriaSuffix: '互動數學坐標畫布',
-    quizTitle: 'HKDSE 綜合小測（聯動 2D 畫布驗證）',
-    quizTabMc: 'MC 選擇題 (24)',
-    quizTabLong: 'Paper 1 長題目 Demo (5)',
-    quizCheckBtn: '核對答案',
-    quizRetryOneBtn: '收埋重試',
-    quizPickPrompt: '先揀一個選項（可改選），再按「核對答案」批改。',
-    quizPickedPrompt: '已選取 {k}，按「核對答案」對步驟與評分點。',
-    quizCorrectMsg: '答對！答案係 {a}。',
-    quizWrongMsg: '未啱：你揀咗 {s}，正確答案係 {a}。睇完步驟可「收埋重試」。',
-    longShowAnsBtn: '看答案與步驟',
-    longHideAnsBtn: '收埋答案',
-    longJumpBtn: '跳入畫布驗證此題',
-    longVerifiedDse: '✓ 已核對真題答案',
-    longVerifiedSys: '⚠ 校內範例 · 系統驗算',
-    longGuide: '先睇提示並自行寫出分部步驟，再按「看答案與步驟」核對，或一鍵跳入畫布驗證。',
-    quizHintBtn: '顯示提示',
-    quizHintHideBtn: '收起提示',
-    quizJumpBtn: '跳去對應站驗證',
-    quizScorePrefix: '得分',
-    quizClose: '關閉並還原',
-    resetProgressBtn: '重設進度',
-    resetProgressDone: '已清除已儲存的學習進度與答題紀錄！',
-    quizFilterAll: '全部',
-    quizFilterWrong: '只看錯題',
-    quizFilterTodo: '未作答',
-    quizBackAllBtn: '查看全部 24 題',
-    quizReportBtn: '成績診斷',
-    quizBackBtn: '返回作答',
-    quizRetryWrong: '只重做錯題',
-    quizMarkingLabel: 'HKDSE 評分要點',
-    quizNoWrong: '目前沒有錯題！表現出色！',
-    quizNoTodo: '全部題目已作答完成！',
-    speedLabel: '播放速度',
-    filterAll: '全部 (9)',
-    filterF: '基礎課程 (F)',
-    filterNF: '非基礎課程 (NF)',
-    filteredDisabledTip: '此課題不屬於目前篩選範圍（按「全課程」可查看）',
-    jumpStationShort: '查看本站',
-    footerText: 'Uni+ Education 薈進教育 · 《一個點嘅旅程》V4.0 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途（條件改寫、答案及出處）',
-    telemetryTitle: '即時公式與數值',
-    mobileDrawerOpen: '展開即時公式',
-    mobileDrawerClose: '收起公式',
-    mobileDrawerChip: '即時公式',
-    mobileDrawerChipClose: '收起公式',
-    icoTour: '導覽',
-    icoQuiz: '小測',
-    icoNotes: '筆記',
-    icoGlossary: '詞彙',
-    icoTeacher: '教師',
-    icoTelemetry: '公式',
-    icoTheatre: '劇院',
-    viewAllShort: '全',
-    viewFShort: 'F',
-    viewNFShort: 'NF',
-    consoleTipToSliders: '收起選單（只留滑桿）(C)',
-    consoleTipToHidden: '隱藏全部控制台（最大畫布）(C)',
-    consoleTipToFull: '展開完整控制台 (C)',
-    consoleLabelFull: '控制台',
-    consoleLabelSliders: '只留滑桿',
-    consoleLabelHidden: '大畫布',
-    zoomToggleAria: '展開／收合縮放控制',
-    audioBlockedTap: '瀏覽器暫停了自動播放語音 — 點此立即啟用導覽語音',
-    audioSilentLabel: '靜音導覽（計時模式）',
-    audioReadyLabel: '三軌雙語真人導覽已就緒（粵語女／男聲＋英語）',
-    masteryLabels: {
-      unvisited: '未到達',
-      visited: '已到達',
-      explored: '已操作',
-      understood: '已過關',
-      applied: '已作答',
-      mastered: '已掌握',
+  "zh": {
+    "brandTitle": "Uni+ 幾何旅程 V5.0",
+    "brandSub": "7 站純坐標幾何主線 · 全站 1:1 等比例 · 雙語互動實驗室",
+    "hint": "圖上拖點 · 精簡 2 列情境 · ⚙ 選項 · 空格＝播放／暫停 · C＝收合控制台",
+    "langBtn": "EN",
+    "theatreEnter": "劇院模式",
+    "theatreExit": "退出劇院",
+    "teacherOn": "教師模式：開",
+    "teacherOff": "教師模式",
+    "tourBtnOn": "結束導覽",
+    "tourBtnOff": "導覽講解",
+    "tourExitBtn": "返回自由實驗",
+    "viewAll": "全課程",
+    "viewF": "基礎 (F)",
+    "viewNF": "非基礎 (NF)",
+    "dockRow1Tag": "1–7 幾何主線",
+    "dockRow2Tag": "情境切換",
+    "dockRow3Tag": "情境切換",
+    "layerInfoOn": "讀數框：開",
+    "layerInfoOff": "讀數框：關",
+    "loopPrefix": "循環",
+    "tourLoopPrefix": "導覽",
+    "loopScrubLabel": "循環進度條",
+    "filmScrubTip": "任意拖拉或點擊跳到任意時間點",
+    "sliderNarrHint": "拖拉滑桿即時查看動態旁白",
+    "snapTangentBtn": "一鍵解析相切 (Δ=0)",
+    "voiceOn": "雙語配音：開",
+    "voiceOff": "雙語配音：關",
+    "tutorOn": "小老師：開",
+    "tutorOff": "小老師：關",
+    "tutorTapHint": "點達爾文鳥或按 H 看本站提示",
+    "tutorTrapBadge": "易錯提醒",
+    "tutorTeacherTitle": "課堂提問卡",
+    "tutorNextTip": "點我切換下一條",
+    "tutorCloseTip": "關閉小老師提示",
+    "tutorPinnedBadge": "↺ 自動站位",
+    "tutorDragTip": "可自由拖拉達爾文鳥 · 雙擊恢復自動站位",
+    "notesBtn": "筆記／教師手冊",
+    "notesTitle": "原理筆記與 45 分鐘教師手冊",
+    "notesTabDeriv": "原理推導與易錯位",
+    "notesTabHandbook": "教師手冊 (45 分鐘)",
+    "hbFlowTitle": "45 分鐘課堂流程",
+    "hbBoardTitle": "標準黑板板書",
+    "hbTrapsTitle": "常見易錯位",
+    "hbExitTitle": "Exit Ticket（3 分鐘快問）",
+    "hbDisclaimer": "版權備註：僅列條件改寫、答案與 HKEAA 出處；完整題目上堂請使用歷屆原卷。",
+    "teacherCuePrefix": "教師提示",
+    "algProofOn": "代數對消步驟：開",
+    "algProofOff": "代數對消步驟：關",
+    "notesClose": "關閉筆記",
+    "notesMobileCta": "開啟本站筆記／教師手冊",
+    "notesCondLabel": "CONDITION · 題目條件",
+    "notesResultLabel": "RESULT · 對應結果／軌跡",
+    "notesEqLabel": "關鍵公式",
+    "notesStepsTitle": "分步推導與方法",
+    "notesExamTitle": "DSE 出法",
+    "notesTrapTitle": "易錯位",
+    "notesTryModeBtn": "去畫布實測",
+    "glossaryBtn": "詞彙／12 條真題",
+    "quizBtn": "DSE 小測 (20+4)",
+    "resetBtn": "重設本站",
+    "tryTag": "你試",
+    "skipBtn": "跳過",
+    "prevScene": "上一站",
+    "prevBeat": "上一句",
+    "playPause": "播放／暫停",
+    "playShort": "播放",
+    "pauseShort": "暫停",
+    "replayShort": "重播",
+    "scaleEqualPrefix": "1:1 等比例 · 1 格 =",
+    "scaleDualPrefix": "雙軸尺度",
+    "scaleLogPrefix": "對數坐標",
+    "scaleMapLabel": "知識星圖 · 10 站聯動",
+    "zoomOut": "縮小坐標圖",
+    "zoomIn": "放大坐標圖",
+    "zoomReset": "重設縮放至 100%",
+    "zoomFit": "全覽",
+    "zoomGroupAria": "坐標圖縮放控制",
+    "zoomFitTip": "全覽完整圖形 (F)",
+    "zoomResetTip": "點擊重設視角 (100%)",
+    "nextBeat": "下一句",
+    "replayScene": "重播本站循環",
+    "nextScene": "下一站",
+    "replayAll": "↺ 重播導覽",
+    "backStart": "返回開場",
+    "finishedBanner": "《一個點嘅旅程》導覽講解完成！",
+    "teacherHiddenHint": "（教師提問模式：已隱藏提示與目標指引）",
+    "teacherHiddenAnswer": "（教師提問模式：答案已隱藏，按下「揭曉」前請先口頭提問）",
+    "revealBtn": "揭曉答案",
+    "glossaryTitle": "HKDSE 雙語術語表、12 條真題卡與考點索引",
+    "dseCardsTitle": "12 條已核對軌跡真題卡（2012–2025）",
+    "dseCardsSub": "只列條件改寫、答案、逐步思路與出處；完整題目請用歷屆原卷。",
+    "dseFilterAll": "全部 12",
+    "dseFilterBisector": "垂直平分線 · 6",
+    "dseFilterCircle": "固定距離圓 · 4",
+    "dseFilterAngle": "角平分線 · 1",
+    "dseFilterMid": "平行線中線 · 1",
+    "dseShowSteps": "展開思路與出處",
+    "dseHideSteps": "收起思路",
+    "dseJumpLab": "去畫布實測 →",
+    "pastPaperTitle": "HKDSE 常見考點與已核對真題索引",
+    "locusMiniTitle": "HKDSE 6 類軌跡動態總覽（點擊跳轉畫布）",
+    "locusQuickRefTitle": "HKDSE 軌跡 6 類速查表（條件 → 軌跡 → 方程）",
+    "locusColCond": "題目條件",
+    "locusColShape": "軌跡形狀",
+    "locusColEq": "代表方程與伏位",
+    "locusTestBtn": "畫布實測",
+    "paperStatusVerified": "已核對真題",
+    "paperStatusPending": "考點涵蓋 · 年份待補",
+    "paperStatusIntro": "情境導入",
+    "canvasAriaSuffix": "互動數學坐標畫布",
+    "quizTitle": "HKDSE 綜合小測（聯動 2D 畫布驗證）",
+    "quizTabMc": "MC 選擇題 (24)",
+    "quizTabLong": "Paper 1 長題目 Demo (5)",
+    "quizCheckBtn": "核對答案",
+    "quizRetryOneBtn": "收埋重試",
+    "quizPickPrompt": "先揀一個選項（可改選），再按「核對答案」批改。",
+    "quizPickedPrompt": "已選取 {k}，按「核對答案」對步驟與評分點。",
+    "quizCorrectMsg": "答對！答案係 {a}。",
+    "quizWrongMsg": "未啱：你揀咗 {s}，正確答案係 {a}。睇完步驟可「收埋重試」。",
+    "longShowAnsBtn": "看答案與步驟",
+    "longHideAnsBtn": "收埋答案",
+    "longJumpBtn": "跳入畫布驗證此題",
+    "longVerifiedDse": "✓ 已核對真題答案",
+    "longVerifiedSys": "⚠ 校內範例 · 系統驗算",
+    "longGuide": "先睇提示並自行寫出分部步驟，再按「看答案與步驟」核對，或一鍵跳入畫布驗證。",
+    "quizHintBtn": "顯示提示",
+    "quizHintHideBtn": "收起提示",
+    "quizJumpBtn": "跳去對應站驗證",
+    "quizScorePrefix": "得分",
+    "quizClose": "關閉並還原",
+    "resetProgressBtn": "重設進度",
+    "resetProgressDone": "已清除已儲存的學習進度與答題紀錄！",
+    "quizFilterAll": "全部",
+    "quizFilterWrong": "只看錯題",
+    "quizFilterTodo": "未作答",
+    "quizBackAllBtn": "查看全部 24 題",
+    "quizReportBtn": "成績診斷",
+    "quizBackBtn": "返回作答",
+    "quizRetryWrong": "只重做錯題",
+    "quizMarkingLabel": "HKDSE 評分要點",
+    "quizNoWrong": "目前沒有錯題！表現出色！",
+    "quizNoTodo": "全部題目已作答完成！",
+    "speedLabel": "播放速度",
+    "filterAll": "全部 (9)",
+    "filterF": "基礎課程 (F)",
+    "filterNF": "非基礎課程 (NF)",
+    "filteredDisabledTip": "此課題不屬於目前篩選範圍（按「全課程」可查看）",
+    "jumpStationShort": "查看本站",
+    "footerText": "Uni+ Education 薈進教育 · 《一個點嘅旅程》幾何專精版 V5.0 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途",
+    "telemetryTitle": "即時公式與數值",
+    "mobileDrawerOpen": "展開即時公式",
+    "mobileDrawerClose": "收起公式",
+    "mobileDrawerChip": "即時公式",
+    "mobileDrawerChipClose": "收起公式",
+    "icoTour": "導覽",
+    "icoQuiz": "小測",
+    "icoNotes": "筆記",
+    "icoGlossary": "詞彙",
+    "icoTeacher": "教師",
+    "icoTelemetry": "公式",
+    "icoTheatre": "劇院",
+    "viewAllShort": "全",
+    "viewFShort": "F",
+    "viewNFShort": "NF",
+    "consoleTipToSliders": "收起選單（只留滑桿）(C)",
+    "consoleTipToHidden": "隱藏全部控制台（最大畫布）(C)",
+    "consoleTipToFull": "展開完整控制台 (C)",
+    "consoleLabelFull": "控制台",
+    "consoleLabelSliders": "只留滑桿",
+    "consoleLabelHidden": "大畫布",
+    "zoomToggleAria": "展開／收合縮放控制",
+    "audioBlockedTap": "瀏覽器暫停了自動播放語音 — 點此立即啟用導覽語音",
+    "audioSilentLabel": "靜音導覽（計時模式）",
+    "audioReadyLabel": "三軌雙語真人導覽已就緒（粵語女／男聲＋英語）",
+    "masteryLabels": {
+      "unvisited": "未到達",
+      "visited": "已到達",
+      "explored": "已操作",
+      "understood": "已過關",
+      "applied": "已作答",
+      "mastered": "已掌握"
     },
-    routesTitle: '溫習路線 (R1–R5)',
-    glossaryClose: '關閉詞彙表',
-    btnLangAria: '切換至英文介面',
-    btnTourAria: '切換語音導覽講解',
-    btnQuizAria: '開啟 HKDSE 綜合小測',
-    btnNotesAria: '開啟原理筆記與教師手冊',
-    btnGlossaryAria: '開啟雙語詞彙與 12 條真題卡',
-    btnTeacherAria: '切換教師提問模式',
-    btnTheatreAria: '切換劇院模式',
-    btnVoiceAria: '切換雙語語音配音',
-    btnTourExitAria: '退出導覽並返回自由實驗',
-    btnPrevBeatAria: '上一句',
-    btnNextBeatAria: '下一句',
-    perspectiveAria: '課程範圍篩選',
-    secondaryToolsAria: '輔助工具',
-    labDockAria: '互動實驗控制台',
-    theatreExitAria: '退出劇院模式',
+    "routesTitle": "溫習路線 (R1–R5)",
+    "glossaryClose": "關閉詞彙表",
+    "btnLangAria": "切換至英文介面",
+    "btnTourAria": "切換語音導覽講解",
+    "btnQuizAria": "開啟 HKDSE 綜合小測",
+    "btnNotesAria": "開啟原理筆記與教師手冊",
+    "btnGlossaryAria": "開啟雙語詞彙與 12 條真題卡",
+    "btnTeacherAria": "切換教師提問模式",
+    "btnTheatreAria": "切換劇院模式",
+    "btnVoiceAria": "切換雙語語音配音",
+    "btnTourExitAria": "退出導覽並返回自由實驗",
+    "btnPrevBeatAria": "上一句",
+    "btnNextBeatAria": "下一句",
+    "perspectiveAria": "課程範圍篩選",
+    "secondaryToolsAria": "輔助工具",
+    "labDockAria": "互動實驗控制台",
+    "theatreExitAria": "退出劇院模式",
+    "icoHandbook": "手冊",
+    "handbookBtn": "溫習手冊",
+    "handbookTitle": "幾何溫習手冊",
+    "handbookClose": "關閉手冊",
+    "btnHandbookAria": "開啟幾何溫習手冊（原理、12 真題卡、詞彙、教師手冊）",
+    "handbookTabDeriv": "本站原理",
+    "handbookTabCards": "12 真題卡",
+    "handbookTabGlossary": "詞彙與速查",
+    "handbookTabTeacher": "教師手冊",
+    "optionsBtn": "選項",
+    "optionsTitle": "畫面與教學選項",
+    "optionsAria": "開啟畫面與教學選項"
   },
-  en: {
-    brandTitle: "Uni+ HKDSE Maths · A Point's Journey V4.0",
-    brandSub: 'HKDSE Compulsory + KS3 Centres · Geometric 1:1 Equal-Aspect · Bilingual Lab',
-    hint: 'Drag points · Fixed 3-row dock & slider cards · Space = Play/Pause · Guided Tour · H = Tutor · T/L/R/0–9 = Keys',
-    langBtn: '繁中',
-    theatreEnter: 'Theatre',
-    theatreExit: 'Exit',
-    teacherOn: 'Teacher: ON',
-    teacherOff: 'Teacher Mode',
-    tourBtnOn: 'Exit Tour',
-    tourBtnOff: 'Guided Tour',
-    tourExitBtn: 'Back to Lab',
-    viewAll: 'All',
-    viewF: 'Found. (F)',
-    viewNF: 'Non-F (NF)',
-    dockRow1Tag: '1–10 Topics',
-    dockRow2Tag: 'A–G Modes',
-    dockRow3Tag: 'i–ix Presets',
-    layerInfoOn: 'Info: ON',
-    layerInfoOff: 'Info: OFF',
-    loopPrefix: 'Loop',
-    tourLoopPrefix: 'Tour',
-    loopScrubLabel: 'Loop Scrubber',
-    filmScrubTip: 'Drag or click anywhere to scrub timeline',
-    sliderNarrHint: 'Drag slider for live narration',
-    snapTangentBtn: 'Analytic Tangent (Δ=0)',
-    voiceOn: 'Voice: ON',
-    voiceOff: 'Voice: OFF',
-    tutorOn: 'Tutor: ON',
-    tutorOff: 'Tutor: OFF',
-    tutorTapHint: 'Tap Darwin Bird or press H for station tip',
-    tutorTrapBadge: 'Trap Alert',
-    tutorTeacherTitle: 'Class Prompt Card',
-    tutorNextTip: 'Tap me for next tip',
-    tutorCloseTip: 'Close tutor tip',
-    tutorPinnedBadge: '↺ Auto',
-    tutorDragTip: 'Drag Darwin Bird freely · Double-tap for auto-stage',
-    notesBtn: 'Notes / Handbook',
-    notesTitle: 'Derivation Notes & 45-Min Teacher Handbook',
-    notesTabDeriv: 'Derivations & Traps',
-    notesTabHandbook: 'Teacher Handbook (45m)',
-    hbFlowTitle: '45-Minute Lesson Timeline',
-    hbBoardTitle: 'Blackboard Layout',
-    hbTrapsTitle: 'Common Exam Traps',
-    hbExitTitle: 'Exit Ticket (3-Min Quick Check)',
-    hbDisclaimer: 'Copyright note: paraphrased conditions, answers, and HKEAA refs only; use official past papers in class.',
-    teacherCuePrefix: 'Teacher Cue',
-    algProofOn: 'Algebra Steps: ON',
-    algProofOff: 'Algebra Steps: OFF',
-    notesClose: 'Close Notes',
-    notesMobileCta: 'Open Notes / Teacher Handbook',
-    notesCondLabel: 'CONDITION',
-    notesResultLabel: 'RESULT / LOCUS',
-    notesEqLabel: 'Key Formula',
-    notesStepsTitle: 'Step-by-Step Derivation',
-    notesExamTitle: 'DSE Patterns',
-    notesTrapTitle: 'Common Traps',
-    notesTryModeBtn: 'Try in Canvas',
-    glossaryBtn: 'Glossary / 12 DSE Qs',
-    quizBtn: 'DSE Quiz (24+5)',
-    resetBtn: 'Reset Station',
-    tryTag: 'TRY',
-    skipBtn: 'Skip',
-    prevScene: 'Prev Station',
-    prevBeat: 'Prev Step',
-    playPause: 'Play / Pause',
-    playShort: 'Play',
-    pauseShort: 'Pause',
-    replayShort: 'Replay',
-    scaleEqualPrefix: '1:1 Equal · 1 grid =',
-    scaleDualPrefix: 'Dual Scale',
-    scaleLogPrefix: 'Log Axes',
-    scaleMapLabel: 'Star Map · 10 Stations',
-    zoomOut: 'Zoom out coordinate plane',
-    zoomIn: 'Zoom in coordinate plane',
-    zoomReset: 'Reset zoom to 100%',
-    zoomFit: 'Fit',
-    zoomGroupAria: 'Coordinate plane zoom controls',
-    zoomFitTip: 'Fit entire graph in view (F)',
-    zoomResetTip: 'Click to reset view (100%)',
-    nextBeat: 'Next Step',
-    replayScene: 'Replay Loop',
-    nextScene: 'Next Station',
-    replayAll: '↺ Replay Tour',
-    backStart: 'Back to Start',
-    finishedBanner: "Guided Voice Tour Complete!",
-    teacherHiddenHint: '(Teacher Mode: goal hints & spoilers hidden for class questioning)',
-    teacherHiddenAnswer: '(Teacher Mode: answer key hidden until revealed)',
-    revealBtn: 'Reveal Answer',
-    glossaryTitle: 'HKDSE Bilingual Glossary, 12 Locus Cards & Exam Index',
-    dseCardsTitle: '12 Verified HKDSE Locus Cards (2012–2025)',
-    dseCardsSub: 'Paraphrased conditions, answers, steps & HKEAA source index only; use official papers for full wording.',
-    dseFilterAll: 'All 12',
-    dseFilterBisector: 'Perp. Bisector · 6',
-    dseFilterCircle: 'Fixed Dist. Circle · 4',
-    dseFilterAngle: 'Angle Bisector · 1',
-    dseFilterMid: 'Parallel Midline · 1',
-    dseShowSteps: 'Show Steps & Source',
-    dseHideSteps: 'Hide Steps',
-    dseJumpLab: 'Try in Lab →',
-    pastPaperTitle: 'HKDSE Exam Archetypes & Verified Past Paper Index',
-    locusMiniTitle: 'HKDSE 6 Locus Types — Animated Overview (Click to Open)',
-    locusQuickRefTitle: 'HKDSE 6-Type Locus Quick Reference (Condition → Locus → Equation)',
-    locusColCond: 'Condition',
-    locusColShape: 'Locus Shape',
-    locusColEq: 'Equation & Trap',
-    locusTestBtn: 'Try in Lab',
-    paperStatusVerified: 'Verified Papers',
-    paperStatusPending: 'Archetypes · Year Pending',
-    paperStatusIntro: 'Context Intro',
-    canvasAriaSuffix: 'interactive mathematics canvas',
-    quizTitle: 'HKDSE Quiz Bank (Synced to Live Canvas)',
-    quizTabMc: 'MC Quiz (24)',
-    quizTabLong: 'Paper 1 Long Qs (5)',
-    quizCheckBtn: 'Check Answer',
-    quizRetryOneBtn: 'Hide & Retry',
-    quizPickPrompt: 'Pick an option (changeable), then click "Check Answer" to grade.',
-    quizPickedPrompt: 'Selected {k}. Click "Check Answer" to check steps & marks.',
-    quizCorrectMsg: 'Correct! Answer is {a}.',
-    quizWrongMsg: 'Not quite: you picked {s}, correct answer is {a}. Review steps then retry.',
-    longShowAnsBtn: 'Show Answer & Steps',
-    longHideAnsBtn: 'Hide Answer',
-    longJumpBtn: 'Verify in Live Canvas',
-    longVerifiedDse: '✓ Past-Paper Answer Checked',
-    longVerifiedSys: '⚠ Classic Example · System-Verified',
-    longGuide: 'Review hints and attempt each part before revealing steps, or jump straight into the live canvas.',
-    quizHintBtn: 'Show Hint',
-    quizHintHideBtn: 'Hide Hint',
-    quizJumpBtn: 'Inspect in Station',
-    quizScorePrefix: 'Score',
-    quizClose: 'Close & Restore',
-    resetProgressBtn: 'Reset Progress',
-    resetProgressDone: 'Saved mastery & quiz progress cleared!',
-    quizFilterAll: 'All',
-    quizFilterWrong: 'Mistakes',
-    quizFilterTodo: 'Unanswered',
-    quizBackAllBtn: 'Show All 24 Questions',
-    quizReportBtn: 'Diagnostic Report',
-    quizBackBtn: 'Back to Quiz',
-    quizRetryWrong: 'Retry Mistakes',
-    quizMarkingLabel: 'HKDSE Marking Points',
-    quizNoWrong: 'Zero mistakes so far — great work!',
-    quizNoTodo: 'All MC questions answered!',
-    speedLabel: 'Playback Speed',
-    filterAll: 'All (9)',
-    filterF: 'Foundation (F)',
-    filterNF: 'Non-Foundation (NF)',
-    filteredDisabledTip: 'Outside active curriculum filter (switch to All to view)',
-    jumpStationShort: 'Open Station',
-    footerText: "Uni+ Education · A Point's Journey V4.0 · HKDSE paper copyrights belong to HKEAA; classroom teaching use only (paraphrased conditions, answers & sources)",
-    telemetryTitle: 'Live Formula & Telemetry',
-    mobileDrawerOpen: 'Live Formulas',
-    mobileDrawerClose: 'Hide Formula',
-    mobileDrawerChip: 'Formulas',
-    mobileDrawerChipClose: 'Hide Formulas',
-    icoTour: 'Tour',
-    icoQuiz: 'Quiz',
-    icoNotes: 'Notes',
-    icoGlossary: 'Terms',
-    icoTeacher: 'Teach',
-    icoTelemetry: 'Math',
-    icoTheatre: 'Full',
-    viewAllShort: 'All',
-    viewFShort: 'F',
-    viewNFShort: 'NF',
-    consoleTipToSliders: 'Hide Menu — Sliders Only (C)',
-    consoleTipToHidden: 'Hide Controls — Max Canvas (C)',
-    consoleTipToFull: 'Show Full Controls (C)',
-    consoleLabelFull: 'Panel',
-    consoleLabelSliders: 'Sliders',
-    consoleLabelHidden: 'Max',
-    zoomToggleAria: 'Toggle zoom controls',
-    audioBlockedTap: 'Browser paused autoplay — tap here to enable narration',
-    audioSilentLabel: 'Silent Guided Mode (Monotonic Clock)',
-    audioReadyLabel: '3-Track Bilingual Voice Tour Ready',
-    masteryLabels: {
-      unvisited: 'New',
-      visited: 'Visited',
-      explored: 'Explored',
-      understood: 'Understood',
-      applied: 'Applied',
-      mastered: 'Mastered',
+  "en": {
+    "brandTitle": "Uni+ Geometry Journey V5.0",
+    "brandSub": "7-Station Pure Coordinate Geometry · 1:1 Equal Aspect Everywhere",
+    "hint": "Drag points · Unified scenarios · ⚙ Options · Space = Play/Pause · C = Collapse panel",
+    "langBtn": "繁中",
+    "theatreEnter": "Theatre",
+    "theatreExit": "Exit",
+    "teacherOn": "Teacher: ON",
+    "teacherOff": "Teacher Mode",
+    "tourBtnOn": "Exit Tour",
+    "tourBtnOff": "Guided Tour",
+    "tourExitBtn": "Back to Lab",
+    "viewAll": "All",
+    "viewF": "Found. (F)",
+    "viewNF": "Non-F (NF)",
+    "dockRow1Tag": "1–7 Geometry",
+    "dockRow2Tag": "Scenarios",
+    "dockRow3Tag": "Scenarios",
+    "layerInfoOn": "Info: ON",
+    "layerInfoOff": "Info: OFF",
+    "loopPrefix": "Loop",
+    "tourLoopPrefix": "Tour",
+    "loopScrubLabel": "Loop Scrubber",
+    "filmScrubTip": "Drag or click anywhere to scrub timeline",
+    "sliderNarrHint": "Drag slider for live narration",
+    "snapTangentBtn": "Analytic Tangent (Δ=0)",
+    "voiceOn": "Voice: ON",
+    "voiceOff": "Voice: OFF",
+    "tutorOn": "Tutor: ON",
+    "tutorOff": "Tutor: OFF",
+    "tutorTapHint": "Tap Darwin Bird or press H for station tip",
+    "tutorTrapBadge": "Trap Alert",
+    "tutorTeacherTitle": "Class Prompt Card",
+    "tutorNextTip": "Tap me for next tip",
+    "tutorCloseTip": "Close tutor tip",
+    "tutorPinnedBadge": "↺ Auto",
+    "tutorDragTip": "Drag Darwin Bird freely · Double-tap for auto-stage",
+    "notesBtn": "Notes / Handbook",
+    "notesTitle": "Derivation Notes & 45-Min Teacher Handbook",
+    "notesTabDeriv": "Derivations & Traps",
+    "notesTabHandbook": "Teacher Handbook (45m)",
+    "hbFlowTitle": "45-Minute Lesson Timeline",
+    "hbBoardTitle": "Blackboard Layout",
+    "hbTrapsTitle": "Common Exam Traps",
+    "hbExitTitle": "Exit Ticket (3-Min Quick Check)",
+    "hbDisclaimer": "Copyright note: paraphrased conditions, answers, and HKEAA refs only; use official past papers in class.",
+    "teacherCuePrefix": "Teacher Cue",
+    "algProofOn": "Algebra Steps: ON",
+    "algProofOff": "Algebra Steps: OFF",
+    "notesClose": "Close Notes",
+    "notesMobileCta": "Open Notes / Teacher Handbook",
+    "notesCondLabel": "CONDITION",
+    "notesResultLabel": "RESULT / LOCUS",
+    "notesEqLabel": "Key Formula",
+    "notesStepsTitle": "Step-by-Step Derivation",
+    "notesExamTitle": "DSE Patterns",
+    "notesTrapTitle": "Common Traps",
+    "notesTryModeBtn": "Try in Canvas",
+    "glossaryBtn": "Glossary / 12 DSE Qs",
+    "quizBtn": "DSE Quiz (20+4)",
+    "resetBtn": "Reset Station",
+    "tryTag": "TRY",
+    "skipBtn": "Skip",
+    "prevScene": "Prev Station",
+    "prevBeat": "Prev Step",
+    "playPause": "Play / Pause",
+    "playShort": "Play",
+    "pauseShort": "Pause",
+    "replayShort": "Replay",
+    "scaleEqualPrefix": "1:1 Equal · 1 grid =",
+    "scaleDualPrefix": "Dual Scale",
+    "scaleLogPrefix": "Log Axes",
+    "scaleMapLabel": "Star Map · 10 Stations",
+    "zoomOut": "Zoom out coordinate plane",
+    "zoomIn": "Zoom in coordinate plane",
+    "zoomReset": "Reset zoom to 100%",
+    "zoomFit": "Fit",
+    "zoomGroupAria": "Coordinate plane zoom controls",
+    "zoomFitTip": "Fit entire graph in view (F)",
+    "zoomResetTip": "Click to reset view (100%)",
+    "nextBeat": "Next Step",
+    "replayScene": "Replay Loop",
+    "nextScene": "Next Station",
+    "replayAll": "↺ Replay Tour",
+    "backStart": "Back to Start",
+    "finishedBanner": "Guided Voice Tour Complete!",
+    "teacherHiddenHint": "(Teacher Mode: goal hints & spoilers hidden for class questioning)",
+    "teacherHiddenAnswer": "(Teacher Mode: answer key hidden until revealed)",
+    "revealBtn": "Reveal Answer",
+    "glossaryTitle": "HKDSE Bilingual Glossary, 12 Locus Cards & Exam Index",
+    "dseCardsTitle": "12 Verified HKDSE Locus Cards (2012–2025)",
+    "dseCardsSub": "Paraphrased conditions, answers, steps & HKEAA source index only; use official papers for full wording.",
+    "dseFilterAll": "All 12",
+    "dseFilterBisector": "Perp. Bisector · 6",
+    "dseFilterCircle": "Fixed Dist. Circle · 4",
+    "dseFilterAngle": "Angle Bisector · 1",
+    "dseFilterMid": "Parallel Midline · 1",
+    "dseShowSteps": "Show Steps & Source",
+    "dseHideSteps": "Hide Steps",
+    "dseJumpLab": "Try in Lab →",
+    "pastPaperTitle": "HKDSE Exam Archetypes & Verified Past Paper Index",
+    "locusMiniTitle": "HKDSE 6 Locus Types — Animated Overview (Click to Open)",
+    "locusQuickRefTitle": "HKDSE 6-Type Locus Quick Reference (Condition → Locus → Equation)",
+    "locusColCond": "Condition",
+    "locusColShape": "Locus Shape",
+    "locusColEq": "Equation & Trap",
+    "locusTestBtn": "Try in Lab",
+    "paperStatusVerified": "Verified Papers",
+    "paperStatusPending": "Archetypes · Year Pending",
+    "paperStatusIntro": "Context Intro",
+    "canvasAriaSuffix": "interactive mathematics canvas",
+    "quizTitle": "HKDSE Quiz Bank (Synced to Live Canvas)",
+    "quizTabMc": "MC Quiz (24)",
+    "quizTabLong": "Paper 1 Long Qs (5)",
+    "quizCheckBtn": "Check Answer",
+    "quizRetryOneBtn": "Hide & Retry",
+    "quizPickPrompt": "Pick an option (changeable), then click \"Check Answer\" to grade.",
+    "quizPickedPrompt": "Selected {k}. Click \"Check Answer\" to check steps & marks.",
+    "quizCorrectMsg": "Correct! Answer is {a}.",
+    "quizWrongMsg": "Not quite: you picked {s}, correct answer is {a}. Review steps then retry.",
+    "longShowAnsBtn": "Show Answer & Steps",
+    "longHideAnsBtn": "Hide Answer",
+    "longJumpBtn": "Verify in Live Canvas",
+    "longVerifiedDse": "✓ Past-Paper Answer Checked",
+    "longVerifiedSys": "⚠ Classic Example · System-Verified",
+    "longGuide": "Review hints and attempt each part before revealing steps, or jump straight into the live canvas.",
+    "quizHintBtn": "Show Hint",
+    "quizHintHideBtn": "Hide Hint",
+    "quizJumpBtn": "Inspect in Station",
+    "quizScorePrefix": "Score",
+    "quizClose": "Close & Restore",
+    "resetProgressBtn": "Reset Progress",
+    "resetProgressDone": "Saved mastery & quiz progress cleared!",
+    "quizFilterAll": "All",
+    "quizFilterWrong": "Mistakes",
+    "quizFilterTodo": "Unanswered",
+    "quizBackAllBtn": "Show All 24 Questions",
+    "quizReportBtn": "Diagnostic Report",
+    "quizBackBtn": "Back to Quiz",
+    "quizRetryWrong": "Retry Mistakes",
+    "quizMarkingLabel": "HKDSE Marking Points",
+    "quizNoWrong": "Zero mistakes so far — great work!",
+    "quizNoTodo": "All MC questions answered!",
+    "speedLabel": "Playback Speed",
+    "filterAll": "All (9)",
+    "filterF": "Foundation (F)",
+    "filterNF": "Non-Foundation (NF)",
+    "filteredDisabledTip": "Outside active curriculum filter (switch to All to view)",
+    "jumpStationShort": "Open Station",
+    "footerText": "Uni+ Education · Geometry Journey V5.0 · HKDSE questions © HKEAA, for classroom teaching only",
+    "telemetryTitle": "Live Formula & Telemetry",
+    "mobileDrawerOpen": "Live Formulas",
+    "mobileDrawerClose": "Hide Formula",
+    "mobileDrawerChip": "Formulas",
+    "mobileDrawerChipClose": "Hide Formulas",
+    "icoTour": "Tour",
+    "icoQuiz": "Quiz",
+    "icoNotes": "Notes",
+    "icoGlossary": "Terms",
+    "icoTeacher": "Teach",
+    "icoTelemetry": "Math",
+    "icoTheatre": "Full",
+    "viewAllShort": "All",
+    "viewFShort": "F",
+    "viewNFShort": "NF",
+    "consoleTipToSliders": "Hide Menu — Sliders Only (C)",
+    "consoleTipToHidden": "Hide Controls — Max Canvas (C)",
+    "consoleTipToFull": "Show Full Controls (C)",
+    "consoleLabelFull": "Panel",
+    "consoleLabelSliders": "Sliders",
+    "consoleLabelHidden": "Max",
+    "zoomToggleAria": "Toggle zoom controls",
+    "audioBlockedTap": "Browser paused autoplay — tap here to enable narration",
+    "audioSilentLabel": "Silent Guided Mode (Monotonic Clock)",
+    "audioReadyLabel": "3-Track Bilingual Voice Tour Ready",
+    "masteryLabels": {
+      "unvisited": "New",
+      "visited": "Visited",
+      "explored": "Explored",
+      "understood": "Understood",
+      "applied": "Applied",
+      "mastered": "Mastered"
     },
-    routesTitle: 'Study Routes (R1–R5)',
-    glossaryClose: 'Close Glossary',
-    btnLangAria: 'Switch language to Chinese',
-    btnTourAria: 'Toggle Voice Guided Tour',
-    btnQuizAria: 'Open HKDSE Quiz Bank',
-    btnNotesAria: 'Open Derivation Notes and Teacher Handbook',
-    btnGlossaryAria: 'Open Bilingual Glossary and 12 DSE Cards',
-    btnTeacherAria: 'Toggle Teacher Questioning Mode',
-    btnTheatreAria: 'Toggle Theatre Mode',
-    btnVoiceAria: 'Toggle Bilingual Voice Narration',
-    btnTourExitAria: 'Exit Voice Tour and return to Lab',
-    btnPrevBeatAria: 'Previous step',
-    btnNextBeatAria: 'Next step',
-    perspectiveAria: 'Curriculum Scope Filter',
-    secondaryToolsAria: 'Secondary Tools',
-    labDockAria: 'Interactive Lab Controls',
-    theatreExitAria: 'Exit Theatre Mode',
-  },
+    "routesTitle": "Study Routes (R1–R5)",
+    "glossaryClose": "Close Glossary",
+    "btnLangAria": "Switch language to Chinese",
+    "btnTourAria": "Toggle Voice Guided Tour",
+    "btnQuizAria": "Open HKDSE Quiz Bank",
+    "btnNotesAria": "Open Derivation Notes and Teacher Handbook",
+    "btnGlossaryAria": "Open Bilingual Glossary and 12 DSE Cards",
+    "btnTeacherAria": "Toggle Teacher Questioning Mode",
+    "btnTheatreAria": "Toggle Theatre Mode",
+    "btnVoiceAria": "Toggle Bilingual Voice Narration",
+    "btnTourExitAria": "Exit Voice Tour and return to Lab",
+    "btnPrevBeatAria": "Previous step",
+    "btnNextBeatAria": "Next step",
+    "perspectiveAria": "Curriculum Scope Filter",
+    "secondaryToolsAria": "Secondary Tools",
+    "labDockAria": "Interactive Lab Controls",
+    "theatreExitAria": "Exit Theatre Mode",
+    "icoHandbook": "Guide",
+    "handbookBtn": "Study Guide",
+    "handbookTitle": "Geometry Study Guide",
+    "handbookClose": "Close Guide",
+    "btnHandbookAria": "Open Geometry Study Guide (Notes, 12 Cards, Glossary, Teacher)",
+    "handbookTabDeriv": "Notes",
+    "handbookTabCards": "12 DSE Cards",
+    "handbookTabGlossary": "Glossary & Ref",
+    "handbookTabTeacher": "Teacher",
+    "optionsBtn": "Options",
+    "optionsTitle": "Display & Teaching Options",
+    "optionsAria": "Toggle display and teaching options"
+  }
 };
 
+export const ROUTES = [
+  {
+    "id": "R1",
+    "title": {
+      "zh": "點到線入門",
+      "en": "Points to Lines"
+    },
+    "stations": [
+      0,
+      1,
+      3
+    ]
+  },
+  {
+    "id": "R2",
+    "title": {
+      "zh": "核心軌跡",
+      "en": "Core Loci"
+    },
+    "stations": [
+      0,
+      2
+    ]
+  },
+  {
+    "id": "R3",
+    "title": {
+      "zh": "圓與切線",
+      "en": "Circles & Tangents"
+    },
+    "stations": [
+      0,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "R4",
+    "title": {
+      "zh": "直徑出四心",
+      "en": "Diameter to 4 Centres"
+    },
+    "stations": [
+      5,
+      6
+    ]
+  }
+];
+
 export const GLOSSARY = [
-  { zh: '聯立方程 / 消元法', en: 'Simultaneous equations / Elimination' },
-  { zh: '點斜式 / 一般式', en: 'Point-slope form / General form (Ax + By + C = 0)' },
-  { zh: '配方法 / 頂點', en: 'Completing the square / Vertex' },
-  { zh: '判別式', en: 'Discriminant (Δ = b² − 4ac)' },
-  { zh: '對數直線化', en: 'Linearization using logarithms' },
-  { zh: '軌跡 / 垂直平分線', en: 'Locus / Perpendicular bisector' },
-  { zh: '直徑圓軌跡（剔除兩端點）', en: 'Circle on diameter AB (∠APB = 90°, excl. A & B)' },
-  { zh: '一對互相垂直的角平分線', en: 'Angle bisectors (pair of perpendicular lines)' },
-  { zh: '拋物線軌跡（焦點＝準線等距）', en: 'Parabola locus (PA = perp. distance to directrix)' },
-  { zh: '切線', en: 'Tangent (to a circle)' },
-  { zh: '外心 / 外接圓', en: 'Circumcentre / Circumcircle' },
-  { zh: '內心 / 內切圓', en: 'Incentre / Incircle' },
-  { zh: '重心（2:1 分中線）', en: 'Centroid (divides each median 2:1)' },
-  { zh: '垂心', en: 'Orthocentre' },
-  { zh: '歐拉線（非等邊延伸）', en: 'Euler line (Non-equilateral extension)' },
-  { zh: '基礎 / 非基礎課題', en: 'Foundation (F) / Non-Foundation (NF)' },
+  {
+    "zh": "圓心 (h, k)",
+    "en": "Centre of a Circle (h, k)"
+  },
+  {
+    "zh": "距離公式 PA = √[(x−x₀)²+(y−y₀)²]",
+    "en": "Distance Formula"
+  },
+  {
+    "zh": "中點公式 M = ((x₁+x₂)/2, (y₁+y₂)/2)",
+    "en": "Midpoint Formula"
+  },
+  {
+    "zh": "直線一般式 Ax + By + C = 0",
+    "en": "General Form of a Straight Line"
+  },
+  {
+    "zh": "垂直條件 m₁ · m₂ = −1",
+    "en": "Perpendicularity Condition"
+  },
+  {
+    "zh": "垂直平分線 (PA = PB)",
+    "en": "Perpendicular Bisector"
+  },
+  {
+    "zh": "平行線中線",
+    "en": "Parallel Midline"
+  },
+  {
+    "zh": "一對互相垂直的角平分線",
+    "en": "Pair of Perpendicular Angle Bisectors"
+  },
+  {
+    "zh": "首項係數 k(x² + y²)",
+    "en": "Leading Coefficient (divide by k first)"
+  },
+  {
+    "zh": "判別式 Δ = 0（相切）",
+    "en": "Discriminant Δ = 0 (Tangency)"
+  },
+  {
+    "zh": "直徑圓 / Thales 定理 (∠APB = 90°)",
+    "en": "Diameter Circle (excl. endpoints)"
+  },
+  {
+    "zh": "四點共圓 (Concyclic)",
+    "en": "Concyclic Points"
+  },
+  {
+    "zh": "外心 O（垂平線 → 外接圓）",
+    "en": "Circumcentre O (Circumcircle)"
+  },
+  {
+    "zh": "內心 I（角平分線 → 內切圓）",
+    "en": "Incentre I (Incircle)"
+  },
+  {
+    "zh": "重心 G（中線 2:1）",
+    "en": "Centroid G (divides each median 2:1)"
+  },
+  {
+    "zh": "垂心 H（高線交點）",
+    "en": "Orthocentre H (Altitudes)"
+  }
 ];
 
 export const LOCUS_QUICK_REF = [
   {
-    typeNo: 1,
-    presetId: 's6-circle',
-    mode: 'circle',
-    tagZh: 'MC 熱門 · 4 題',
-    tagEn: 'MC Classic · 4 Qs',
-    condZh: 'PA = r 或 ∠APB = 90°',
-    condEn: 'PA = r or ∠APB = 90°',
-    shapeZh: '圓（圓心 A 半徑 r；或以 AB 為直徑，剔除 A, B）',
-    shapeEn: 'Circle (centre A, radius r; or diameter AB excl. A, B)',
-    eq: '(x − h)² + (y − k)² = r²',
-    trapZh: '伏位：AP = OA 係以 A 為圓心（O, A 皆定點），並非垂平線！',
-    trapEn: 'Trap: AP = OA is a circle centred at A, NOT a perp. bisector!',
+    "typeNo": 1,
+    "presetId": "g0-circle",
+    "mode": "circle",
+    "tagZh": "MC 熱門 · 4 題",
+    "tagEn": "MC Classic · 4 Qs",
+    "condZh": "PA = r 或 ∠APB = 90°",
+    "condEn": "PA = r or ∠APB = 90°",
+    "shapeZh": "圓（圓心 A 半徑 r；或以 AB 為直徑，剔除 A, B）",
+    "shapeEn": "Circle (centre A, radius r; or diameter AB excl. A, B)",
+    "eq": "(x − h)² + (y − k)² = r²",
+    "trapZh": "伏位：AP = OA 係以 A 為圓心（O, A 皆定點），並非垂平線！",
+    "trapEn": "Trap: AP = OA is a circle centred at A, NOT a perp. bisector!",
+    "sceneIdx": 0,
+    "stationIdx": 0
   },
   {
-    typeNo: 2,
-    presetId: 's6-parallel',
-    mode: 'parallel',
-    tagZh: '雙側平行 · 1 題',
-    tagEn: 'Pair of Lines · 1 Q',
-    condZh: 'P 到定直線 L 垂直距離 = d',
-    condEn: 'Perp. distance d from 1 fixed line L',
-    shapeZh: '一對平行於 L、兩側各距 d 的直線',
-    shapeEn: 'Pair of parallel lines on BOTH sides at distance d',
-    eq: 'y = mx + c ± d√(1 + m²)',
-    trapZh: '伏位：左右／上下兩側各一條共 2 條，切忌漏揀！',
-    trapEn: 'Trap: ALWAYS TWO parallel lines (both sides of L)!',
+    "typeNo": 2,
+    "presetId": "g2-parallel",
+    "mode": "parallel",
+    "tagZh": "雙側平行 · 1 題",
+    "tagEn": "Pair of Lines · 1 Q",
+    "condZh": "P 到定直線 L 垂直距離 = d",
+    "condEn": "Perp. distance d from 1 fixed line L",
+    "shapeZh": "一對平行於 L、兩側各距 d 的直線",
+    "shapeEn": "Pair of parallel lines on BOTH sides at distance d",
+    "eq": "y = mx + c ± d√(1 + m²)",
+    "trapZh": "伏位：左右／上下兩側各一條共 2 條，切忌漏揀！",
+    "trapEn": "Trap: ALWAYS TWO parallel lines (both sides of L)!",
+    "sceneIdx": 2,
+    "stationIdx": 2
   },
   {
-    typeNo: 3,
-    presetId: 's6-midline',
-    mode: 'midline',
-    tagZh: '高頻失分 · 5 題',
-    tagEn: 'High-Trap · 5 Qs',
-    condZh: 'P 與兩平行線 L₁, L₂ 等距',
-    condEn: 'Equidistant from 2 parallel lines L₁, L₂',
-    shapeZh: '正中間平行於 L₁, L₂ 的 1 條直線',
-    shapeEn: '1 parallel midline strictly midway between L₁ & L₂',
-    eq: 'ax + by + (c₁ + c₂)/2 = 0',
-    trapZh: '伏位：先對齊 x, y 係數（2018 P2 Q25）再取常數平均！',
-    trapEn: 'Trap: Align x & y coefficients first before averaging constants!',
+    "typeNo": 3,
+    "presetId": "g2-midline",
+    "mode": "midline",
+    "tagZh": "高頻失分 · 5 題",
+    "tagEn": "High-Trap · 5 Qs",
+    "condZh": "P 與兩平行線 L₁, L₂ 等距",
+    "condEn": "Equidistant from 2 parallel lines L₁, L₂",
+    "shapeZh": "正中間平行於 L₁, L₂ 的 1 條直線",
+    "shapeEn": "1 parallel midline strictly midway between L₁ & L₂",
+    "eq": "ax + by + (c₁ + c₂)/2 = 0",
+    "trapZh": "伏位：先對齊 x, y 係數（2018 P2 Q25）再取常數平均！",
+    "trapEn": "Trap: Align x & y coefficients first before averaging constants!",
+    "sceneIdx": 2,
+    "stationIdx": 2
   },
   {
-    typeNo: 4,
-    presetId: 's6-bisector',
-    mode: 'bisector',
-    tagZh: '超常考 · 19 題',
-    tagEn: 'Ultra-High Yield · 19 Qs',
-    condZh: 'PA = PB（與兩定點 A, B 等距）',
-    condEn: 'PA = PB (equidistant from A & B)',
-    shapeZh: '線段 AB 的垂直平分線',
-    shapeEn: 'Perpendicular bisector of segment AB',
-    eq: 'Ax + By + C = 0',
-    trapZh: '必考聯動：圓上弦 AB 的垂平線必穿過圓心 G！',
-    trapEn: 'Key link: Perp. bisector of chord AB ALWAYS passes through centre G!',
+    "typeNo": 4,
+    "presetId": "g2-bisector",
+    "mode": "bisector",
+    "tagZh": "超常考 · 19 題",
+    "tagEn": "Ultra-High Yield · 19 Qs",
+    "condZh": "PA = PB（與兩定點 A, B 等距）",
+    "condEn": "PA = PB (equidistant from A & B)",
+    "shapeZh": "線段 AB 的垂直平分線",
+    "shapeEn": "Perpendicular bisector of segment AB",
+    "eq": "Ax + By + C = 0",
+    "trapZh": "必考聯動：圓上弦 AB 的垂平線必穿過圓心 G！",
+    "trapEn": "Key link: Perp. bisector of chord AB ALWAYS passes through centre G!",
+    "sceneIdx": 2,
+    "stationIdx": 2
   },
   {
-    typeNo: 5,
-    presetId: 's6-angle',
-    mode: 'angle',
-    tagZh: '內心聯動 · 1 題',
-    tagEn: 'Incentre Link · 1 Q',
-    condZh: 'P 與兩相交線 L₁, L₂ 等距',
-    condEn: 'Equidistant from 2 intersecting lines L₁, L₂',
-    shapeZh: '一對互相垂直的角平分線（若限 ∠OHK 則為 1 條）',
-    shapeEn: 'Pair of perpendicular angle bisectors (1 for ∠OHK)',
-    eq: 'Ax + By + C = 0 (Pair)',
-    trapZh: '考試策略：2019 P1 Q17 結合內切圓公式 pr = 2a 求方程！',
-    trapEn: 'Exam tip: Pair with incentre radius pr = 2a (not pr = a)!',
-  },
-  {
-    typeNo: 6,
-    presetId: 's6-parabola',
-    mode: 'parabola',
-    tagZh: '校內熱題 · 0 DSE',
-    tagEn: 'School Exam · 0 DSE',
-    condZh: 'PA = P 到定線 L 垂直距離',
-    condEn: 'PA = perp. distance from P to directrix L',
-    shapeZh: '以 A 為焦點、L 為準線的拋物線',
-    shapeEn: 'Parabola with focus A and directrix L',
-    eq: 'y = Ax² + Bx + C',
-    trapZh: '口訣：點對點用距離式；點對水平／直立線用「大 − 細」！',
-    trapEn: 'Rule: Use distance formula for PA and |y − k| (higher − lower) to L!',
-  },
+    "typeNo": 5,
+    "presetId": "g2-angle",
+    "mode": "angle",
+    "tagZh": "內心聯動 · 1 題",
+    "tagEn": "Incentre Link · 1 Q",
+    "condZh": "P 與兩相交線 L₁, L₂ 等距",
+    "condEn": "Equidistant from 2 intersecting lines L₁, L₂",
+    "shapeZh": "一對互相垂直的角平分線（若限 ∠OHK 則為 1 條）",
+    "shapeEn": "Pair of perpendicular angle bisectors (1 for ∠OHK)",
+    "eq": "Ax + By + C = 0 (Pair)",
+    "trapZh": "考試策略：2019 P1 Q17 結合內切圓公式 pr = 2a 求方程！",
+    "trapEn": "Exam tip: Pair with incentre radius pr = 2a (not pr = a)!",
+    "sceneIdx": 2,
+    "stationIdx": 2
+  }
 ];
 
 export const PAST_PAPER_SLOTS = [
   {
-    id: 's0',
-    stationIdx: 0,
-    level: 'F',
-    verifiedStatus: 'intro',
-    paperTags: ['F.2–P1A'],
-    typesZh: '兩個實際收費方案比較、x ≥ 0 實際定義域及交點意義',
-    typesEn: 'Comparing two real-world tariff plans, practical domain x ≥ 0 & intersection meaning',
-    verifiedRefs: {
-      zh: '情境導入（對應聯立二元一次方程基礎概念，非特定公開試真題）',
-      en: 'Real-world scenario intro for simultaneous linear concepts (not a specific past paper)',
-    },
+    "id": "s3",
+    "stationIdx": 3,
+    "level": "F",
+    "verifiedStatus": "verified",
+    "paperTags": [
+      "P1A",
+      "P2A"
+    ],
+    "typesZh": "兩點求斜率與方程；垂直條件 m₁m₂ = −1；垂直線 x = k 與水平線 y = c",
+    "typesEn": "Two-point slope & equation; perpendicularity m₁m₂ = −1; vertical x = k & horizontal y = c",
+    "verifiedRefs": {
+      "zh": "已核對真題錨點：2013 P2 Q24（中點 + 負倒數斜率 → x − 3y + 3 = 0）、2015 P2 Q24（垂直平分線）",
+      "en": "Verified HKDSE anchors: 2013 P2 Q24 (midpoint + negative reciprocal slope), 2015 P2 Q24 (perpendicular bisector)"
+    }
   },
   {
-    id: 's1',
-    stationIdx: 1,
-    level: 'F',
-    verifiedStatus: 'verified',
-    paperTags: ['P1A', 'P2A/P2B'],
-    typesZh: '一般式 Ax+By+C=0 判斷相交一點、平行無解與重合無限多解',
-    typesEn: 'General form Ax+By+C=0 classification: unique solution, parallel (no sol.), coincident (infinite)',
-    verifiedRefs: {
-      zh: '已核對真題錨點：2020 P2 Q25（先解聯立交點 A(0, 7/4) 再求軌跡）、2012 P1 Q14（Γ ∥ L 並過圓心 Q）',
-      en: 'Verified HKDSE anchors: 2020 P2 Q25 (simultaneous intersection A(0, 7/4) then locus), 2012 P1 Q14 (Γ ∥ L through centre Q)',
-    },
+    "id": "s2",
+    "stationIdx": 2,
+    "level": "NF",
+    "verifiedStatus": "verified",
+    "paperTags": [
+      "P1B (NF)",
+      "P2B (NF)"
+    ],
+    "typesZh": "完整 6 類軌跡：圓 (PA=r / ∠APB=90°)、一對平行線、兩平行線中線、垂直平分線、雙角平分線、拋物線及 Apollonius 圓延伸",
+    "typesEn": "All 6 HKDSE Locus Types: Circle (PA=r / ∠APB=90°), Pair of Parallel Lines, Parallel Midline, Perp. Bisector, Angle Bisectors, Parabola & Apollonius extension",
+    "verifiedRefs": {
+      "zh": "已核對 (HKDSE 2012–2025 · 23 題)：2012 P2 Q24 (72%)、2013 P2 Q24 (54%)、2014 P2 Q24 (65%)、2015 P2 Q24 (73%)、2016 P2 Q26 (37%)、2017 P2 Q27 (39%)、2018 P2 Q25 (41%)、2019 P2 Q26 (68%)、2020 P2 Q25 (70%)、2021 P2 Q25 (36%)、2022 P2 Q26 (52%)、2023 P2 Q26 (40%)、2024 P2 Q25 (40%)、2025 P2 Q25；P1：2012 Q14、2014 Q12、2016 Q10、2019 Q17、2020 Q14、2021 Q13、2023 Q10、2024 Q17、2025 Q13",
+      "en": "Verified (HKDSE 2012–2025 · 23 Qs): P2 — 2012 Q24 (72%), 2013 Q24 (54%), 2014 Q24 (65%), 2015 Q24 (73%), 2016 Q26 (37%), 2017 Q27 (39%), 2018 Q25 (41%), 2019 Q26 (68%), 2020 Q25 (70%), 2021 Q25 (36%), 2022 Q26 (52%), 2023 Q26 (40%), 2024 Q25 (40%), 2025 Q25; P1 — 2012 Q14, 2014 Q12, 2016 Q10, 2019 Q17, 2020 Q14, 2021 Q13, 2023 Q10, 2024 Q17, 2025 Q13"
+    }
   },
   {
-    id: 's2',
-    stationIdx: 2,
-    level: 'F',
-    verifiedStatus: 'verified',
-    paperTags: ['P1A', 'P2A'],
-    typesZh: '兩點求斜率與方程；垂直條件 m₁m₂ = −1；垂直線 x = k 與水平線 y = c',
-    typesEn: 'Two-point slope & equation; perpendicularity m₁m₂ = −1; vertical x = k & horizontal y = c',
-    verifiedRefs: {
-      zh: '已核對真題錨點：2013 P2 Q24（中點 + 負倒數斜率 → x − 3y + 3 = 0）、2015 P2 Q24（垂直平分線）',
-      en: 'Verified HKDSE anchors: 2013 P2 Q24 (midpoint + negative reciprocal slope), 2015 P2 Q24 (perpendicular bisector)',
-    },
+    "id": "s4",
+    "stationIdx": 4,
+    "level": "NF",
+    "verifiedStatus": "verified",
+    "paperTags": [
+      "P1B (NF)",
+      "P2B (NF)"
+    ],
+    "typesZh": "一般式先除首項係數 k；三態判定 r²>0 / =0 / <0；切線 d=r 與 Δ=0 雙驗；弦垂平線必過圓心及外切線共圓 GU",
+    "typesEn": "Divide coeff k first; 3-state radius; tangent d=r & Δ=0; chord perp. bisector through centre & circumcircle on GU",
+    "verifiedRefs": {
+      "zh": "已核對跨軌跡真題 (HKDSE)：2012 P1 Q14、2014 P1 Q12、2016 P1 Q10、2017 P2 Q27 (39%, 弦垂平線必過圓心)、2020 P1 Q14、2021 P1 Q13、2021 P2 Q25 (36%)、2023 P1 Q10、2024 P1 Q17（三點定圓＋外切線共圓直徑 GU）",
+      "en": "Verified cross-locus Circle past papers (HKDSE): 2012 P1 Q14, 2014 P1 Q12, 2016 P1 Q10, 2017 P2 Q27 (39%, chord perp. bisector through centre), 2020 P1 Q14, 2021 P1 Q13, 2021 P2 Q25 (36%), 2023 P1 Q10, 2024 P1 Q17 (3-pt circle & external tangent circumcircle GU)"
+    }
   },
   {
-    id: 's3',
-    stationIdx: 3,
-    level: 'F',
-    verifiedStatus: 'verified',
-    paperTags: ['P1A/P1B', 'P2A'],
-    typesZh: '配方法求頂點 (h, k) 與極值；花園實際定義域 0 < x < 12；判別式 Δ 相交判定',
-    typesEn: 'Completing square for vertex & extrema; garden practical domain 0 < x < 12; discriminant Δ',
-    verifiedRefs: {
-      zh: '已核對真題錨點：2018 P1 Q18（f(x) = 3x² + 24x 配方得頂點 Q(−4, −48)，並延伸至外心／外接圓）',
-      en: 'Verified HKDSE anchor: 2018 P1 Q18 (complete the square on 3x² + 24x to vertex Q(−4, −48), linked to circumcircle)',
-    },
-  },
-  {
-    id: 's4',
-    stationIdx: 4,
-    level: 'NF',
-    verifiedStatus: 'verified',
-    paperTags: ['P1B (NF)', 'P2B (NF)'],
-    typesZh: '一般函數變換 y = a f(b(x−h)) + k、非對稱函數、點映射 P → P′ 及縮放平移次序',
-    typesEn: 'Function transformations y = a f(b(x−h)) + k, asymmetric functions, point mapping P → P′ & order',
-    verifiedRefs: {
-      zh: '已核對真題錨點：2016 P1 Q18（g(x) = f(x) + 13 平移與沿 y 軸反射）、2017 P2 Q31（g(x) = f(x/2) 水平放大 2 倍）',
-      en: 'Verified HKDSE anchors: 2016 P1 Q18 (vertical shift +13 & y-axis reflection), 2017 P2 Q31 (horizontal stretch ×2)',
-    },
-  },
-  {
-    id: 's5',
-    stationIdx: 5,
-    level: 'NF',
-    verifiedStatus: 'verified',
-    paperTags: ['P1B (NF)', 'P2B (NF)'],
-    typesZh: '對數直線化 log y vs x 與 log y vs log x 辨別、換底數陷阱及定義域 (> 0)',
-    typesEn: 'Log linearization (semi-log vs log-log), log base traps & positive domain (> 0)',
-    verifiedRefs: {
-      zh: '已核對真題錨點：2014 P1 Q15（log₄ x 對 log₈ y 直線，斜率 −1/3、x 截距 3 → y = 8x^{−1/2}）',
-      en: 'Verified HKDSE anchor: 2014 P1 Q15 (log₄ x vs log₈ y, slope −1/3, x-intercept 3 → y = 8x^{−1/2})',
-    },
-  },
-  {
-    id: 's6',
-    stationIdx: 6,
-    level: 'NF',
-    verifiedStatus: 'verified',
-    paperTags: ['P1B (NF)', 'P2B (NF)'],
-    typesZh: '完整 6 類軌跡：圓 (PA=r / ∠APB=90°)、一對平行線、兩平行線中線、垂直平分線、雙角平分線、拋物線及 Apollonius 圓延伸',
-    typesEn: 'All 6 HKDSE Locus Types: Circle (PA=r / ∠APB=90°), Pair of Parallel Lines, Parallel Midline, Perp. Bisector, Angle Bisectors, Parabola & Apollonius extension',
-    verifiedRefs: {
-      zh: '已核對 (HKDSE 2012–2025 · 23 題)：2012 P2 Q24 (72%)、2013 P2 Q24 (54%)、2014 P2 Q24 (65%)、2015 P2 Q24 (73%)、2016 P2 Q26 (37%)、2017 P2 Q27 (39%)、2018 P2 Q25 (41%)、2019 P2 Q26 (68%)、2020 P2 Q25 (70%)、2021 P2 Q25 (36%)、2022 P2 Q26 (52%)、2023 P2 Q26 (40%)、2024 P2 Q25 (40%)、2025 P2 Q25；P1：2012 Q14、2014 Q12、2016 Q10、2019 Q17、2020 Q14、2021 Q13、2023 Q10、2024 Q17、2025 Q13',
-      en: 'Verified (HKDSE 2012–2025 · 23 Qs): P2 — 2012 Q24 (72%), 2013 Q24 (54%), 2014 Q24 (65%), 2015 Q24 (73%), 2016 Q26 (37%), 2017 Q27 (39%), 2018 Q25 (41%), 2019 Q26 (68%), 2020 Q25 (70%), 2021 Q25 (36%), 2022 Q26 (52%), 2023 Q26 (40%), 2024 Q25 (40%), 2025 Q25; P1 — 2012 Q14, 2014 Q12, 2016 Q10, 2019 Q17, 2020 Q14, 2021 Q13, 2023 Q10, 2024 Q17, 2025 Q13',
-    },
-  },
-  {
-    id: 's7',
-    stationIdx: 7,
-    level: 'NF',
-    verifiedStatus: 'verified',
-    paperTags: ['P1B (NF)', 'P2B (NF)'],
-    typesZh: '一般式先除首項係數 k；三態判定 r²>0 / =0 / <0；切線 d=r 與 Δ=0 雙驗；弦垂平線必過圓心及外切線共圓 GU',
-    typesEn: 'Divide coeff k first; 3-state radius; tangent d=r & Δ=0; chord perp. bisector through centre & circumcircle on GU',
-    verifiedRefs: {
-      zh: '已核對跨軌跡真題 (HKDSE)：2012 P1 Q14、2014 P1 Q12、2016 P1 Q10、2017 P2 Q27 (39%, 弦垂平線必過圓心)、2020 P1 Q14、2021 P1 Q13、2021 P2 Q25 (36%)、2023 P1 Q10、2024 P1 Q17（三點定圓＋外切線共圓直徑 GU）',
-      en: 'Verified cross-locus Circle past papers (HKDSE): 2012 P1 Q14, 2014 P1 Q12, 2016 P1 Q10, 2017 P2 Q27 (39%, chord perp. bisector through centre), 2020 P1 Q14, 2021 P1 Q13, 2021 P2 Q25 (36%), 2023 P1 Q10, 2024 P1 Q17 (3-pt circle & external tangent circumcircle GU)',
-    },
-  },
-  {
-    id: 's8',
-    stationIdx: 8,
-    level: 'NF',
-    verifiedStatus: 'verified',
-    paperTags: ['P1B (NF)', 'P2B (NF)'],
-    typesZh: '外心 O、內心 I、重心 G、垂心 H 作圖條件；鈍角 O 及 H 飛出形外；等邊重合；內心 pr = 2a 角平分線與歐拉線延伸',
-    typesEn: 'Circumcentre O, Incentre I, Centroid G, Orthocentre H; obtuse pushes O & H outside; Incentre pr = 2a & Euler extension',
-    verifiedRefs: {
-      zh: '已核對跨軌跡四心真題 (HKDSE)：2018 P1 Q18（外心／外接圓）、2018 P1 Q19（內心）、2019 P1 Q17（內心公式 pr = 2a ＋ ∠OHK 角平分線）、2024 P1 Q17（外切線 △UVW 外接圓直徑 GU）',
-      en: 'Verified cross-locus Four Centres past papers (HKDSE): 2018 P1 Q18 (circumcentre), 2018 P1 Q19 (incentre), 2019 P1 Q17 (pr = 2a & ∠OHK angle bisector), 2024 P1 Q17 (circumcircle of △UVW with diameter GU)',
-    },
-  },
-];
-
-export const ROUTES = [
-  { id: 'R1', labelZh: 'R1 四心＋外接圓', labelEn: 'R1 Centres + Circumcircle', descZh: '直線 → 軌跡 → 圓 → 四心', descEn: 'Lines → Locus → Circle → Four Centres', nodes: [2, 6, 7, 8] },
-  { id: 'R2', labelZh: 'R2 二次頂點＋交點', labelEn: 'R2 Vertex + Intersections', descZh: '序幕 → 二次', descEn: 'Prologue → Quadratics', nodes: [1, 3] },
-  { id: 'R3', labelZh: 'R3 對數直線化', labelEn: 'R3 Log Linearization', descZh: '直線 → 對數', descEn: 'Lines → Logarithms', nodes: [2, 5] },
-  { id: 'R4', labelZh: 'R4 圓＋直線', labelEn: 'R4 Circle + Straight Line', descZh: '序幕 → 圓', descEn: 'Prologue → Circle', nodes: [1, 7] },
-  { id: 'R5', labelZh: 'R5 Sec. B 軌跡×圓×四心', labelEn: 'R5 Sec. B Locus × Circle × Centres', descZh: '軌跡 6 類 → 弦垂平線與切線共圓 → 內心 pr=2a (2017/2019/2024)', descEn: '6 Locus Types → Chord/Tangent Circle → Incentre pr=2a (2017/2019/2024)', nodes: [6, 7, 8] },
+    "id": "s6",
+    "stationIdx": 6,
+    "level": "NF",
+    "verifiedStatus": "verified",
+    "paperTags": [
+      "P1B (NF)",
+      "P2B (NF)"
+    ],
+    "typesZh": "外心 O、內心 I、重心 G、垂心 H 作圖條件；鈍角 O 及 H 飛出形外；等邊重合；內心 pr = 2a 角平分線與歐拉線延伸",
+    "typesEn": "Circumcentre O, Incentre I, Centroid G, Orthocentre H; obtuse pushes O & H outside; Incentre pr = 2a & Euler extension",
+    "verifiedRefs": {
+      "zh": "已核對跨軌跡四心真題 (HKDSE)：2018 P1 Q18（外心／外接圓）、2018 P1 Q19（內心）、2019 P1 Q17（內心公式 pr = 2a ＋ ∠OHK 角平分線）、2024 P1 Q17（外切線 △UVW 外接圓直徑 GU）",
+      "en": "Verified cross-locus Four Centres past papers (HKDSE): 2018 P1 Q18 (circumcentre), 2018 P1 Q19 (incentre), 2019 P1 Q17 (pr = 2a & ∠OHK angle bisector), 2024 P1 Q17 (circumcircle of △UVW with diameter GU)"
+    }
+  }
 ];
 
 export const QUIZ_BANK = [
   {
-    id: 'q1',
-    stationId: 's2',
-    stationIdx: 2,
-    beatIdx: 3,
-    presetId: 's2-perp',
-    level: 'F',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 3 站（直線）：已知直線 L₁：2x − y + 3 = 0，邊一條直線與 L₁ 互相垂直？',
-      opts: ['2x + y − 1 = 0', 'x + 2y − 4 = 0', 'x − 2y + 4 = 0', '4x − 2y + 5 = 0'],
-      explain: 'L₁ 斜率 m₁ = −2/(−1) = 2，垂直線斜率 m₂ = −1/2。檢查 x + 2y − 4 = 0 ⇒ m = −1/2 正確（2x+y−1=0 係 −2，經典陷阱！）。',
-    },
-    en: {
-      q: 'Station 3 (Lines): Which line is perpendicular to L₁: 2x − y + 3 = 0?',
-      opts: ['2x + y − 1 = 0', 'x + 2y − 4 = 0', 'x − 2y + 4 = 0', '4x − 2y + 5 = 0'],
-      explain: 'L₁ has slope m₁ = 2, so perpendicular slope m₂ = −1/2, matching x + 2y − 4 = 0 (NOT m = −2!).',
-    },
-    hint: {
-      zh: '先由一般式求出 L₁ 斜率 m₁，再用垂直條件 m₁ · m₂ = −1（記得取倒數加負號，唔係只加負號）！',
-      en: 'Find slope m₁ of L₁ first, then apply m₁ · m₂ = −1 (negative reciprocal, NOT just negative sign)!',
-    },
-    markingPoints: {
-      zh: ['1M: 由一般式求得 m₁ = 2，再用 m₁m₂ = −1 得 m₂ = −1/2', '1A: 配對 x + 2y − 4 = 0（避開錯用 −m₁ = −2 的選項 A）'],
-      en: ['1M: Find m₁ = 2 and apply m₁m₂ = −1 to get m₂ = −1/2', '1A: Match x + 2y − 4 = 0 (avoid sign-flip trap m = −2)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'L_{1}: 2x − y + 3 = 0', reason: '已知' },
-        { op: '∴', expr: "m_{1} = −\\frac{2}{−1} = 2", reason: '斜率 = −A/B' },
-        { op: '∵', expr: 'L_{2} ⊥ L_{1}', reason: '垂直條件', dashAfter: true },
-        { op: '∴', expr: "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}", reason: 'm_{1} · m_{2} = −1', mark: '1M' },
-        { op: '∴', expr: "x + 2y − 4 = 0  (m = −\\frac{1}{2})", reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q1",
+    "stationId": "s3",
+    "stationIdx": 3,
+    "beatIdx": 3,
+    "presetId": "g3-perp",
+    "level": "F",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "已知直線 L₁：2x − y + 3 = 0，邊一條直線與 L₁ 互相垂直？",
+      "opts": [
+        "2x + y − 1 = 0",
+        "x + 2y − 4 = 0",
+        "x − 2y + 4 = 0",
+        "4x − 2y + 5 = 0"
       ],
-      en: [
-        { op: '∵', expr: 'L_{1}: 2x − y + 3 = 0', reason: 'given' },
-        { op: '∴', expr: "m_{1} = −\\frac{2}{−1} = 2", reason: 'slope = −A/B' },
-        { op: '∵', expr: 'L_{2} ⊥ L_{1}', reason: '⊥ condition', dashAfter: true },
-        { op: '∴', expr: "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}", reason: 'm_{1} · m_{2} = −1', mark: '1M' },
-        { op: '∴', expr: "x + 2y − 4 = 0  (m = −\\frac{1}{2})", reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "L₁ 斜率 m₁ = −2/(−1) = 2，垂直線斜率 m₂ = −1/2。檢查 x + 2y − 4 = 0 ⇒ m = −1/2 正確（2x+y−1=0 係 −2，經典陷阱！）。"
     },
-    ans: 1,
+    "en": {
+      "q": "Which line is perpendicular to L₁: 2x − y + 3 = 0?",
+      "opts": [
+        "2x + y − 1 = 0",
+        "x + 2y − 4 = 0",
+        "x − 2y + 4 = 0",
+        "4x − 2y + 5 = 0"
+      ],
+      "explain": "L₁ has slope m₁ = 2, so perpendicular slope m₂ = −1/2, matching x + 2y − 4 = 0 (NOT m = −2!)."
+    },
+    "hint": {
+      "zh": "先由一般式求出 L₁ 斜率 m₁，再用垂直條件 m₁ · m₂ = −1（記得取倒數加負號，唔係只加負號）！",
+      "en": "Find slope m₁ of L₁ first, then apply m₁ · m₂ = −1 (negative reciprocal, NOT just negative sign)!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 由一般式求得 m₁ = 2，再用 m₁m₂ = −1 得 m₂ = −1/2",
+        "1A: 配對 x + 2y − 4 = 0（避開錯用 −m₁ = −2 的選項 A）"
+      ],
+      "en": [
+        "1M: Find m₁ = 2 and apply m₁m₂ = −1 to get m₂ = −1/2",
+        "1A: Match x + 2y − 4 = 0 (avoid sign-flip trap m = −2)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "L_{1}: 2x − y + 3 = 0",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{1} = −\\frac{2}{−1} = 2",
+          "reason": "斜率 = −A/B"
+        },
+        {
+          "op": "∵",
+          "expr": "L_{2} ⊥ L_{1}",
+          "reason": "垂直條件",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}",
+          "reason": "m_{1} · m_{2} = −1",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "x + 2y − 4 = 0  (m = −\\frac{1}{2})",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "L_{1}: 2x − y + 3 = 0",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{1} = −\\frac{2}{−1} = 2",
+          "reason": "slope = −A/B"
+        },
+        {
+          "op": "∵",
+          "expr": "L_{2} ⊥ L_{1}",
+          "reason": "⊥ condition",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "m_{2} = −\\frac{1}{m_{1}} = −\\frac{1}{2}",
+          "reason": "m_{1} · m_{2} = −1",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "x + 2y − 4 = 0  (m = −\\frac{1}{2})",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q2',
-    stationId: 's1',
-    stationIdx: 1,
-    beatIdx: 1,
-    presetId: 's1-coincident',
-    level: 'F',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 2 站（聯立三態）：若兩條直線一般式為 ax + 3y = 6 及 4x + 6y = 12 擁有無限多個交點（重合），則 a 等於幾多？',
-      opts: ['a = 1', 'a = 2', 'a = 6', '任何實數'],
-      explain: '唔單止斜率要相等，常數比亦必須相同！6/12 = 1/2 ⇒ a/4 = 3/6 = 1/2 ⇒ a = 2（若常數唔同就變成平行無解）。',
-    },
-    en: {
-      q: 'Station 2 (Simultaneous): If ax + 3y = 6 and 4x + 6y = 12 have infinitely many solutions (coincident), find a:',
-      opts: ['a = 1', 'a = 2', 'a = 6', 'Any real number'],
-      explain: 'Both slopes AND constant ratio must match: a/4 = 3/6 = 6/12 = 1/2 ⇒ a = 2.',
-    },
-    hint: {
-      zh: '兩直線「重合」需要 x 係數、y 係數連同常數項比例 A₁/A₂ = B₁/B₂ = C₁/C₂ 全部相等！',
-      en: 'Coincident lines require ALL three ratios A₁/A₂ = B₁/B₂ = C₁/C₂ to match!',
-    },
-    markingPoints: {
-      zh: ['1M: 列出重合條件係數比相等 A₁/A₂ = B₁/B₂ = C₁/C₂（或轉斜截式比較 m 與 c）', '1A: a/4 = 3/6 = 6/12 ⇒ a = 2'],
-      en: ['1M: Set equal ratios A₁/A₂ = B₁/B₂ = C₁/C₂ for coincident lines', '1A: a/4 = 3/6 = 6/12 ⇒ a = 2'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'ax + 3y = 6  與  4x + 6y = 12  重合', reason: '無限多解', dashAfter: true },
-        { op: '∴', expr: "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}", reason: '係數比全等', mark: '1M' },
-        { op: 'i.e.', expr: "\\frac{a}{4} = \\frac{1}{2}" },
-        { op: '∴', expr: 'a = 2', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q2",
+    "stationId": "s3",
+    "stationIdx": 3,
+    "beatIdx": 1,
+    "presetId": "g3-intersect",
+    "level": "F",
+    "marks": "P1 · 1M+1A",
+    "zh": {
+      "q": "若兩條直線一般式為 ax + 3y = 6 及 4x + 6y = 12 擁有無限多個交點（重合），則 a 等於幾多？",
+      "opts": [
+        "a = 1",
+        "a = 2",
+        "a = 6",
+        "任何實數"
       ],
-      en: [
-        { op: '∵', expr: 'ax + 3y = 6  &  4x + 6y = 12  coincide', reason: '∞ solutions', dashAfter: true },
-        { op: '∴', expr: "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}", reason: 'all ratios equal', mark: '1M' },
-        { op: 'i.e.', expr: "\\frac{a}{4} = \\frac{1}{2}" },
-        { op: '∴', expr: 'a = 2', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "唔單止斜率要相等，常數比亦必須相同！6/12 = 1/2 ⇒ a/4 = 3/6 = 1/2 ⇒ a = 2（若常數唔同就變成平行無解）。"
     },
-    ans: 1,
+    "en": {
+      "q": "If ax + 3y = 6 and 4x + 6y = 12 have infinitely many solutions (coincident), find a:",
+      "opts": [
+        "a = 1",
+        "a = 2",
+        "a = 6",
+        "Any real number"
+      ],
+      "explain": "Both slopes AND constant ratio must match: a/4 = 3/6 = 6/12 = 1/2 ⇒ a = 2."
+    },
+    "hint": {
+      "zh": "兩直線「重合」需要 x 係數、y 係數連同常數項比例 A₁/A₂ = B₁/B₂ = C₁/C₂ 全部相等！",
+      "en": "Coincident lines require ALL three ratios A₁/A₂ = B₁/B₂ = C₁/C₂ to match!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 列出重合條件係數比相等 A₁/A₂ = B₁/B₂ = C₁/C₂（或轉斜截式比較 m 與 c）",
+        "1A: a/4 = 3/6 = 6/12 ⇒ a = 2"
+      ],
+      "en": [
+        "1M: Set equal ratios A₁/A₂ = B₁/B₂ = C₁/C₂ for coincident lines",
+        "1A: a/4 = 3/6 = 6/12 ⇒ a = 2"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "ax + 3y = 6  與  4x + 6y = 12  重合",
+          "reason": "無限多解",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}",
+          "reason": "係數比全等",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "\\frac{a}{4} = \\frac{1}{2}"
+        },
+        {
+          "op": "∴",
+          "expr": "a = 2",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "ax + 3y = 6  &  4x + 6y = 12  coincide",
+          "reason": "∞ solutions",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "\\frac{a}{4} = \\frac{3}{6} = \\frac{6}{12}",
+          "reason": "all ratios equal",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "\\frac{a}{4} = \\frac{1}{2}"
+        },
+        {
+          "op": "∴",
+          "expr": "a = 2",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q3',
-    stationId: 's3',
-    stationIdx: 3,
-    beatIdx: 2,
-    presetId: 's3-vertex',
-    level: 'F',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 4 站（二次函數）：拋物線 y = −2(x + 3)² + 7 的頂點坐標及開口方向分別為？',
-      opts: ['(3, 7)，開口向上', '(−3, 7)，開口向下', '(−3, −7)，開口向下', '(3, −7)，開口向上'],
-      explain: 'y = a(x − h)² + k 對照得 a = −2 < 0（開口向下）、h = −3、k = 7 ⇒ 頂點為 (−3, 7)。',
-    },
-    en: {
-      q: 'Station 4 (Quadratics): Find the vertex and opening direction of y = −2(x + 3)² + 7:',
-      opts: ['(3, 7), upwards', '(−3, 7), downwards', '(−3, −7), downwards', '(3, −7), upwards'],
-      explain: 'Matching a(x−h)²+k gives a = −2 < 0 (opens downwards) and vertex (h, k) = (−3, 7).',
-    },
-    hint: {
-      zh: '對照頂點式 y = a(x − h)² + k：括號內係 (x + 3) 即 (x − (−3))，再睇前面負號！',
-      en: 'Compare carefully with y = a(x − h)² + k: what makes (x + 3) zero, and what does negative a mean?',
-    },
-    markingPoints: {
-      zh: ['1M: 改寫為 y = −2(x − (−3))² + 7 讀出 h = −3, k = 7', '1A: a = −2 < 0 故開口向下，頂點 (−3, 7)'],
-      en: ['1M: Rewrite as y = −2(x − (−3))² + 7 to identify vertex (−3, 7)', '1A: a = −2 < 0 gives downward opening'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'y = −2(x + 3)^{2} + 7 = −2(x − (−3))^{2} + 7', reason: '頂點式', dashAfter: true },
-        { op: '∴', expr: 'a = −2 < 0 ⇒ 開口向下', reason: '負係數' },
-        { op: '∴', expr: '頂點 (h, k) = (−3, 7)', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q6",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-angle",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "某動點 P 與兩條「相交直線」L₁ 及 L₂ 保持相等距離，P 的軌跡為何？",
+      "opts": [
+        "一條垂直平分線",
+        "一對互相垂直的角平分線",
+        "一個圓形",
+        "兩條平行線"
       ],
-      en: [
-        { op: '∵', expr: 'y = −2(x + 3)^{2} + 7 = −2(x − (−3))^{2} + 7', reason: 'vertex form', dashAfter: true },
-        { op: '∴', expr: 'a = −2 < 0 ⇒ opens downwards', reason: 'negative a' },
-        { op: '∴', expr: 'Vertex (h, k) = (−3, 7)', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "兩條相交線構成兩對對頂角，滿足與 L₁、L₂ 等距嘅點會形成「一對互相垂直的角平分線（兩條直線）」！"
     },
-    ans: 1,
+    "en": {
+      "q": "Point P moves equidistant from two intersecting lines L₁ and L₂. Its locus is:",
+      "opts": [
+        "One perpendicular bisector",
+        "A pair of perpendicular angle bisectors",
+        "A circle",
+        "Two parallel lines"
+      ],
+      "explain": "Intersecting lines create two pairs of vertically opposite angles ⇒ TWO perpendicular angle bisectors."
+    },
+    "hint": {
+      "zh": "兩條直線相交會分出四隻角（兩對對頂角），P 喺邊幾隻角入面到兩線距離都會相等？",
+      "en": "Two intersecting lines form 2 pairs of vertically opposite angles — how many bisectors arise?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 辨識相交兩線形成兩組互補對頂角",
+        "1A: 必產生一對（兩條）互相垂直的角平分線"
+      ],
+      "en": [
+        "1M: Recognize two pairs of vertically opposite angles at intersection",
+        "1A: Locus is a pair of perpendicular angle bisectors"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "P 到相交線 L_{1}, L_{2} 等距",
+          "reason": "已知",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "兩組對頂角各有一條角平分線"
+        },
+        {
+          "op": "∴",
+          "expr": "一對互相垂直的角平分線（2 條）",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "P is equidistant from intersecting lines L_{1}, L_{2}",
+          "reason": "given",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Each pair of vertically opposite angles is bisected"
+        },
+        {
+          "op": "∴",
+          "expr": "A pair of perpendicular angle bisectors",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q4',
-    stationId: 's4',
-    stationIdx: 4,
-    beatIdx: 1,
-    presetId: 's4-asym',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 5 站（變換 · NF）：點樣由 y = f(x) 變換得到 y = f(2x − 6)？',
-      opts: ['水平放大 2 倍再左移 6', '水平縮為一半再右移 6', '水平縮為一半再右移 3', '沿 y 軸反射再右移 3'],
-      explain: '先抽公因數：f(2x − 6) = f(2(x − 3)) ⇒ 水平縮為 1/2，再向右平移 3 單位！',
-    },
-    en: {
-      q: 'Station 5 (Transformations · NF): How is y = f(2x − 6) obtained from y = f(x)?',
-      opts: ['Stretch horizontally 2× then left 6', 'Shrink to 1/2 horizontally then right 6', 'Shrink to 1/2 horizontally then right 3', 'Reflect in y-axis then right 3'],
-      explain: 'Factor out 2 first: f(2x − 6) = f(2(x − 3)) ⇒ horizontal shrink by 1/2, then shift RIGHT 3 units!',
-    },
-    hint: {
-      zh: '處理 f(bx − c) 必先抽公因數 b！寫成 f(2(x − ?)) 就唔會中「移 6 格」陷阱。',
-      en: 'Factor out coefficient 2 inside f(2x − 6) = f(2(x − ?)) before reading the horizontal shift!',
-    },
-    markingPoints: {
-      zh: ['1M: 先抽取水平縮放係數 2：f(2x − 6) = f(2(x − 3))', '1A: 正確判讀水平縮為 1/2 及向右移 3（非右移 6）'],
-      en: ['1M: Factor horizontal coefficient 2: f(2x − 6) = f(2(x − 3))', '1A: Identify 1/2 horizontal compression and right shift 3'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'y = f(2x − 6) = f(2(x − 3))', reason: '先抽係數 2', dashAfter: true },
-        { op: '∴', expr: "x → 2x : 水平縮為 \\frac{1}{2}", reason: '縮放' },
-        { op: '∴', expr: 'x → x − 3 : 向右平移 3 單位', reason: '選項 C ✓', mark: '1A', final: true },
+    "id": "q7",
+    "stationId": "s4",
+    "stationIdx": 4,
+    "beatIdx": 0,
+    "presetId": "g4-lead2",
+    "level": "NF",
+    "marks": "P1 · 1M+1A",
+    "zh": {
+      "q": "求圓 2x² + 2y² − 8x + 12y − 10 = 0 的圓心坐標。",
+      "opts": [
+        "(4, −6)",
+        "(2, −3)",
+        "(−2, 3)",
+        "(−4, 6)"
       ],
-      en: [
-        { op: '∵', expr: 'y = f(2x − 6) = f(2(x − 3))', reason: 'factor out 2', dashAfter: true },
-        { op: '∴', expr: "x → 2x : horizontal shrink to \\frac{1}{2}", reason: 'scaling' },
-        { op: '∴', expr: 'x → x − 3 : translate right 3 units', reason: 'option C ✓', mark: '1A', final: true },
-      ],
+      "explain": "必須先全式除以 2：x² + y² − 4x + 6y − 5 = 0 ⇒ 圓心 (−(−4)/2, −6/2) = (2, −3)！"
     },
-    ans: 2,
+    "en": {
+      "q": "Find the centre of circle 2x² + 2y² − 8x + 12y − 10 = 0:",
+      "opts": [
+        "(4, −6)",
+        "(2, −3)",
+        "(−2, 3)",
+        "(−4, 6)"
+      ],
+      "explain": "Divide by 2 first: x² + y² − 4x + 6y − 5 = 0 ⇒ Centre = (2, −3)."
+    },
+    "hint": {
+      "zh": "圓一般式圓心公式 (−D/2, −E/2) 只有在 x² + y² 係數皆為 1 時才可直接套用，記得先化簡！",
+      "en": "Only use centre (−D/2, −E/2) when both x² and y² have leading coefficient 1 — divide first!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 先將全式除以首項係數 2，化為 x² + y² − 4x + 6y − 5 = 0",
+        "1A: 套用圓心 (−D/2, −E/2) = (2, −3)"
+      ],
+      "en": [
+        "1M: Divide through by leading coefficient 2 first",
+        "1A: Read centre (−D/2, −E/2) = (2, −3)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "2x^{2} + 2y^{2} − 8x + 12y − 10 = 0",
+          "reason": "先除首項係數 2",
+          "dashAfter": true
+        },
+        {
+          "op": "i.e.",
+          "expr": "x^{2} + y^{2} − 4x + 6y − 5 = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "圓心 = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "2x^{2} + 2y^{2} − 8x + 12y − 10 = 0",
+          "reason": "divide by 2 first",
+          "dashAfter": true
+        },
+        {
+          "op": "i.e.",
+          "expr": "x^{2} + y^{2} − 4x + 6y − 5 = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "Centre = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q5',
-    stationId: 's5',
-    stationIdx: 5,
-    beatIdx: 0,
-    presetId: 's5-loglog',
-    level: 'NF',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 6 站（對數直線化 · NF）：若 log₂ y 對 log₂ x 的直線圖斜率為 3、且縱截距為 2，則 y 與 x 的關係式為？',
-      opts: ['y = 2x³', 'y = 100x³', 'y = 4x³', 'y = 3x²'],
-      explain: '切忌誤用 10²=100！因為底數係 2，log₂ y = 3 log₂ x + 2 ⇒ k = 2² = 4 ⇒ y = 4x³。',
-    },
-    en: {
-      q: 'Station 6 (Logs · NF): A linear graph of log₂ y vs log₂ x has slope 3 and vertical intercept 2. Express y in terms of x:',
-      opts: ['y = 2x³', 'y = 100x³', 'y = 4x³', 'y = 3x²'],
-      explain: 'Watch the base 2! Intercept 2 gives log₂ k = 2 ⇒ k = 2² = 4 (not 10²!), so y = 4x³.',
-    },
-    hint: {
-      zh: '寫出 log₂ y = 3 log₂ x + 2 後，留意對數底數係 2 而唔係 10！',
-      en: 'From log₂ y = 3 log₂ x + 2, convert intercept 2 using base 2 (NOT base 10)!',
-    },
-    markingPoints: {
-      zh: ['1M: 寫出直線方程 log₂ y = 3 log₂ x + 2', '1A: 用底數 2 反解截距 k = 2² = 4，得 y = 4x³'],
-      en: ['1M: Form linear relation log₂ y = 3 log₂ x + 2', '1A: Convert intercept with base 2: k = 2² = 4 ⇒ y = 4x³'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'log_{2} y = 3 log_{2} x + 2', reason: '斜率 3, 截距 2', dashAfter: true, mark: '1M' },
-        { op: 'i.e.', expr: 'log_{2} y = log_{2} x^{3} + log_{2}(2^{2})', reason: '底數係 2' },
-        { op: 'i.e.', expr: 'log_{2} y = log_{2}(4x^{3})' },
-        { op: '∴', expr: 'y = 4x^{3}', reason: '選項 C ✓', mark: '1A', final: true },
+    "id": "q8",
+    "stationId": "s6",
+    "stationIdx": 6,
+    "beatIdx": 0,
+    "presetId": "g6-obtuse",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "在一個鈍角三角形中，邊幾顆「心」必定落於三角形外部？",
+      "opts": [
+        "外心與內心",
+        "外心與垂心",
+        "重心與垂心",
+        "四心全在形內"
       ],
-      en: [
-        { op: '∵', expr: 'log_{2} y = 3 log_{2} x + 2', reason: 'slope 3, y-int 2', dashAfter: true, mark: '1M' },
-        { op: 'i.e.', expr: 'log_{2} y = log_{2} x^{3} + log_{2}(2^{2})', reason: 'base is 2' },
-        { op: 'i.e.', expr: 'log_{2} y = log_{2}(4x^{3})' },
-        { op: '∴', expr: 'y = 4x^{3}', reason: 'option C ✓', mark: '1A', final: true },
-      ],
+      "explain": "在鈍角三角形中，只有外心 O 與垂心 H 會飛出三角形之外；內心 I 與重心 G 永遠留在三角形內部！"
     },
-    ans: 2,
+    "en": {
+      "q": "Which centres ALWAYS lie outside an obtuse-angled triangle?",
+      "opts": [
+        "Circumcentre & Incentre",
+        "Circumcentre & Orthocentre",
+        "Centroid & Orthocentre",
+        "All four lie inside"
+      ],
+      "explain": "Circumcentre O and Orthocentre H lie outside every obtuse triangle, while Incentre I and Centroid G always remain inside."
+    },
+    "hint": {
+      "zh": "邊兩顆「心」分別決定於內切圓同頂點重心，所以永遠冇可能走出三角形外邊？",
+      "en": "Think which two centres (incircle centre vs average of vertices) can never leave △ABC, vs the remaining two!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 區分形內組 (I 內切圓心, G 平均頂點) 與出界組 (O, H)",
+        "1A: 確認鈍角 △ 中 O 與 H 必同時位於形外"
+      ],
+      "en": [
+        "1M: Separate always-inside (I, G) from potentially-outside centres",
+        "1A: Both Circumcentre O & Orthocentre H lie outside obtuse △"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "△ABC 為鈍角三角形",
+          "reason": "已知",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "內心 I、重心 G 恆位於形內",
+          "reason": "內切圓 / 平均頂點"
+        },
+        {
+          "op": "∴",
+          "expr": "外心 O 與垂心 H 必落於形外",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "△ABC is obtuse-angled",
+          "reason": "given",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Incentre I & Centroid G always stay inside",
+          "reason": "incircle / mean"
+        },
+        {
+          "op": "∴",
+          "expr": "Circumcentre O & Orthocentre H lie outside",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q6',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-angle',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站（軌跡 · NF）：某動點 P 與兩條「相交直線」L₁ 及 L₂ 保持相等距離，P 的軌跡為何？',
-      opts: ['一條垂直平分線', '一對互相垂直的角平分線', '一個圓形', '兩條平行線'],
-      explain: '兩條相交線構成兩對對頂角，滿足與 L₁、L₂ 等距嘅點會形成「一對互相垂直的角平分線（兩條直線）」！',
-    },
-    en: {
-      q: 'Station 7 (Locus · NF): Point P moves equidistant from two intersecting lines L₁ and L₂. Its locus is:',
-      opts: ['One perpendicular bisector', 'A pair of perpendicular angle bisectors', 'A circle', 'Two parallel lines'],
-      explain: 'Intersecting lines create two pairs of vertically opposite angles ⇒ TWO perpendicular angle bisectors.',
-    },
-    hint: {
-      zh: '兩條直線相交會分出四隻角（兩對對頂角），P 喺邊幾隻角入面到兩線距離都會相等？',
-      en: 'Two intersecting lines form 2 pairs of vertically opposite angles — how many bisectors arise?',
-    },
-    markingPoints: {
-      zh: ['1M: 辨識相交兩線形成兩組互補對頂角', '1A: 必產生一對（兩條）互相垂直的角平分線'],
-      en: ['1M: Recognize two pairs of vertically opposite angles at intersection', '1A: Locus is a pair of perpendicular angle bisectors'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'P 到相交線 L_{1}, L_{2} 等距', reason: '已知', dashAfter: true },
-        { op: '∴', expr: '兩組對頂角各有一條角平分線' },
-        { op: '∴', expr: '一對互相垂直的角平分線（2 條）', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q9_sm16_2019",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-parallel",
+    "sourceBadge": "2019 DSE P2 Q26 (68%)",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2019 P2 Q26 · 68%]：已知直線 L 為 5x − 7y − 14 = 0。動點 P 與 L 保持固定垂直距離 3，P 的軌跡是？",
+      "opts": [
+        "一個扇形",
+        "一個正方形",
+        "一條拋物線",
+        "一對平行線"
       ],
-      en: [
-        { op: '∵', expr: 'P is equidistant from intersecting lines L_{1}, L_{2}', reason: 'given', dashAfter: true },
-        { op: '∴', expr: 'Each pair of vertically opposite angles is bisected' },
-        { op: '∴', expr: 'A pair of perpendicular angle bisectors', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "直線 L 兩側各有一條與 L 平行且距離為 3 的直線，因此軌跡是「一對平行線」。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2019 P2 Q26 · 68%]: L is 5x − 7y − 14 = 0. Moving point P keeps perpendicular distance 3 from L. Its locus is:",
+      "opts": [
+        "A sector",
+        "A square",
+        "A parabola",
+        "A pair of parallel straight lines"
+      ],
+      "explain": "Points at fixed distance 3 from line L lie on two parallel lines, one on each side of L."
+    },
+    "hint": {
+      "zh": "想像將直線 L 同時向左上方同右下方各推進 3 單位，兩邊係咪各有幾何位置？",
+      "en": "Imagine shifting line L perpendicularly by 3 units on BOTH sides — how many tracks do you trace?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 理解「到定直線固定距離」包含直線兩側",
+        "1A: 選出「一對平行線」"
+      ],
+      "en": [
+        "1M: Account for both sides of fixed line L",
+        "1A: Select a pair of parallel straight lines"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "d(P, L) = 3",
+          "reason": "定直線定距",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "直線 L 兩側各有一條距離為 3 的平行線"
+        },
+        {
+          "op": "∴",
+          "expr": "一對平行線",
+          "reason": "選項 D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "d(P, L) = 3",
+          "reason": "fixed dist. to line",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "One parallel line at distance 3 on each side of L"
+        },
+        {
+          "op": "∴",
+          "expr": "A pair of parallel straight lines",
+          "reason": "option D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 3
   },
   {
-    id: 'q7',
-    stationId: 's7',
-    stationIdx: 7,
-    beatIdx: 0,
-    presetId: 's7-lead2',
-    level: 'NF',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 8 站（圓方程 · NF）：求圓 2x² + 2y² − 8x + 12y − 10 = 0 的圓心坐標。',
-      opts: ['(4, −6)', '(2, −3)', '(−2, 3)', '(−4, 6)'],
-      explain: '必須先全式除以 2：x² + y² − 4x + 6y − 5 = 0 ⇒ 圓心 (−(−4)/2, −6/2) = (2, −3)！',
-    },
-    en: {
-      q: 'Station 8 (Circle · NF): Find the centre of circle 2x² + 2y² − 8x + 12y − 10 = 0:',
-      opts: ['(4, −6)', '(2, −3)', '(−2, 3)', '(−4, 6)'],
-      explain: 'Divide by 2 first: x² + y² − 4x + 6y − 5 = 0 ⇒ Centre = (2, −3).',
-    },
-    hint: {
-      zh: '圓一般式圓心公式 (−D/2, −E/2) 只有在 x² + y² 係數皆為 1 時才可直接套用，記得先化簡！',
-      en: 'Only use centre (−D/2, −E/2) when both x² and y² have leading coefficient 1 — divide first!',
-    },
-    markingPoints: {
-      zh: ['1M: 先將全式除以首項係數 2，化為 x² + y² − 4x + 6y − 5 = 0', '1A: 套用圓心 (−D/2, −E/2) = (2, −3)'],
-      en: ['1M: Divide through by leading coefficient 2 first', '1A: Read centre (−D/2, −E/2) = (2, −3)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: '2x^{2} + 2y^{2} − 8x + 12y − 10 = 0', reason: '先除首項係數 2', dashAfter: true },
-        { op: 'i.e.', expr: 'x^{2} + y^{2} − 4x + 6y − 5 = 0', mark: '1M' },
-        { op: '∴', expr: "圓心 = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)", reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q10_sm16_2018",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-midline",
+    "sourceBadge": "2018 DSE P2 Q25 (41%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2018 P2 Q25 · 41%]：兩平行線 L₁: 3x − y + 7 = 0 及 L₂: 12x − 4y − 11 = 0。P 與 L₁ 及 L₂ 等距，求軌跡方程。",
+      "opts": [
+        "8x − 24y − 17 = 0",
+        "8x − 24y + 17 = 0",
+        "24x − 8y − 17 = 0",
+        "24x − 8y + 17 = 0"
       ],
-      en: [
-        { op: '∵', expr: '2x^{2} + 2y^{2} − 8x + 12y − 10 = 0', reason: 'divide by 2 first', dashAfter: true },
-        { op: 'i.e.', expr: 'x^{2} + y^{2} − 4x + 6y − 5 = 0', mark: '1M' },
-        { op: '∴', expr: "Centre = (−\\frac{−4}{2}, −\\frac{6}{2}) = (2, −3)", reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "先對齊係數：L₁×4 得 12x − 4y + 28 = 0。中線常數平均 = (28 − 11)/2 = 17/2 ⇒ 24x − 8y + 17 = 0！"
     },
-    ans: 1,
+    "en": {
+      "q": "[2018 P2 Q25 · 41%]: L₁: 3x−y+7=0, L₂: 12x−4y−11=0. P is equidistant from L₁ and L₂. Find its locus equation.",
+      "opts": [
+        "8x − 24y − 17 = 0",
+        "8x − 24y + 17 = 0",
+        "24x − 8y − 17 = 0",
+        "24x − 8y + 17 = 0"
+      ],
+      "explain": "Align coefficients first: L₁×4 gives 12x−4y+28=0. Mid-line averages constants: (28−11)/2 = 17/2 ⇒ 24x − 8y + 17 = 0."
+    },
+    "hint": {
+      "zh": "想直接平均常數或 y 截距？首先將 L₁ 整條乘 4，令 x, y 係數同 L₂ 一模一樣變成 12x − 4y！",
+      "en": "Before averaging constant terms (or y-intercepts), scale L₁ by 4 so both equations share 12x − 4y!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 將 L₁ 乘 4 對齊 (A, B) = (12, −4) 後取常數平均 (28 + (−11))/2",
+        "1A: 化簡得 24x − 8y + 17 = 0（或先轉 y 截距 7 與 −11/4 再取平均）"
+      ],
+      "en": [
+        "1M: Scale L₁ by 4 to align (12, −4), then average constant terms",
+        "1A: Simplify to 24x − 8y + 17 = 0 (or average y-intercepts 7 and −11/4)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0",
+          "reason": "平行線"
+        },
+        {
+          "op": "i.e.",
+          "expr": "L_{1} × 4 ⇒ 12x − 4y + 28 = 0",
+          "reason": "對齊 (A, B)",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "中線常數 = \\frac{28 + (−11)}{2} = \\frac{17}{2}",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "12x − 4y + \\frac{17}{2} = 0"
+        },
+        {
+          "op": "∴",
+          "expr": "24x − 8y + 17 = 0",
+          "reason": "選項 D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0",
+          "reason": "parallel"
+        },
+        {
+          "op": "i.e.",
+          "expr": "L_{1} × 4 ⇒ 12x − 4y + 28 = 0",
+          "reason": "align (A, B)",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Midline const. = \\frac{28 + (−11)}{2} = \\frac{17}{2}",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "12x − 4y + \\frac{17}{2} = 0"
+        },
+        {
+          "op": "∴",
+          "expr": "24x − 8y + 17 = 0",
+          "reason": "option D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 3
   },
   {
-    id: 'q8',
-    stationId: 's8',
-    stationIdx: 8,
-    beatIdx: 0,
-    presetId: 's8-obtuse',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 9 站（四心 · 必修銜接）：在一個鈍角三角形中，邊幾顆「心」必定落於三角形外部？',
-      opts: ['外心與內心', '外心與垂心', '重心與垂心', '四心全在形內'],
-      explain: '在鈍角三角形中，只有外心 O 與垂心 H 會飛出三角形之外；內心 I 與重心 G 永遠留在三角形內部！',
-    },
-    en: {
-      q: 'Station 9 (Four Centres · Bridging): Which centres ALWAYS lie outside an obtuse-angled triangle?',
-      opts: ['Circumcentre & Incentre', 'Circumcentre & Orthocentre', 'Centroid & Orthocentre', 'All four lie inside'],
-      explain: 'Circumcentre O and Orthocentre H lie outside every obtuse triangle, while Incentre I and Centroid G always remain inside.',
-    },
-    hint: {
-      zh: '邊兩顆「心」分別決定於內切圓同頂點重心，所以永遠冇可能走出三角形外邊？',
-      en: 'Think which two centres (incircle centre vs average of vertices) can never leave △ABC, vs the remaining two!',
-    },
-    markingPoints: {
-      zh: ['1M: 區分形內組 (I 內切圓心, G 平均頂點) 與出界組 (O, H)', '1A: 確認鈍角 △ 中 O 與 H 必同時位於形外'],
-      en: ['1M: Separate always-inside (I, G) from potentially-outside centres', '1A: Both Circumcentre O & Orthocentre H lie outside obtuse △'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: '△ABC 為鈍角三角形', reason: '已知', dashAfter: true },
-        { op: '∴', expr: '內心 I、重心 G 恆位於形內', reason: '內切圓 / 平均頂點' },
-        { op: '∴', expr: '外心 O 與垂心 H 必落於形外', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q11_sm16_2021",
+    "stationId": "s0",
+    "stationIdx": 0,
+    "beatIdx": 1,
+    "presetId": "g0-circle",
+    "sourceBadge": "2021 DSE P2 Q25 (36%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2021 P2 Q25 · 36%]：已知 M(5, 7) 及 N(6, 8)。動點 P 滿足 PM = MN，求 P 的軌跡方程。",
+      "opts": [
+        "x − y + 2 = 0",
+        "x + y − 13 = 0",
+        "x² + y² − 10x − 14y + 72 = 0",
+        "x² + y² − 12x − 16y + 98 = 0"
       ],
-      en: [
-        { op: '∵', expr: '△ABC is obtuse-angled', reason: 'given', dashAfter: true },
-        { op: '∴', expr: 'Incentre I & Centroid G always stay inside', reason: 'incircle / mean' },
-        { op: '∴', expr: 'Circumcentre O & Orthocentre H lie outside', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "M、N 皆定點，MN = √2。條件「PM = MN」即以 M(5,7) 為圓心、半徑 √2 嘅圓：(x−5)²+(y−7)² = 2 ⇒ x²+y²−10x−14y+72 = 0！"
     },
-    ans: 1,
+    "en": {
+      "q": "[2021 P2 Q25 · 36%]: M(5, 7) and N(6, 8). Moving point P satisfies PM = MN. Find the equation of locus of P.",
+      "opts": [
+        "x − y + 2 = 0",
+        "x + y − 13 = 0",
+        "x² + y² − 10x − 14y + 72 = 0",
+        "x² + y² − 12x − 16y + 98 = 0"
+      ],
+      "explain": "MN = √2 is constant, so PM = √2 gives a circle centred at M(5, 7) with radius √2: (x−5)²+(y−7)² = 2."
+    },
+    "hint": {
+      "zh": "M 同 N 都係固定點 ⇒ MN 係定長 √2；只有 P 先係動點，邊一點先係圓心 M 定 N？",
+      "en": "Both M and N are fixed, so MN is a fixed radius √2. Compare PM = MN carefully — which point is the centre?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 計算定長 MN² = (6−5)² + (8−7)² = 2，列 (x−5)² + (y−7)² = 2",
+        "1A: 展開得一般式 x² + y² − 10x − 14y + 72 = 0"
+      ],
+      "en": [
+        "1M: Compute constant radius² = 2 and write (x−5)² + (y−7)² = 2",
+        "1A: Expand to x² + y² − 10x − 14y + 72 = 0"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "M(5, 7), N(6, 8) 皆為定點",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}",
+          "dashAfter": true
+        },
+        {
+          "op": "∵",
+          "expr": "PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2",
+          "reason": "圓心為 M",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "x^{2} + y^{2} − 10x − 14y + 72 = 0",
+          "reason": "選項 C ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "M(5, 7), N(6, 8) are fixed points",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}",
+          "dashAfter": true
+        },
+        {
+          "op": "∵",
+          "expr": "PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2",
+          "reason": "centre is M",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "x^{2} + y^{2} − 10x − 14y + 72 = 0",
+          "reason": "option C ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 2
   },
   {
-    id: 'q9_sm16_2019',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-parallel',
-    sourceBadge: '2019 DSE P2 Q26 (68%)',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2019 P2 Q26 · 68%]：已知直線 L 為 5x − 7y − 14 = 0。動點 P 與 L 保持固定垂直距離 3，P 的軌跡是？',
-      opts: ['一個扇形', '一個正方形', '一條拋物線', '一對平行線'],
-      explain: '直線 L 兩側各有一條與 L 平行且距離為 3 的直線，因此軌跡是「一對平行線」。',
-    },
-    en: {
-      q: 'Station 7 [2019 P2 Q26 · 68%]: L is 5x − 7y − 14 = 0. Moving point P keeps perpendicular distance 3 from L. Its locus is:',
-      opts: ['A sector', 'A square', 'A parabola', 'A pair of parallel straight lines'],
-      explain: 'Points at fixed distance 3 from line L lie on two parallel lines, one on each side of L.',
-    },
-    hint: {
-      zh: '想像將直線 L 同時向左上方同右下方各推進 3 單位，兩邊係咪各有幾何位置？',
-      en: 'Imagine shifting line L perpendicularly by 3 units on BOTH sides — how many tracks do you trace?',
-    },
-    markingPoints: {
-      zh: ['1M: 理解「到定直線固定距離」包含直線兩側', '1A: 選出「一對平行線」'],
-      en: ['1M: Account for both sides of fixed line L', '1A: Select a pair of parallel straight lines'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'd(P, L) = 3', reason: '定直線定距', dashAfter: true },
-        { op: '∴', expr: '直線 L 兩側各有一條距離為 3 的平行線' },
-        { op: '∴', expr: '一對平行線', reason: '選項 D ✓', mark: '1A', final: true },
+    "id": "q14",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-parallel",
+    "level": "NF",
+    "marks": "P1 · 1M+1A",
+    "zh": {
+      "q": "動點 P 與水平線 y = 2 恆保持固定距離 2，P 的軌跡方程為？",
+      "opts": [
+        "只有 y = 4",
+        "y = 4 及 y = 0（兩條平行線）",
+        "x = 2 及 x = −2",
+        "y = 2"
       ],
-      en: [
-        { op: '∵', expr: 'd(P, L) = 3', reason: 'fixed dist. to line', dashAfter: true },
-        { op: '∴', expr: 'One parallel line at distance 3 on each side of L' },
-        { op: '∴', expr: 'A pair of parallel straight lines', reason: 'option D ✓', mark: '1A', final: true },
-      ],
+      "explain": "|y − 2| = 2 ⇒ y − 2 = ±2，即水平線上下兩側各一條：y = 4 同 y = 0！唔好漏咗下面嗰條 y = 0。"
     },
-    ans: 3,
+    "en": {
+      "q": "Moving point P keeps fixed distance 2 from horizontal line y = 2. What is its locus?",
+      "opts": [
+        "y = 4 only",
+        "y = 4 and y = 0 (two parallel lines)",
+        "x = 2 and x = −2",
+        "y = 2"
+      ],
+      "explain": "|y − 2| = 2 gives y − 2 = ±2, producing TWO parallel horizontal lines: y = 4 above and y = 0 below."
+    },
+    "hint": {
+      "zh": "與 y = 2 垂直距離係 2，包括「上方 2 格」同埋「下方 2 格」！",
+      "en": "Distance 2 from horizontal line y = 2 holds both 2 units ABOVE and 2 units BELOW!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 建立距離方程 |y − 2| = 2（顧及 ±2 兩側）",
+        "1A: 完整寫出 y = 4 及 y = 0"
+      ],
+      "en": [
+        "1M: Form distance condition |y − 2| = 2 for both sides",
+        "1A: State both equations y = 4 and y = 0"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "P 到水平線 y = 2 的距離恆為 2",
+          "reason": "已知",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "|y − 2| = 2",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "y − 2 = ±2"
+        },
+        {
+          "op": "∴",
+          "expr": "y = 4 及 y = 0（兩條平行線）",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "Distance from P to y = 2 equals 2",
+          "reason": "given",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "|y − 2| = 2",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "y − 2 = ±2"
+        },
+        {
+          "op": "∴",
+          "expr": "y = 4 and y = 0 (two parallel lines)",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q10_sm16_2018',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-midline',
-    sourceBadge: '2018 DSE P2 Q25 (41%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 7 站 [2018 P2 Q25 · 41%]：兩平行線 L₁: 3x − y + 7 = 0 及 L₂: 12x − 4y − 11 = 0。P 與 L₁ 及 L₂ 等距，求軌跡方程。',
-      opts: ['8x − 24y − 17 = 0', '8x − 24y + 17 = 0', '24x − 8y − 17 = 0', '24x − 8y + 17 = 0'],
-      explain: '先對齊係數：L₁×4 得 12x − 4y + 28 = 0。中線常數平均 = (28 − 11)/2 = 17/2 ⇒ 24x − 8y + 17 = 0！',
-    },
-    en: {
-      q: 'Station 7 [2018 P2 Q25 · 41%]: L₁: 3x−y+7=0, L₂: 12x−4y−11=0. P is equidistant from L₁ and L₂. Find its locus equation.',
-      opts: ['8x − 24y − 17 = 0', '8x − 24y + 17 = 0', '24x − 8y − 17 = 0', '24x − 8y + 17 = 0'],
-      explain: 'Align coefficients first: L₁×4 gives 12x−4y+28=0. Mid-line averages constants: (28−11)/2 = 17/2 ⇒ 24x − 8y + 17 = 0.',
-    },
-    hint: {
-      zh: '想直接平均常數或 y 截距？首先將 L₁ 整條乘 4，令 x, y 係數同 L₂ 一模一樣變成 12x − 4y！',
-      en: 'Before averaging constant terms (or y-intercepts), scale L₁ by 4 so both equations share 12x − 4y!',
-    },
-    markingPoints: {
-      zh: ['1M: 將 L₁ 乘 4 對齊 (A, B) = (12, −4) 後取常數平均 (28 + (−11))/2', '1A: 化簡得 24x − 8y + 17 = 0（或先轉 y 截距 7 與 −11/4 再取平均）'],
-      en: ['1M: Scale L₁ by 4 to align (12, −4), then average constant terms', '1A: Simplify to 24x − 8y + 17 = 0 (or average y-intercepts 7 and −11/4)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0', reason: '平行線' },
-        { op: 'i.e.', expr: 'L_{1} × 4 ⇒ 12x − 4y + 28 = 0', reason: '對齊 (A, B)', dashAfter: true },
-        { op: '∴', expr: "中線常數 = \\frac{28 + (−11)}{2} = \\frac{17}{2}", mark: '1M' },
-        { op: 'i.e.', expr: "12x − 4y + \\frac{17}{2} = 0" },
-        { op: '∴', expr: '24x − 8y + 17 = 0', reason: '選項 D ✓', mark: '1A', final: true },
+    "id": "q15",
+    "stationId": "s4",
+    "stationIdx": 4,
+    "beatIdx": 1,
+    "presetId": "g4-vert",
+    "level": "NF",
+    "marks": "P1 · 1M+1A",
+    "zh": {
+      "q": "已知圓 x² + y² = 25，考慮垂直線 x = 5。以下邊項正確描述兩者關係？",
+      "opts": [
+        "割線（2 個交點）",
+        "垂直線斜率無定義，故必不相交",
+        "相切於 (5, 0)（圓心距離 d = r = 5）",
+        "外離（0 個交點）"
       ],
-      en: [
-        { op: '∵', expr: 'L_{1}: 3x − y + 7 = 0 ,  L_{2}: 12x − 4y − 11 = 0', reason: 'parallel' },
-        { op: 'i.e.', expr: 'L_{1} × 4 ⇒ 12x − 4y + 28 = 0', reason: 'align (A, B)', dashAfter: true },
-        { op: '∴', expr: "Midline const. = \\frac{28 + (−11)}{2} = \\frac{17}{2}", mark: '1M' },
-        { op: 'i.e.', expr: "12x − 4y + \\frac{17}{2} = 0" },
-        { op: '∴', expr: '24x − 8y + 17 = 0', reason: 'option D ✓', mark: '1A', final: true },
-      ],
+      "explain": "不能只靠 y = mx + c！圓心 (0, 0) 至 x = 5 的距離 d = |0 − 5| = 5 = r，代入得 y² = 0 ⇒ 唯一切點 (5, 0)。"
     },
-    ans: 3,
+    "en": {
+      "q": "For circle x² + y² = 25 and vertical line x = 5, which statement holds?",
+      "opts": [
+        "Secant (2 intersections)",
+        "Vertical slope is undefined so no intersection",
+        "Tangent at (5, 0) since distance d = r = 5",
+        "External (0 intersections)"
+      ],
+      "explain": "General-form / distance test works even without slope m: d = |0 − 5| = 5 = r, giving unique point of contact (5, 0)."
+    },
+    "hint": {
+      "zh": "直接比較圓心 O(0,0) 至垂直線 x = 5 的水平距離 d 同半徑 r = 5，或者代入 x = 5 解 y！",
+      "en": "Compare horizontal distance d from O(0, 0) to line x = 5 against radius r = 5!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 計算圓心 (0,0) 至 x = 5 的垂直距離 d = 5 = r（或代入 x = 5 得 y² = 0）",
+        "1A: 判別為相切且切點為 (5, 0)"
+      ],
+      "en": [
+        "1M: Compute centre-to-line distance d = 5 = r (or sub x = 5 ⇒ y² = 0)",
+        "1A: Conclude tangent with point of contact (5, 0)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "圓 x^{2} + y^{2} = 25 ⇒ 圓心 O(0, 0), r = 5"
+        },
+        {
+          "op": "∴",
+          "expr": "d(O, x = 5) = |0 − 5| = 5 = r",
+          "reason": "d = r",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "代",
+          "expr": "x = 5 入圓 ⇒ y^{2} = 0 ⇒ y = 0"
+        },
+        {
+          "op": "∴",
+          "expr": "相切於 (5, 0)",
+          "reason": "選項 C ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "x^{2} + y^{2} = 25 ⇒ centre O(0, 0), r = 5"
+        },
+        {
+          "op": "∴",
+          "expr": "d(O, x = 5) = |0 − 5| = 5 = r",
+          "reason": "d = r",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "Sub",
+          "expr": "x = 5 into circle ⇒ y^{2} = 0 ⇒ y = 0"
+        },
+        {
+          "op": "∴",
+          "expr": "Tangent at (5, 0)",
+          "reason": "option C ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 2
   },
   {
-    id: 'q11_sm16_2021',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-circle',
-    sourceBadge: '2021 DSE P2 Q25 (36%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 7 站 [2021 P2 Q25 · 36%]：已知 M(5, 7) 及 N(6, 8)。動點 P 滿足 PM = MN，求 P 的軌跡方程。',
-      opts: ['x − y + 2 = 0', 'x + y − 13 = 0', 'x² + y² − 10x − 14y + 72 = 0', 'x² + y² − 12x − 16y + 98 = 0'],
-      explain: 'M、N 皆定點，MN = √2。條件「PM = MN」即以 M(5,7) 為圓心、半徑 √2 嘅圓：(x−5)²+(y−7)² = 2 ⇒ x²+y²−10x−14y+72 = 0！',
-    },
-    en: {
-      q: 'Station 7 [2021 P2 Q25 · 36%]: M(5, 7) and N(6, 8). Moving point P satisfies PM = MN. Find the equation of locus of P.',
-      opts: ['x − y + 2 = 0', 'x + y − 13 = 0', 'x² + y² − 10x − 14y + 72 = 0', 'x² + y² − 12x − 16y + 98 = 0'],
-      explain: 'MN = √2 is constant, so PM = √2 gives a circle centred at M(5, 7) with radius √2: (x−5)²+(y−7)² = 2.',
-    },
-    hint: {
-      zh: 'M 同 N 都係固定點 ⇒ MN 係定長 √2；只有 P 先係動點，邊一點先係圓心 M 定 N？',
-      en: 'Both M and N are fixed, so MN is a fixed radius √2. Compare PM = MN carefully — which point is the centre?',
-    },
-    markingPoints: {
-      zh: ['1M: 計算定長 MN² = (6−5)² + (8−7)² = 2，列 (x−5)² + (y−7)² = 2', '1A: 展開得一般式 x² + y² − 10x − 14y + 72 = 0'],
-      en: ['1M: Compute constant radius² = 2 and write (x−5)² + (y−7)² = 2', '1A: Expand to x² + y² − 10x − 14y + 72 = 0'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'M(5, 7), N(6, 8) 皆為定點', reason: '已知' },
-        { op: '∴', expr: "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
-        { op: '∵', expr: 'PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2', reason: '圓心為 M', mark: '1M' },
-        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', reason: '選項 C ✓', mark: '1A', final: true },
+    "id": "q16_sm16_2016",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 0,
+    "presetId": "g2-bisector",
+    "sourceBadge": "2016 DSE P2 Q26 (37%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2016 P2 Q26 · 37%]：已知 A(9, −2) 及 B(−1, 8)。若點 C 在直線 x − 2y = 0 上且 AC = BC，求 C 的 x 坐標。",
+      "opts": [
+        "1",
+        "2",
+        "3",
+        "4"
       ],
-      en: [
-        { op: '∵', expr: 'M(5, 7), N(6, 8) are fixed points', reason: 'given' },
-        { op: '∴', expr: "r = MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
-        { op: '∵', expr: 'PM = MN ⇒ (x − 5)^{2} + (y − 7)^{2} = 2', reason: 'centre is M', mark: '1M' },
-        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', reason: 'option C ✓', mark: '1A', final: true },
-      ],
+      "explain": "方法一（萬能距離式）：設 C(a, b)，AC = BC ⇒ x − y − 1 = 0；代入 x = 2y 得 2b − b − 1 = 0 ⇒ b = 1, a = 2！方法二（中點斜率）：AB 中點 (4, 3)、斜率 −1 ⇒ 垂平線斜率 1 ⇒ y−3 = x−4 ⇒ x−y−1 = 0。"
     },
-    ans: 2,
+    "en": {
+      "q": "[2016 P2 Q26 · 37%]: Given A(9, −2) and B(−1, 8), point C lies on x − 2y = 0 with AC = BC. Find the x-coordinate of C.",
+      "opts": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "explain": "C lies on both x − 2y = 0 and the perpendicular bisector of AB (x − y − 1 = 0). Solving gives y = 1 and x = 2."
+    },
+    "hint": {
+      "zh": "AC = BC 代表 C 必在 AB 的垂直平分線上，同時又要滿足 x − 2y = 0 —— 兩條直線聯立即可！（設座標代入 x = 2y 亦可）",
+      "en": "AC = BC puts C on the perpendicular bisector of AB AND on line x − 2y = 0 — solve the intersection!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 寫出垂直平分線方程 x − y − 1 = 0（距離公式或中點+負倒數斜率皆可）",
+        "1A: 聯立 x − 2y = 0 解得 C(2, 1)，故 x 坐標為 2（Paper 1 寫坐標漏括號會扣 pp-1）"
+      ],
+      "en": [
+        "1M: Find perpendicular bisector x − y − 1 = 0 (distance formula or midpoint + perp. slope)",
+        "1A: Solve with x − 2y = 0 ⇒ C(2, 1), x-coord = 2"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "A(9, −2), B(−1, 8) 且 AC = BC",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "中點 M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1"
+        },
+        {
+          "op": "∴",
+          "expr": "y − 3 = 1(x − 4) ⇒ x − y − 1 = 0",
+          "mark": "1M",
+          "dashAfter": true
+        },
+        {
+          "op": "∵",
+          "expr": "C 同時在 x = 2y 上",
+          "reason": "聯立方程"
+        },
+        {
+          "op": "i.e.",
+          "expr": "2y − y − 1 = 0 ⇒ y = 1 ,  x = 2",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "A(9, −2), B(−1, 8) and AC = BC",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1"
+        },
+        {
+          "op": "∴",
+          "expr": "y − 3 = 1(x − 4) ⇒ x − y − 1 = 0",
+          "mark": "1M",
+          "dashAfter": true
+        },
+        {
+          "op": "∵",
+          "expr": "C also lies on x = 2y",
+          "reason": "simultaneous"
+        },
+        {
+          "op": "i.e.",
+          "expr": "2y − y − 1 = 0 ⇒ y = 1 ,  x = 2",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q12',
-    stationId: 's0',
-    stationIdx: 0,
-    beatIdx: 2,
-    presetId: 's0-neg',
-    level: 'F',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 1 站（聯立與實物定義域）：方案 A 為 y = 60x，方案 B 為 y = 200 + 100x（數據用量 x ≥ 0 GB）。兩方案有幾多個實際打和點？',
-      opts: ['1 個（x = 5 GB）', '0 個（代數交點 x = −5 < 0 不適用）', '無限多個', '1 個（x = 20 GB）'],
-      explain: '聯立 60x = 200 + 100x ⇒ x = −5。但數據用量必須滿足 x ≥ 0，因此喺實際範圍內「永遠無打和點」（Plan A 永遠較平）！',
-    },
-    en: {
-      q: 'Station 1 (Practical Domain): Plan A is y = 60x and Plan B is y = 200 + 100x (usage x ≥ 0 GB). How many practical break-even points exist?',
-      opts: ['1 point (x = 5 GB)', '0 points (algebraic x = −5 < 0 is invalid)', 'Infinitely many', '1 point (x = 20 GB)'],
-      explain: 'Solving 60x = 200 + 100x gives x = −5, which violates the practical domain x ≥ 0. Hence Plan A and B never tie in real usage!',
-    },
-    hint: {
-      zh: '聯立方程解出 x 之後，記得檢查符唔符合實際定義域 x ≥ 0！',
-      en: 'After solving 60x = 200 + 100x algebraically, check whether the root satisfies real-world x ≥ 0!',
-    },
-    markingPoints: {
-      zh: ['1M: 解 60x = 200 + 100x 得代數根 x = −5', '1A: 因實際用量須 x ≥ 0 捨去負根，結論 0 個實際打和點'],
-      en: ['1M: Solve 60x = 200 + 100x ⇒ x = −5', '1A: Reject negative root under x ≥ 0 domain ⇒ 0 practical tie points'],
-    },
-    proofRows: {
-      zh: [
-        { op: '設', expr: '60x = 200 + 100x', reason: '聯立求交點' },
-        { op: 'i.e.', expr: '−40x = 200 ⇒ x = −5', mark: '1M', dashAfter: true },
-        { op: '∵', expr: '實際數據用量須滿足 x ≥ 0', reason: '定義域限制' },
-        { op: '∴', expr: '0 個實際打和點（Plan A 恆較平）', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q17_sm16_2017",
+    "stationId": "s5",
+    "stationIdx": 5,
+    "beatIdx": 0,
+    "presetId": "g5-chord",
+    "figureId": "t4-2017-p2-q27",
+    "sourceBadge": "2017 DSE P2 Q27 (39%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2017 P2 Q27 · 39%]：A、B 為圓 x² + y² − 6x − 4y − 87 = 0 上的兩相異點。若動點 P 滿足 AP = BP 且軌跡方程為 x + 2y + k = 0，求 k。",
+      "opts": [
+        "−8",
+        "−7",
+        "7",
+        "8"
       ],
-      en: [
-        { op: 'Let', expr: '60x = 200 + 100x', reason: 'equate costs' },
-        { op: 'i.e.', expr: '−40x = 200 ⇒ x = −5', mark: '1M', dashAfter: true },
-        { op: '∵', expr: 'Practical domain requires x ≥ 0', reason: 'domain guard' },
-        { op: '∴', expr: '0 practical break-even points', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "圓弦 AB 的垂直平分線（AP = BP）必通過圓心！圓心為 (3, 2)，直接代入 x + 2y + k = 0 得 3 + 2(2) + k = 0 ⇒ k = −7。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2017 P2 Q27 · 39%]: A and B are distinct points on x² + y² − 6x − 4y − 87 = 0. Locus of P (AP = BP) is x + 2y + k = 0. Find k.",
+      "opts": [
+        "−8",
+        "−7",
+        "7",
+        "8"
+      ],
+      "explain": "Perpendicular bisector of chord AB ALWAYS passes through circle centre (3, 2). Sub into x + 2y + k = 0 ⇒ 3 + 4 + k = 0 ⇒ k = −7."
+    },
+    "hint": {
+      "zh": "唔知 A 同 B 具體坐標點算？諗下圓幾何定理：「弦的垂直平分線必定經過……」",
+      "en": "You do not need A or B coordinates! Which special point must the perpendicular bisector of ANY chord pass through?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 讀出圓心 (3, 2) 並運用「弦的垂直平分線必過圓心」代入軌跡方程",
+        "1A: 3 + 2(2) + k = 0 ⇒ k = −7"
+      ],
+      "en": [
+        "1M: Read circle centre (3, 2) and substitute into chord perp. bisector x + 2y + k = 0",
+        "1A: 3 + 2(2) + k = 0 ⇒ k = −7"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ 圓心 (3, 2)"
+        },
+        {
+          "op": "∵",
+          "expr": "弦 AB 的垂直平分線必通過圓心",
+          "reason": "圓幾何定理",
+          "dashAfter": true
+        },
+        {
+          "op": "代",
+          "expr": "(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "k = −7",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ centre (3, 2)"
+        },
+        {
+          "op": "∵",
+          "expr": "⊥ bisector of chord AB passes through centre",
+          "reason": "circle theorem",
+          "dashAfter": true
+        },
+        {
+          "op": "Sub",
+          "expr": "(3, 2) into x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "k = −7",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q13',
-    stationId: 's5',
-    stationIdx: 5,
-    beatIdx: 0,
-    presetId: 's5-exp-semilog',
-    level: 'NF',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 6 站（指數對數直線化 · NF）：將指數關係 y = 3 · 2ˣ 轉換為「log₁₀ y 對 x」直線圖時，所得直線的斜率與縱截距分別為？',
-      opts: ['斜率 = 3、截距 = log₁₀ 2', '斜率 = 2、截距 = 3', '斜率 = log₁₀ 2、截距 = log₁₀ 3', '必須畫 log y 對 log x 先成直線'],
-      explain: '取常對數得 log₁₀ y = (log₁₀ 2)x + log₁₀ 3！對指數函數必須用半對數（log y 對 x，x = 0 在半對數下完全合法；只有雙對數取 log x 時 x = 0 才無意義）。',
-    },
-    en: {
-      q: 'Station 6 (Semi-Log Linearization · NF): Plotting log₁₀ y against x for y = 3 · 2ˣ yields a line with slope and vertical intercept:',
-      opts: ['Slope = 3, intercept = log₁₀ 2', 'Slope = 2, intercept = 3', 'Slope = log₁₀ 2, intercept = log₁₀ 3', 'Must plot log y vs log x instead'],
-      explain: 'Taking log₁₀ gives log₁₀ y = (log₁₀ 2)x + log₁₀ 3. Semi-log (log y vs x) linearizes y = k·aˣ (and x = 0 is valid!).',
-    },
-    hint: {
-      zh: '將 y = 3 · 2ˣ 兩邊一齊取 log₁₀，再用 log(ab) = log a + log b 拆開對照 y = mX + c！',
-      en: 'Take log₁₀ of both sides of y = 3 · 2ˣ and match against Y = mX + c!',
-    },
-    markingPoints: {
-      zh: ['1M: 兩邊取常對數 log₁₀ y = log₁₀ 3 + x log₁₀ 2', '1A: 讀出斜率 = log₁₀ 2、截距 = log₁₀ 3'],
-      en: ['1M: Take log₁₀ on both sides: log₁₀ y = (log₁₀ 2)x + log₁₀ 3', '1A: Identify slope = log₁₀ 2 and intercept = log₁₀ 3'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'y = 3 · 2^{x}', reason: '指數關係' },
-        { op: '∴', expr: 'log_{10} y = log_{10}(3 · 2^{x})', reason: '兩邊取 log_{10}', dashAfter: true },
-        { op: 'i.e.', expr: 'log_{10} y = (log_{10} 2)x + log_{10} 3', mark: '1M' },
-        { op: '∴', expr: '斜率 = log_{10} 2 ,  截距 = log_{10} 3', reason: '選項 C ✓', mark: '1A', final: true },
+    "id": "q18_sm16_2025",
+    "stationId": "s0",
+    "stationIdx": 0,
+    "beatIdx": 1,
+    "presetId": "g0-circle",
+    "sourceBadge": "2025 DSE P2 Q25",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2025 P2 Q25]：O 為原點，A 坐標為 (a, 2a)（其中 a > 0）。若動點 P 滿足 AP = OA，則 P 的軌跡為？",
+      "opts": [
+        "一點",
+        "一個圓",
+        "一個菱形",
+        "一條直線"
       ],
-      en: [
-        { op: '∵', expr: 'y = 3 · 2^{x}', reason: 'exponential' },
-        { op: '∴', expr: 'log_{10} y = log_{10}(3 · 2^{x})', reason: 'take log_{10}', dashAfter: true },
-        { op: 'i.e.', expr: 'log_{10} y = (log_{10} 2)x + log_{10} 3', mark: '1M' },
-        { op: '∴', expr: 'Slope = log_{10} 2 ,  intercept = log_{10} 3', reason: 'option C ✓', mark: '1A', final: true },
-      ],
+      "explain": "因為 O 與 A 均為定點，OA 為常數定長！AP = OA 即「P 與定點 A 保持定距 OA」，故軌跡是以 A 為圓心、OA 為半徑的圓（切勿誤當垂直平分線）。"
     },
-    ans: 2,
+    "en": {
+      "q": "[2025 P2 Q25]: O is the origin and A is (a, 2a) where a > 0. Moving point P satisfies AP = OA. The locus of P is a:",
+      "opts": [
+        "Point",
+        "Circle",
+        "Rhombus",
+        "Straight line"
+      ],
+      "explain": "Both O and A are fixed, so length OA is constant. AP = OA fixes distance from P to A ⇒ circle centred at A with radius OA (NOT a bisector!)."
+    },
+    "hint": {
+      "zh": "陷阱警告！AP = OA 左邊係動點 P 到定點 A 嘅距離，右邊係「定點 O 到定點 A」嘅常數定長——邊有另一個含 P 的距離？",
+      "en": "Read carefully: OA is a FIXED constant length (both O & A are fixed), NOT PB! So PA equals a constant radius!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 辨識 O、A 皆固定 ⇒ OA 為常數定長",
+        "1A: 結論為以 A 為圓心的圓（避開「一點」及「直線／垂平線」干擾項）"
+      ],
+      "en": [
+        "1M: Identify O and A are fixed, making length OA constant",
+        "1A: Select Circle (avoiding perp. bisector trap)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "O(0, 0) 與 A(a, 2a) 均為固定點",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a 為常數",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∵",
+          "expr": "AP = OA（距離由定點 A 量起）"
+        },
+        {
+          "op": "∴",
+          "expr": "以 A 為圓心、OA 為半徑的圓",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "O(0, 0) and A(a, 2a) are fixed points",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a is constant",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∵",
+          "expr": "AP = OA (measured from fixed A)"
+        },
+        {
+          "op": "∴",
+          "expr": "Circle centred at A with radius OA",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q14',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-parallel',
-    level: 'NF',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 7 站（軌跡 · NF）：動點 P 與水平線 y = 2 恆保持固定距離 2，P 的軌跡方程為？',
-      opts: ['只有 y = 4', 'y = 4 及 y = 0（兩條平行線）', 'x = 2 及 x = −2', 'y = 2'],
-      explain: '|y − 2| = 2 ⇒ y − 2 = ±2，即水平線上下兩側各一條：y = 4 同 y = 0！唔好漏咗下面嗰條 y = 0。',
-    },
-    en: {
-      q: 'Station 7 (Locus · NF): Moving point P keeps fixed distance 2 from horizontal line y = 2. What is its locus?',
-      opts: ['y = 4 only', 'y = 4 and y = 0 (two parallel lines)', 'x = 2 and x = −2', 'y = 2'],
-      explain: '|y − 2| = 2 gives y − 2 = ±2, producing TWO parallel horizontal lines: y = 4 above and y = 0 below.',
-    },
-    hint: {
-      zh: '與 y = 2 垂直距離係 2，包括「上方 2 格」同埋「下方 2 格」！',
-      en: 'Distance 2 from horizontal line y = 2 holds both 2 units ABOVE and 2 units BELOW!',
-    },
-    markingPoints: {
-      zh: ['1M: 建立距離方程 |y − 2| = 2（顧及 ±2 兩側）', '1A: 完整寫出 y = 4 及 y = 0'],
-      en: ['1M: Form distance condition |y − 2| = 2 for both sides', '1A: State both equations y = 4 and y = 0'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'P 到水平線 y = 2 的距離恆為 2', reason: '已知', dashAfter: true },
-        { op: '∴', expr: '|y − 2| = 2', mark: '1M' },
-        { op: 'i.e.', expr: 'y − 2 = ±2' },
-        { op: '∴', expr: 'y = 4 及 y = 0（兩條平行線）', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q19_sm16_2023",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-midline",
+    "sourceBadge": "2023 DSE P2 Q26 (40%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2023 P2 Q26 · 40%]：兩平行線 ℓ: 9x + 12y − 37 = 0（x 截距 A）及 L: 12x + 16y + 85 = 0（y 截距 B）。動點 P 與 ℓ 及 L 等距（軌跡為 Γ）。以下邊幾項正確？ I. Γ ∥ L  II. Γ ⊥ AB  III. Γ 穿過 AB 的中點",
+      "opts": [
+        "只有 I 及 II",
+        "只有 I 及 III",
+        "只有 II 及 III",
+        "I、II 及 III"
       ],
-      en: [
-        { op: '∵', expr: 'Distance from P to y = 2 equals 2', reason: 'given', dashAfter: true },
-        { op: '∴', expr: '|y − 2| = 2', mark: '1M' },
-        { op: 'i.e.', expr: 'y − 2 = ±2' },
-        { op: '∴', expr: 'y = 4 and y = 0 (two parallel lines)', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "ℓ 與 L 斜率同為 −3/4，等距軌跡 Γ 必為正中間平行線 ⇒ I 正確；A(37/9, 0)、B(0, −85/16)，AB 斜率為 765/592 ≠ 4/3 ⇒ II 錯誤；由截線定理（Γ 在正中間平行於 ℓ, L），Γ 必穿過 AB 中點 ⇒ III 正確！"
     },
-    ans: 1,
+    "en": {
+      "q": "[2023 P2 Q26 · 40%]: Lines ℓ: 9x + 12y − 37 = 0 (x-int A) and L: 12x + 16y + 85 = 0 (y-int B) are parallel. Locus Γ of P equidistant from ℓ & L satisfies: I. Γ // L  II. Γ ⊥ AB  III. Γ passes through the mid-point of AB.",
+      "opts": [
+        "I and II only",
+        "I and III only",
+        "II and III only",
+        "I, II and III"
+      ],
+      "explain": "Γ is the midway parallel line (I true). Slope of AB = 765/592 ≠ 4/3 so Γ is not ⊥ AB (II false). By intercept theorem, midway line Γ bisects segment AB (III true)."
+    },
+    "hint": {
+      "zh": "用幾何直觀判斷 III（截線定理：正中間平行線必平分任何橫跨 ℓ 與 L 的線段 AB），再計 A(37/9, 0) 與 B(0, −85/16) 斜率核對 II！",
+      "en": "Check II via slope of AB from intercepts A & B, and use Intercept Theorem on parallel lines (ℓ, Γ, L) for III!"
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 驗算 ℓ // L 且求出 A(37/9, 0)、B(0, −85/16) 驗證斜率 AB ≠ 4/3 (II 錯)",
+        "1A: 運用截線定理確認 Γ 必穿過 AB 中點 (I 及 III 正確)"
+      ],
+      "en": [
+        "1M: Verify ℓ // L (I true) and compute AB slope ≠ 4/3 from intercepts (II false)",
+        "1A: Apply intercept theorem to show Γ bisects AB (III true ⇒ I and III)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L",
+          "reason": "平行線"
+        },
+        {
+          "op": "∴",
+          "expr": "I. Γ ∥ L",
+          "reason": "正確 ✓"
+        },
+        {
+          "op": "∵",
+          "expr": "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}"
+        },
+        {
+          "op": "∴",
+          "expr": "II. Γ ⊥ AB 不成立",
+          "reason": "錯誤 ✗",
+          "mark": "1M"
+        },
+        {
+          "op": "∵",
+          "expr": "ℓ, Γ, L 等距平行",
+          "reason": "截線定理",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "III. Γ 平分 AB ⇒ 只有 I 及 III",
+          "reason": "選項 B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L",
+          "reason": "parallel lines"
+        },
+        {
+          "op": "∴",
+          "expr": "I. Γ ∥ L",
+          "reason": "true ✓"
+        },
+        {
+          "op": "∵",
+          "expr": "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}"
+        },
+        {
+          "op": "∴",
+          "expr": "II. Γ ⊥ AB fails",
+          "reason": "false ✗",
+          "mark": "1M"
+        },
+        {
+          "op": "∵",
+          "expr": "ℓ, Γ, L are equally spaced parallels",
+          "reason": "intercept thm.",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "III. Γ bisects AB ⇒ I and III only",
+          "reason": "option B ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 1
   },
   {
-    id: 'q15',
-    stationId: 's7',
-    stationIdx: 7,
-    beatIdx: 1,
-    presetId: 's7-vert-tangent',
-    level: 'NF',
-    marks: 'P1 · 1M+1A',
-    zh: {
-      q: '第 8 站（圓與垂直切線 · NF）：已知圓 x² + y² = 25，考慮垂直線 x = 5。以下邊項正確描述兩者關係？',
-      opts: ['割線（2 個交點）', '垂直線斜率無定義，故必不相交', '相切於 (5, 0)（圓心距離 d = r = 5）', '外離（0 個交點）'],
-      explain: '不能只靠 y = mx + c！圓心 (0, 0) 至 x = 5 的距離 d = |0 − 5| = 5 = r，代入得 y² = 0 ⇒ 唯一切點 (5, 0)。',
-    },
-    en: {
-      q: 'Station 8 (Circle & Vertical Tangent · NF): For circle x² + y² = 25 and vertical line x = 5, which statement holds?',
-      opts: ['Secant (2 intersections)', 'Vertical slope is undefined so no intersection', 'Tangent at (5, 0) since distance d = r = 5', 'External (0 intersections)'],
-      explain: 'General-form / distance test works even without slope m: d = |0 − 5| = 5 = r, giving unique point of contact (5, 0).',
-    },
-    hint: {
-      zh: '直接比較圓心 O(0,0) 至垂直線 x = 5 的水平距離 d 同半徑 r = 5，或者代入 x = 5 解 y！',
-      en: 'Compare horizontal distance d from O(0, 0) to line x = 5 against radius r = 5!',
-    },
-    markingPoints: {
-      zh: ['1M: 計算圓心 (0,0) 至 x = 5 的垂直距離 d = 5 = r（或代入 x = 5 得 y² = 0）', '1A: 判別為相切且切點為 (5, 0)'],
-      en: ['1M: Compute centre-to-line distance d = 5 = r (or sub x = 5 ⇒ y² = 0)', '1A: Conclude tangent with point of contact (5, 0)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: '圓 x^{2} + y^{2} = 25 ⇒ 圓心 O(0, 0), r = 5' },
-        { op: '∴', expr: 'd(O, x = 5) = |0 − 5| = 5 = r', reason: 'd = r', dashAfter: true, mark: '1M' },
-        { op: '代', expr: 'x = 5 入圓 ⇒ y^{2} = 0 ⇒ y = 0' },
-        { op: '∴', expr: '相切於 (5, 0)', reason: '選項 C ✓', mark: '1A', final: true },
+    "id": "q20_dse_2012_p2_q24",
+    "stationId": "s0",
+    "stationIdx": 0,
+    "beatIdx": 1,
+    "presetId": "g0-circle",
+    "sourceBadge": "2012 DSE P2 Q24 (72%)",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2012 P2 Q24 · 72%]：若動點 P 與固定點 (20, 12) 的距離永遠等於 5，則 P 的軌跡為？",
+      "opts": [
+        "一個圓 (circle)",
+        "一個正方形 (square)",
+        "一條拋物線 (parabola)",
+        "一個三角形 (triangle)"
       ],
-      en: [
-        { op: '∵', expr: 'x^{2} + y^{2} = 25 ⇒ centre O(0, 0), r = 5' },
-        { op: '∴', expr: 'd(O, x = 5) = |0 − 5| = 5 = r', reason: 'd = r', dashAfter: true, mark: '1M' },
-        { op: 'Sub', expr: 'x = 5 into circle ⇒ y^{2} = 0 ⇒ y = 0' },
-        { op: '∴', expr: 'Tangent at (5, 0)', reason: 'option C ✓', mark: '1A', final: true },
-      ],
+      "explain": "P 到固定點 (20, 12) 保持常數距離 5，軌跡是以 (20, 12) 為圓心、半徑 5 的圓：(x − 20)² + (y − 12)² = 25。"
     },
-    ans: 2,
+    "en": {
+      "q": "[2012 P2 Q24 · 72%]: If moving point P stays at constant distance 5 from the fixed point (20, 12), then the locus of P is a:",
+      "opts": [
+        "circle",
+        "square",
+        "parabola",
+        "triangle"
+      ],
+      "explain": "Fixed point + constant distance = circle centred at (20, 12) with radius 5: (x − 20)² + (y − 12)² = 25."
+    },
+    "hint": {
+      "zh": "辨認關鍵字：P 係「到一點距離固定」定「到一條直線距離固定」？",
+      "en": "Spot the keyword: fixed distance to a POINT or to a LINE?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1A: 固定點＋固定距離 5 ⇒ 圓 (x − 20)² + (y − 12)² = 25"
+      ],
+      "en": [
+        "1A: Fixed point + fixed distance 5 ⇒ circle (x − 20)² + (y − 12)² = 25"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "P 到固定點 (20, 12) 的距離恆等於 5",
+          "reason": "定點定距",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "圓：(x − 20)^{2} + (y − 12)^{2} = 25",
+          "reason": "選項 A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "P stays at constant distance 5 from (20, 12)",
+          "reason": "fixed pt. & dist.",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Circle: (x − 20)^{2} + (y − 12)^{2} = 25",
+          "reason": "option A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 0
   },
   {
-    id: 'q16_sm16_2016',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 0,
-    presetId: 's6-bisector',
-    sourceBadge: '2016 DSE P2 Q26 (37%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 7 站 [2016 P2 Q26 · 37%]：已知 A(9, −2) 及 B(−1, 8)。若點 C 在直線 x − 2y = 0 上且 AC = BC，求 C 的 x 坐標。',
-      opts: ['1', '2', '3', '4'],
-      explain: '方法一（萬能距離式）：設 C(a, b)，AC = BC ⇒ x − y − 1 = 0；代入 x = 2y 得 2b − b − 1 = 0 ⇒ b = 1, a = 2！方法二（中點斜率）：AB 中點 (4, 3)、斜率 −1 ⇒ 垂平線斜率 1 ⇒ y−3 = x−4 ⇒ x−y−1 = 0。',
-    },
-    en: {
-      q: 'Station 7 [2016 P2 Q26 · 37%]: Given A(9, −2) and B(−1, 8), point C lies on x − 2y = 0 with AC = BC. Find the x-coordinate of C.',
-      opts: ['1', '2', '3', '4'],
-      explain: 'C lies on both x − 2y = 0 and the perpendicular bisector of AB (x − y − 1 = 0). Solving gives y = 1 and x = 2.',
-    },
-    hint: {
-      zh: 'AC = BC 代表 C 必在 AB 的垂直平分線上，同時又要滿足 x − 2y = 0 —— 兩條直線聯立即可！（設座標代入 x = 2y 亦可）',
-      en: 'AC = BC puts C on the perpendicular bisector of AB AND on line x − 2y = 0 — solve the intersection!',
-    },
-    markingPoints: {
-      zh: ['1M: 寫出垂直平分線方程 x − y − 1 = 0（距離公式或中點+負倒數斜率皆可）', '1A: 聯立 x − 2y = 0 解得 C(2, 1)，故 x 坐標為 2（Paper 1 寫坐標漏括號會扣 pp-1）'],
-      en: ['1M: Find perpendicular bisector x − y − 1 = 0 (distance formula or midpoint + perp. slope)', '1A: Solve with x − 2y = 0 ⇒ C(2, 1), x-coord = 2'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'A(9, −2), B(−1, 8) 且 AC = BC', reason: '已知' },
-        { op: '∴', expr: '中點 M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1' },
-        { op: '∴', expr: 'y − 3 = 1(x − 4) ⇒ x − y − 1 = 0', mark: '1M', dashAfter: true },
-        { op: '∵', expr: 'C 同時在 x = 2y 上', reason: '聯立方程' },
-        { op: 'i.e.', expr: '2y − y − 1 = 0 ⇒ y = 1 ,  x = 2', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q21_dse_2020_p2_q25",
+    "stationId": "s0",
+    "stationIdx": 0,
+    "beatIdx": 1,
+    "presetId": "g0-circle",
+    "sourceBadge": "2020 DSE P2 Q25 (70%)",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2020 P2 Q25 · 70%]：設 A 為直線 9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 的交點。若動點 P 與 A 的距離為 8，則 P 的軌跡為？",
+      "opts": [
+        "一個圓 (circle)",
+        "一個三角形 (triangle)",
+        "一個四邊形 (quadrilateral)",
+        "一個正六邊形 (regular hexagon)"
       ],
-      en: [
-        { op: '∵', expr: 'A(9, −2), B(−1, 8) and AC = BC', reason: 'given' },
-        { op: '∴', expr: 'M = (4, 3) ,  m_{AB} = −1 ⇒ m_{⊥} = 1' },
-        { op: '∴', expr: 'y − 3 = 1(x − 4) ⇒ x − y − 1 = 0', mark: '1M', dashAfter: true },
-        { op: '∵', expr: 'C also lies on x = 2y', reason: 'simultaneous' },
-        { op: 'i.e.', expr: '2y − y − 1 = 0 ⇒ y = 1 ,  x = 2', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "兩條不平行直線相交於唯一固定點 A(0, 7/4)；P 與固定點 A 保持定距 8，故軌跡為圓 x² + (y − 7/4)² = 64。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2020 P2 Q25 · 70%]: Let A be the intersection of 9x + 4y − 7 = 0 and 9x − 4y + 7 = 0. If moving point P satisfies PA = 8, then the locus of P is a:",
+      "opts": [
+        "circle",
+        "triangle",
+        "quadrilateral",
+        "regular hexagon"
+      ],
+      "explain": "Two intersecting lines fix a single point A(0, 7/4). Constant distance PA = 8 gives a circle centred at A with radius 8."
+    },
+    "hint": {
+      "zh": "唔一定要即刻解方程！先諗兩條直線嘅交點 A 係會郁定固定唔郁？",
+      "en": "You barely need to solve for A — is the intersection of two fixed lines a moving point or a fixed point?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1A: 認出兩直線交點 A(0, 7/4) 為固定點，PA = 8 ⇒ 圓"
+      ],
+      "en": [
+        "1A: Recognize intersection A(0, 7/4) is fixed, PA = 8 ⇒ circle"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 交於定點 A(0, \\frac{7}{4})"
+        },
+        {
+          "op": "∵",
+          "expr": "PA = 8 為固定半徑",
+          "reason": "定點定距",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "圓：x^{2} + (y − \\frac{7}{4})^{2} = 64",
+          "reason": "選項 A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "9x + 4y − 7 = 0 & 9x − 4y + 7 = 0 meet at fixed A(0, \\frac{7}{4})"
+        },
+        {
+          "op": "∵",
+          "expr": "PA = 8 is constant",
+          "reason": "fixed pt. & dist.",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Circle: x^{2} + (y − \\frac{7}{4})^{2} = 64",
+          "reason": "option A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 0
   },
   {
-    id: 'q17_sm16_2017',
-    stationId: 's7',
-    stationIdx: 7,
-    beatIdx: 0,
-    presetId: 's7-chord-2017',
-    figureId: 't4-2017-p2-q27',
-    sourceBadge: '2017 DSE P2 Q27 (39%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 8 站 [2017 P2 Q27 · 39%]：A、B 為圓 x² + y² − 6x − 4y − 87 = 0 上的兩相異點。若動點 P 滿足 AP = BP 且軌跡方程為 x + 2y + k = 0，求 k。',
-      opts: ['−8', '−7', '7', '8'],
-      explain: '圓弦 AB 的垂直平分線（AP = BP）必通過圓心！圓心為 (3, 2)，直接代入 x + 2y + k = 0 得 3 + 2(2) + k = 0 ⇒ k = −7。',
-    },
-    en: {
-      q: 'Station 8 [2017 P2 Q27 · 39%]: A and B are distinct points on x² + y² − 6x − 4y − 87 = 0. Locus of P (AP = BP) is x + 2y + k = 0. Find k.',
-      opts: ['−8', '−7', '7', '8'],
-      explain: 'Perpendicular bisector of chord AB ALWAYS passes through circle centre (3, 2). Sub into x + 2y + k = 0 ⇒ 3 + 4 + k = 0 ⇒ k = −7.',
-    },
-    hint: {
-      zh: '唔知 A 同 B 具體坐標點算？諗下圓幾何定理：「弦的垂直平分線必定經過……」',
-      en: 'You do not need A or B coordinates! Which special point must the perpendicular bisector of ANY chord pass through?',
-    },
-    markingPoints: {
-      zh: ['1M: 讀出圓心 (3, 2) 並運用「弦的垂直平分線必過圓心」代入軌跡方程', '1A: 3 + 2(2) + k = 0 ⇒ k = −7'],
-      en: ['1M: Read circle centre (3, 2) and substitute into chord perp. bisector x + 2y + k = 0', '1A: 3 + 2(2) + k = 0 ⇒ k = −7'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ 圓心 (3, 2)' },
-        { op: '∵', expr: '弦 AB 的垂直平分線必通過圓心', reason: '圓幾何定理', dashAfter: true },
-        { op: '代', expr: '(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0', mark: '1M' },
-        { op: '∴', expr: 'k = −7', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q22_dse_2014_p2_q24",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-midline",
+    "sourceBadge": "2014 DSE P2 Q24 (65%)",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2014 P2 Q24 · 65%]：直線 L₁: 2x + 3y = 5 及 L₂: 4x + 6y = 7。若動點 P 到 L₁ 與 L₂ 的垂直距離相等，則 P 的軌跡為？",
+      "opts": [
+        "一個圓 (circle)",
+        "一個正方形 (square)",
+        "一條拋物線 (parabola)",
+        "一條直線 (straight line)"
       ],
-      en: [
-        { op: '∵', expr: 'x^{2} + y^{2} − 6x − 4y − 87 = 0 ⇒ centre (3, 2)' },
-        { op: '∵', expr: '⊥ bisector of chord AB passes through centre', reason: 'circle theorem', dashAfter: true },
-        { op: 'Sub', expr: '(3, 2) into x + 2y + k = 0 ⇒ 3 + 2(2) + k = 0', mark: '1M' },
-        { op: '∴', expr: 'k = −7', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "L₁ 與 L₂ 的 x, y 係數成比例 (2:3 = 4:6) 故兩線平行。到兩條平行線等距的軌跡是正中間唯一 1 條平行直線。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2014 P2 Q24 · 65%]: Lines L₁: 2x + 3y = 5 and L₂: 4x + 6y = 7. If P is equidistant from L₁ and L₂, the locus of P is a:",
+      "opts": [
+        "circle",
+        "square",
+        "parabola",
+        "straight line"
+      ],
+      "explain": "Coefficients 2:3 and 4:6 are proportional, so L₁ ∥ L₂. The equidistant locus is a single parallel midline."
+    },
+    "hint": {
+      "zh": "先比較 L₁ 同 L₂ 的 x, y 係數比例，睇下佢哋係平行定相交！",
+      "en": "Check the ratio of x and y coefficients in L₁ and L₂ — are they parallel or intersecting?"
+    },
+    "markingPoints": {
+      "zh": [
+        "1A: 確認 L₁ ∥ L₂（斜率同為 −2/3），故等距軌跡為 1 條直線"
+      ],
+      "en": [
+        "1A: Confirm L₁ ∥ L₂ (slope −2/3) ⇒ single parallel midline"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}",
+          "reason": "斜率同為 −\\frac{2}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "正中間唯一 1 條平行直線",
+          "reason": "選項 D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}",
+          "reason": "slope = −\\frac{2}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "One parallel straight line midway between them",
+          "reason": "option D ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 3
   },
   {
-    id: 'q18_sm16_2025',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-circle',
-    sourceBadge: '2025 DSE P2 Q25',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2025 P2 Q25]：O 為原點，A 坐標為 (a, 2a)（其中 a > 0）。若動點 P 滿足 AP = OA，則 P 的軌跡為？',
-      opts: ['一點', '一個圓', '一個菱形', '一條直線'],
-      explain: '因為 O 與 A 均為定點，OA 為常數定長！AP = OA 即「P 與定點 A 保持定距 OA」，故軌跡是以 A 為圓心、OA 為半徑的圓（切勿誤當垂直平分線）。',
-    },
-    en: {
-      q: 'Station 7 [2025 P2 Q25]: O is the origin and A is (a, 2a) where a > 0. Moving point P satisfies AP = OA. The locus of P is a:',
-      opts: ['Point', 'Circle', 'Rhombus', 'Straight line'],
-      explain: 'Both O and A are fixed, so length OA is constant. AP = OA fixes distance from P to A ⇒ circle centred at A with radius OA (NOT a bisector!).',
-    },
-    hint: {
-      zh: '陷阱警告！AP = OA 左邊係動點 P 到定點 A 嘅距離，右邊係「定點 O 到定點 A」嘅常數定長——邊有另一個含 P 的距離？',
-      en: 'Read carefully: OA is a FIXED constant length (both O & A are fixed), NOT PB! So PA equals a constant radius!',
-    },
-    markingPoints: {
-      zh: ['1M: 辨識 O、A 皆固定 ⇒ OA 為常數定長', '1A: 結論為以 A 為圓心的圓（避開「一點」及「直線／垂平線」干擾項）'],
-      en: ['1M: Identify O and A are fixed, making length OA constant', '1A: Select Circle (avoiding perp. bisector trap)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'O(0, 0) 與 A(a, 2a) 均為固定點', reason: '已知' },
-        { op: '∴', expr: "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a 為常數", dashAfter: true, mark: '1M' },
-        { op: '∵', expr: 'AP = OA（距離由定點 A 量起）' },
-        { op: '∴', expr: '以 A 為圓心、OA 為半徑的圓', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q23_dse_2015_p2_q24",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-bisector",
+    "sourceBadge": "2015 DSE P2 Q24 (73%)",
+    "level": "NF",
+    "marks": "P2 MC · 1A",
+    "zh": {
+      "q": "[2015 P2 Q24 · 73%]：點 A(2, 0) 及 B(1, 5)。若動點 P 與 A 及 B 等距，則 P 的軌跡為？",
+      "opts": [
+        "AB 的垂直平分線",
+        "以 AB 為直徑的圓",
+        "穿過 A 及 B 的直線",
+        "∠AOB 的角平分線"
       ],
-      en: [
-        { op: '∵', expr: 'O(0, 0) and A(a, 2a) are fixed points', reason: 'given' },
-        { op: '∴', expr: "OA = \\sqrt{a^{2} + (2a)^{2}} = \\sqrt{5}a is constant", dashAfter: true, mark: '1M' },
-        { op: '∵', expr: 'AP = OA (measured from fixed A)' },
-        { op: '∴', expr: 'Circle centred at A with radius OA', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "「與兩固定點 A, B 等距」即 PA = PB，所有滿足條件的點 P 組成線段 AB 的垂直平分線。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2015 P2 Q24 · 73%]: Points A(2, 0) and B(1, 5). If moving point P is equidistant from A and B, then the locus of P is:",
+      "opts": [
+        "the perpendicular bisector of AB",
+        "the circle with AB as diameter",
+        "the straight line through A and B",
+        "the angle bisector of ∠AOB"
+      ],
+      "explain": "Equidistant from two fixed points A & B means PA = PB, defining the perpendicular bisector of segment AB."
+    },
+    "hint": {
+      "zh": "將「equidistant from A and B」翻譯成距離公式：邊兩段長度相等？",
+      "en": "Translate \"equidistant from A and B\" into a distance equation between P, A, and B."
+    },
+    "markingPoints": {
+      "zh": [
+        "1A: PA = PB ⇒ AB 的垂直平分線"
+      ],
+      "en": [
+        "1A: PA = PB ⇒ perpendicular bisector of AB"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "P 與兩定點 A(2, 0), B(1, 5) 等距，i.e. PA = PB",
+          "reason": "軌跡定義",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "線段 AB 的垂直平分線",
+          "reason": "選項 A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "P is equidistant from A(2, 0) & B(1, 5), i.e. PA = PB",
+          "reason": "def. of locus",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "The perpendicular bisector of AB",
+          "reason": "option A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 0
   },
   {
-    id: 'q19_sm16_2023',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-midline',
-    sourceBadge: '2023 DSE P2 Q26 (40%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 7 站 [2023 P2 Q26 · 40%]：兩平行線 ℓ: 9x + 12y − 37 = 0（x 截距 A）及 L: 12x + 16y + 85 = 0（y 截距 B）。動點 P 與 ℓ 及 L 等距（軌跡為 Γ）。以下邊幾項正確？ I. Γ ∥ L  II. Γ ⊥ AB  III. Γ 穿過 AB 的中點',
-      opts: ['只有 I 及 II', '只有 I 及 III', '只有 II 及 III', 'I、II 及 III'],
-      explain: 'ℓ 與 L 斜率同為 −3/4，等距軌跡 Γ 必為正中間平行線 ⇒ I 正確；A(37/9, 0)、B(0, −85/16)，AB 斜率為 765/592 ≠ 4/3 ⇒ II 錯誤；由截線定理（Γ 在正中間平行於 ℓ, L），Γ 必穿過 AB 中點 ⇒ III 正確！',
-    },
-    en: {
-      q: 'Station 7 [2023 P2 Q26 · 40%]: Lines ℓ: 9x + 12y − 37 = 0 (x-int A) and L: 12x + 16y + 85 = 0 (y-int B) are parallel. Locus Γ of P equidistant from ℓ & L satisfies: I. Γ // L  II. Γ ⊥ AB  III. Γ passes through the mid-point of AB.',
-      opts: ['I and II only', 'I and III only', 'II and III only', 'I, II and III'],
-      explain: 'Γ is the midway parallel line (I true). Slope of AB = 765/592 ≠ 4/3 so Γ is not ⊥ AB (II false). By intercept theorem, midway line Γ bisects segment AB (III true).',
-    },
-    hint: {
-      zh: '用幾何直觀判斷 III（截線定理：正中間平行線必平分任何橫跨 ℓ 與 L 的線段 AB），再計 A(37/9, 0) 與 B(0, −85/16) 斜率核對 II！',
-      en: 'Check II via slope of AB from intercepts A & B, and use Intercept Theorem on parallel lines (ℓ, Γ, L) for III!',
-    },
-    markingPoints: {
-      zh: ['1M: 驗算 ℓ // L 且求出 A(37/9, 0)、B(0, −85/16) 驗證斜率 AB ≠ 4/3 (II 錯)', '1A: 運用截線定理確認 Γ 必穿過 AB 中點 (I 及 III 正確)'],
-      en: ['1M: Verify ℓ // L (I true) and compute AB slope ≠ 4/3 from intercepts (II false)', '1A: Apply intercept theorem to show Γ bisects AB (III true ⇒ I and III)'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L", reason: '平行線' },
-        { op: '∴', expr: 'I. Γ ∥ L', reason: '正確 ✓' },
-        { op: '∵', expr: "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}" },
-        { op: '∴', expr: 'II. Γ ⊥ AB 不成立', reason: '錯誤 ✗', mark: '1M' },
-        { op: '∵', expr: 'ℓ, Γ, L 等距平行', reason: '截線定理', dashAfter: true },
-        { op: '∴', expr: 'III. Γ 平分 AB ⇒ 只有 I 及 III', reason: '選項 B ✓', mark: '1A', final: true },
+    "id": "q24_dse_2013_p2_q24",
+    "stationId": "s2",
+    "stationIdx": 2,
+    "beatIdx": 1,
+    "presetId": "g2-bisector",
+    "sourceBadge": "2013 DSE P2 Q24 (54%)",
+    "level": "NF",
+    "marks": "P2 MC · 1M+1A",
+    "zh": {
+      "q": "[2013 P2 Q24 · 54%]：已知 A(2, 5) 及 B(4, −1)。動點 P 滿足 AP = BP，求 P 的軌跡方程。",
+      "opts": [
+        "x − 3y + 3 = 0",
+        "x − 3y − 7 = 0",
+        "x − 3y + 13 = 0",
+        "3x + y − 11 = 0"
       ],
-      en: [
-        { op: '∵', expr: "m_{ℓ} = m_{L} = −\\frac{3}{4} ⇒ ℓ ∥ L", reason: 'parallel lines' },
-        { op: '∴', expr: 'I. Γ ∥ L', reason: 'true ✓' },
-        { op: '∵', expr: "A(\\frac{37}{9}, 0), B(0, −\\frac{85}{16}) ⇒ m_{AB} = \\frac{765}{592} ≠ \\frac{4}{3}" },
-        { op: '∴', expr: 'II. Γ ⊥ AB fails', reason: 'false ✗', mark: '1M' },
-        { op: '∵', expr: 'ℓ, Γ, L are equally spaced parallels', reason: 'intercept thm.', dashAfter: true },
-        { op: '∴', expr: 'III. Γ bisects AB ⇒ I and III only', reason: 'option B ✓', mark: '1A', final: true },
-      ],
+      "explain": "AB 中點 M = ((2+4)/2, (5−1)/2) = (3, 2)；slope AB = (−1−5)/(4−2) = −3 ⇒ slope Γ = 1/3。點斜式 y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。"
     },
-    ans: 1,
+    "en": {
+      "q": "[2013 P2 Q24 · 54%]: Given A(2, 5) and B(4, −1), moving point P satisfies AP = BP. Find the equation of the locus of P.",
+      "opts": [
+        "x − 3y + 3 = 0",
+        "x − 3y − 7 = 0",
+        "x − 3y + 13 = 0",
+        "3x + y − 11 = 0"
+      ],
+      "explain": "Midpoint M = (3, 2), slope AB = −3 ⇒ perpendicular slope = 1/3. Line: y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0."
+    },
+    "hint": {
+      "zh": "快方法：先求 AB 中點 M 與 AB 斜率，再取負倒數斜率代點斜式！",
+      "en": "Fast method: find midpoint M of AB and negative-reciprocal slope −1/m_{AB}, then apply point-slope form."
+    },
+    "markingPoints": {
+      "zh": [
+        "1M: 算出中點 M(3, 2) 及負倒數斜率 1/3（或列 PA² = PB²）",
+        "1A: 化簡得 x − 3y + 3 = 0"
+      ],
+      "en": [
+        "1M: Find midpoint M(3, 2) and perpendicular slope 1/3 (or expand PA² = PB²)",
+        "1A: Simplify to x − 3y + 3 = 0"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "A(2, 5), B(4, −1) 且 AP = BP",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "中點 M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)",
+          "reason": "中點公式"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0",
+          "reason": "選項 A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "A(2, 5), B(4, −1) and AP = BP",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)",
+          "reason": "mid-pt. formula"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0",
+          "reason": "option A ✓",
+          "mark": "1A",
+          "final": true
+        }
+      ]
+    },
+    "ans": 0
   },
   {
-    id: 'q20_dse_2012_p2_q24',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-circle',
-    sourceBadge: '2012 DSE P2 Q24 (72%)',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2012 P2 Q24 · 72%]：若動點 P 與固定點 (20, 12) 的距離永遠等於 5，則 P 的軌跡為？',
-      opts: ['一個圓 (circle)', '一個正方形 (square)', '一條拋物線 (parabola)', '一個三角形 (triangle)'],
-      explain: 'P 到固定點 (20, 12) 保持常數距離 5，軌跡是以 (20, 12) 為圓心、半徑 5 的圓：(x − 20)² + (y − 12)² = 25。',
-    },
-    en: {
-      q: 'Station 7 [2012 P2 Q24 · 72%]: If moving point P stays at constant distance 5 from the fixed point (20, 12), then the locus of P is a:',
-      opts: ['circle', 'square', 'parabola', 'triangle'],
-      explain: 'Fixed point + constant distance = circle centred at (20, 12) with radius 5: (x − 20)² + (y − 12)² = 25.',
-    },
-    hint: {
-      zh: '辨認關鍵字：P 係「到一點距離固定」定「到一條直線距離固定」？',
-      en: 'Spot the keyword: fixed distance to a POINT or to a LINE?',
-    },
-    markingPoints: {
-      zh: ['1A: 固定點＋固定距離 5 ⇒ 圓 (x − 20)² + (y − 12)² = 25'],
-      en: ['1A: Fixed point + fixed distance 5 ⇒ circle (x − 20)² + (y − 12)² = 25'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'P 到固定點 (20, 12) 的距離恆等於 5', reason: '定點定距', dashAfter: true },
-        { op: '∴', expr: '圓：(x − 20)^{2} + (y − 12)^{2} = 25', reason: '選項 A ✓', mark: '1A', final: true },
+    "id": "q25_thales_excl",
+    "stationId": "s5",
+    "stationIdx": 5,
+    "beatIdx": 0,
+    "presetId": "g5-thales",
+    "level": "NF",
+    "marks": "P2 · 1M+1A",
+    "zh": {
+      "q": "已知 A(−3, 0) 與 B(3, 0)。若動點 P 滿足 ∠APB = 90°，則 P 的軌跡是什麼？",
+      "opts": [
+        "整條圓 x² + y² = 9",
+        "圓 x² + y² = 9（不包括 A、B 兩點）",
+        "AB 的垂直平分線 x = 0",
+        "半圓 x² + y² = 9（y > 0）"
       ],
-      en: [
-        { op: '∵', expr: 'P stays at constant distance 5 from (20, 12)', reason: 'fixed pt. & dist.', dashAfter: true },
-        { op: '∴', expr: 'Circle: (x − 20)^{2} + (y − 12)^{2} = 25', reason: 'option A ✓', mark: '1A', final: true },
+      "explain": "由半圓上圓周角逆定理，以 AB 為直徑的圓均滿足 ∠APB = 90°；但 P 疊落端點 A 或 B 時 ∠APB 無定義，必須剔除。"
+    },
+    "en": {
+      "q": "Given A(−3, 0) and B(3, 0). If moving point P satisfies ∠APB = 90°, what is the locus of P?",
+      "opts": [
+        "Full circle x² + y² = 9",
+        "Circle x² + y² = 9 excluding A and B",
+        "Perpendicular bisector x = 0",
+        "Semicircle x² + y² = 9 (y > 0)"
       ],
+      "explain": "By the converse of angle in a semicircle, P traces the circle with diameter AB, excluding endpoints A and B where ∠APB is undefined."
     },
-    ans: 0,
-  },
-  {
-    id: 'q21_dse_2020_p2_q25',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-circle',
-    sourceBadge: '2020 DSE P2 Q25 (70%)',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2020 P2 Q25 · 70%]：設 A 為直線 9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 的交點。若動點 P 與 A 的距離為 8，則 P 的軌跡為？',
-      opts: ['一個圓 (circle)', '一個三角形 (triangle)', '一個四邊形 (quadrilateral)', '一個正六邊形 (regular hexagon)'],
-      explain: '兩條不平行直線相交於唯一固定點 A(0, 7/4)；P 與固定點 A 保持定距 8，故軌跡為圓 x² + (y − 7/4)² = 64。',
+    "hint": {
+      "zh": "將 P 移去圓的兩側（上下半圓都得！），再試諗 P = A 時仲有冇三角形？",
+      "en": "Both upper and lower semicircles work — check if ∠APB still exists when P = A or P = B!"
     },
-    en: {
-      q: 'Station 7 [2020 P2 Q25 · 70%]: Let A be the intersection of 9x + 4y − 7 = 0 and 9x − 4y + 7 = 0. If moving point P satisfies PA = 8, then the locus of P is a:',
-      opts: ['circle', 'triangle', 'quadrilateral', 'regular hexagon'],
-      explain: 'Two intersecting lines fix a single point A(0, 7/4). Constant distance PA = 8 gives a circle centred at A with radius 8.',
-    },
-    hint: {
-      zh: '唔一定要即刻解方程！先諗兩條直線嘅交點 A 係會郁定固定唔郁？',
-      en: 'You barely need to solve for A — is the intersection of two fixed lines a moving point or a fixed point?',
-    },
-    markingPoints: {
-      zh: ['1A: 認出兩直線交點 A(0, 7/4) 為固定點，PA = 8 ⇒ 圓'],
-      en: ['1A: Recognize intersection A(0, 7/4) is fixed, PA = 8 ⇒ circle'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 交於定點 A(0, \\frac{7}{4})" },
-        { op: '∵', expr: 'PA = 8 為固定半徑', reason: '定點定距', dashAfter: true },
-        { op: '∴', expr: "圓：x^{2} + (y − \\frac{7}{4})^{2} = 64", reason: '選項 A ✓', mark: '1A', final: true },
+    "markingPoints": {
+      "zh": [
+        "1M: 以 AB 為直徑得圓 x² + y² = 9",
+        "1A: 註明不包括端點 A(−3, 0) 及 B(3, 0)"
       ],
-      en: [
-        { op: '∵', expr: "9x + 4y − 7 = 0 & 9x − 4y + 7 = 0 meet at fixed A(0, \\frac{7}{4})" },
-        { op: '∵', expr: 'PA = 8 is constant', reason: 'fixed pt. & dist.', dashAfter: true },
-        { op: '∴', expr: "Circle: x^{2} + (y − \\frac{7}{4})^{2} = 64", reason: 'option A ✓', mark: '1A', final: true },
+      "en": [
+        "1M: Identify circle on diameter AB: x² + y² = 9",
+        "1A: Exclude endpoints A(−3, 0) and B(3, 0)"
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "∠APB = 90°",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "O = (0, 0),  r = \\frac{AB}{2} = 3",
+          "reason": "直徑中點",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "x^{2} + y^{2} = 9",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "圓 x^{2} + y^{2} = 9（不包括 A, B）",
+          "reason": "端點無定義",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "∠APB = 90°",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "O = (0, 0),  r = \\frac{AB}{2} = 3",
+          "reason": "diameter midpoint",
+          "mark": "1M"
+        },
+        {
+          "op": "i.e.",
+          "expr": "x^{2} + y^{2} = 9",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "x^{2} + y^{2} = 9 (excl. A, B)",
+          "reason": "angle undefined",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    ans: 0,
-  },
-  {
-    id: 'q22_dse_2014_p2_q24',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-midline',
-    sourceBadge: '2014 DSE P2 Q24 (65%)',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2014 P2 Q24 · 65%]：直線 L₁: 2x + 3y = 5 及 L₂: 4x + 6y = 7。若動點 P 到 L₁ 與 L₂ 的垂直距離相等，則 P 的軌跡為？',
-      opts: ['一個圓 (circle)', '一個正方形 (square)', '一條拋物線 (parabola)', '一條直線 (straight line)'],
-      explain: 'L₁ 與 L₂ 的 x, y 係數成比例 (2:3 = 4:6) 故兩線平行。到兩條平行線等距的軌跡是正中間唯一 1 條平行直線。',
-    },
-    en: {
-      q: 'Station 7 [2014 P2 Q24 · 65%]: Lines L₁: 2x + 3y = 5 and L₂: 4x + 6y = 7. If P is equidistant from L₁ and L₂, the locus of P is a:',
-      opts: ['circle', 'square', 'parabola', 'straight line'],
-      explain: 'Coefficients 2:3 and 4:6 are proportional, so L₁ ∥ L₂. The equidistant locus is a single parallel midline.',
-    },
-    hint: {
-      zh: '先比較 L₁ 同 L₂ 的 x, y 係數比例，睇下佢哋係平行定相交！',
-      en: 'Check the ratio of x and y coefficients in L₁ and L₂ — are they parallel or intersecting?',
-    },
-    markingPoints: {
-      zh: ['1A: 確認 L₁ ∥ L₂（斜率同為 −2/3），故等距軌跡為 1 條直線'],
-      en: ['1A: Confirm L₁ ∥ L₂ (slope −2/3) ⇒ single parallel midline'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}", reason: "斜率同為 −\\frac{2}{3}", dashAfter: true },
-        { op: '∴', expr: '正中間唯一 1 條平行直線', reason: '選項 D ✓', mark: '1A', final: true },
-      ],
-      en: [
-        { op: '∵', expr: "\\frac{2}{4} = \\frac{3}{6} = \\frac{1}{2} ≠ \\frac{5}{7} ⇒ L_{1} ∥ L_{2}", reason: "slope = −\\frac{2}{3}", dashAfter: true },
-        { op: '∴', expr: 'One parallel straight line midway between them', reason: 'option D ✓', mark: '1A', final: true },
-      ],
-    },
-    ans: 3,
-  },
-  {
-    id: 'q23_dse_2015_p2_q24',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-bisector',
-    sourceBadge: '2015 DSE P2 Q24 (73%)',
-    level: 'NF',
-    marks: 'P2 MC · 1A',
-    zh: {
-      q: '第 7 站 [2015 P2 Q24 · 73%]：點 A(2, 0) 及 B(1, 5)。若動點 P 與 A 及 B 等距，則 P 的軌跡為？',
-      opts: ['AB 的垂直平分線', '以 AB 為直徑的圓', '穿過 A 及 B 的直線', '∠AOB 的角平分線'],
-      explain: '「與兩固定點 A, B 等距」即 PA = PB，所有滿足條件的點 P 組成線段 AB 的垂直平分線。',
-    },
-    en: {
-      q: 'Station 7 [2015 P2 Q24 · 73%]: Points A(2, 0) and B(1, 5). If moving point P is equidistant from A and B, then the locus of P is:',
-      opts: ['the perpendicular bisector of AB', 'the circle with AB as diameter', 'the straight line through A and B', 'the angle bisector of ∠AOB'],
-      explain: 'Equidistant from two fixed points A & B means PA = PB, defining the perpendicular bisector of segment AB.',
-    },
-    hint: {
-      zh: '將「equidistant from A and B」翻譯成距離公式：邊兩段長度相等？',
-      en: 'Translate "equidistant from A and B" into a distance equation between P, A, and B.',
-    },
-    markingPoints: {
-      zh: ['1A: PA = PB ⇒ AB 的垂直平分線'],
-      en: ['1A: PA = PB ⇒ perpendicular bisector of AB'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'P 與兩定點 A(2, 0), B(1, 5) 等距，i.e. PA = PB', reason: '軌跡定義', dashAfter: true },
-        { op: '∴', expr: '線段 AB 的垂直平分線', reason: '選項 A ✓', mark: '1A', final: true },
-      ],
-      en: [
-        { op: '∵', expr: 'P is equidistant from A(2, 0) & B(1, 5), i.e. PA = PB', reason: 'def. of locus', dashAfter: true },
-        { op: '∴', expr: 'The perpendicular bisector of AB', reason: 'option A ✓', mark: '1A', final: true },
-      ],
-    },
-    ans: 0,
-  },
-  {
-    id: 'q24_dse_2013_p2_q24',
-    stationId: 's6',
-    stationIdx: 6,
-    beatIdx: 1,
-    presetId: 's6-bisector',
-    sourceBadge: '2013 DSE P2 Q24 (54%)',
-    level: 'NF',
-    marks: 'P2 MC · 1M+1A',
-    zh: {
-      q: '第 7 站 [2013 P2 Q24 · 54%]：已知 A(2, 5) 及 B(4, −1)。動點 P 滿足 AP = BP，求 P 的軌跡方程。',
-      opts: ['x − 3y + 3 = 0', 'x − 3y − 7 = 0', 'x − 3y + 13 = 0', '3x + y − 11 = 0'],
-      explain: 'AB 中點 M = ((2+4)/2, (5−1)/2) = (3, 2)；slope AB = (−1−5)/(4−2) = −3 ⇒ slope Γ = 1/3。點斜式 y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。',
-    },
-    en: {
-      q: 'Station 7 [2013 P2 Q24 · 54%]: Given A(2, 5) and B(4, −1), moving point P satisfies AP = BP. Find the equation of the locus of P.',
-      opts: ['x − 3y + 3 = 0', 'x − 3y − 7 = 0', 'x − 3y + 13 = 0', '3x + y − 11 = 0'],
-      explain: 'Midpoint M = (3, 2), slope AB = −3 ⇒ perpendicular slope = 1/3. Line: y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0.',
-    },
-    hint: {
-      zh: '快方法：先求 AB 中點 M 與 AB 斜率，再取負倒數斜率代點斜式！',
-      en: 'Fast method: find midpoint M of AB and negative-reciprocal slope −1/m_{AB}, then apply point-slope form.',
-    },
-    markingPoints: {
-      zh: ['1M: 算出中點 M(3, 2) 及負倒數斜率 1/3（或列 PA² = PB²）', '1A: 化簡得 x − 3y + 3 = 0'],
-      en: ['1M: Find midpoint M(3, 2) and perpendicular slope 1/3 (or expand PA² = PB²)', '1A: Simplify to x − 3y + 3 = 0'],
-    },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'A(2, 5), B(4, −1) 且 AP = BP', reason: '已知' },
-        { op: '∴', expr: "中點 M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)", reason: '中點公式' },
-        { op: '∴', expr: "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true, mark: '1M' },
-        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", reason: '選項 A ✓', mark: '1A', final: true },
-      ],
-      en: [
-        { op: '∵', expr: 'A(2, 5), B(4, −1) and AP = BP', reason: 'given' },
-        { op: '∴', expr: "M = (\\frac{2 + 4}{2}, \\frac{5 − 1}{2}) = (3, 2)", reason: 'mid-pt. formula' },
-        { op: '∴', expr: "m_{AB} = \\frac{−1 − 5}{4 − 2} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true, mark: '1M' },
-        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", reason: 'option A ✓', mark: '1A', final: true },
-      ],
-    },
-    ans: 0,
-  },
+    "ans": 1
+  }
 ];
 
 export const DSE_LOCUS_CARDS = [
   {
-    id: '2015p2q24', year: '2015', paper: 'Paper 2', qno: 'Q24', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: 'A(2, 0)、B(1, 5) 固定；P 移動且與 A、B 等距（PA = PB）。P 的軌跡是甚麼？',
-      en: 'Fixed A(2, 0), B(1, 5); P moves with PA = PB. Describe the locus of P.',
+    "id": "2015p2q24",
+    "year": "2015",
+    "paper": "Paper 2",
+    "qno": "Q24",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: {
-      zh: 'A — AB 的垂直平分線（x − 5y + 11 = 0）',
-      en: 'A — Perpendicular bisector of AB (x − 5y + 11 = 0)',
+    "cond": {
+      "zh": "A(2, 0)、B(1, 5) 固定；P 移動且與 A、B 等距（PA = PB）。P 的軌跡是甚麼？",
+      "en": "Fixed A(2, 0), B(1, 5); P moves with PA = PB. Describe the locus of P."
     },
-    steps: {
-      zh: ['PA = PB ⇒ 所有等距點落在 AB 垂直平分線上。', 'AB 中點 M(3/2, 5/2)，m_{AB} = −5 ⇒ m_{⊥} = 1/5。', 'y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0。'],
-      en: ['PA = PB means every point lies on the perpendicular bisector of AB.', 'Midpoint M(3/2, 5/2), slope AB = −5 ⇒ perpendicular slope = 1/5.', 'y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0.'],
+    "answer": {
+      "zh": "A — AB 的垂直平分線（x − 5y + 11 = 0）",
+      "en": "A — Perpendicular bisector of AB (x − 5y + 11 = 0)"
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'PA = PB', reason: '已知', dashAfter: true },
-        { op: '∴', expr: '軌跡為 AB 的垂直平分線', reason: '軌跡定義' },
-        { op: '∴', expr: "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}" },
-        { op: '∴', expr: "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0", mark: '1A', final: true },
+    "steps": {
+      "zh": [
+        "PA = PB ⇒ 所有等距點落在 AB 垂直平分線上。",
+        "AB 中點 M(3/2, 5/2)，m_{AB} = −5 ⇒ m_{⊥} = 1/5。",
+        "y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0。"
       ],
-      en: [
-        { op: '∵', expr: 'PA = PB', reason: 'given', dashAfter: true },
-        { op: '∴', expr: 'Locus is the ⊥ bisector of AB', reason: 'def. of locus' },
-        { op: '∴', expr: "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}" },
-        { op: '∴', expr: "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0", mark: '1A', final: true },
+      "en": [
+        "PA = PB means every point lies on the perpendicular bisector of AB.",
+        "Midpoint M(3/2, 5/2), slope AB = −5 ⇒ perpendicular slope = 1/5.",
+        "y − 5/2 = (1/5)(x − 3/2) ⇒ x − 5y + 11 = 0."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "PA = PB",
+          "reason": "已知",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "軌跡為 AB 的垂直平分線",
+          "reason": "軌跡定義"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}"
+        },
+        {
+          "op": "∴",
+          "expr": "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "PA = PB",
+          "reason": "given",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Locus is the ⊥ bisector of AB",
+          "reason": "def. of locus"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (\\frac{3}{2}, \\frac{5}{2}) ,  m_{AB} = −5 ⇒ m_{⊥} = \\frac{1}{5}"
+        },
+        {
+          "op": "∴",
+          "expr": "y − \\frac{5}{2} = \\frac{1}{5}(x − \\frac{3}{2}) ⇒ x − 5y + 11 = 0",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '全站 Hook：先讓學生票選 A/B/C/D，再分辨「∠APB = 90°（直徑圓）」與「PA = PB（垂平線）」。',
-      en: 'Station hook: poll A/B/C/D first, contrasting ∠APB = 90° (diameter circle) vs PA = PB (perp. bisector).',
+    "teacher": {
+      "zh": "全站 Hook：先讓學生票選 A/B/C/D，再分辨「∠APB = 90°（直徑圓）」與「PA = PB（垂平線）」。",
+      "en": "Station hook: poll A/B/C/D first, contrasting ∠APB = 90° (diameter circle) vs PA = PB (perp. bisector)."
     },
-    source: { zh: '2015 HKDSE Paper 2 Q24（HKEAA 出處）', en: '2015 HKDSE Paper 2 Q24 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-dse2015' },
+    "source": {
+      "zh": "2015 HKDSE Paper 2 Q24（HKEAA 出處）",
+      "en": "2015 HKDSE Paper 2 Q24 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-bisector"
+    }
   },
   {
-    id: '2013p2q24', year: '2013', paper: 'Paper 2', qno: 'Q24', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: 'A(2, 5)、B(4, −1) 固定；P 移動且 AP = BP。求 P 的軌跡方程。',
-      en: 'Fixed A(2, 5), B(4, −1); P moves with AP = BP. Find the locus equation.',
+    "id": "2013p2q24",
+    "year": "2013",
+    "paper": "Paper 2",
+    "qno": "Q24",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: { zh: 'A — x − 3y + 3 = 0', en: 'A — x − 3y + 3 = 0' },
-    steps: {
-      zh: ['AB 中點 (3, 2)，slope AB = −3 ⇒ m_{⊥} = 1/3。', 'y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。'],
-      en: ['Midpoint (3, 2), slope AB = −3 ⇒ perpendicular slope = 1/3.', 'y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0.'],
+    "cond": {
+      "zh": "A(2, 5)、B(4, −1) 固定；P 移動且 AP = BP。求 P 的軌跡方程。",
+      "en": "Fixed A(2, 5), B(4, −1); P moves with AP = BP. Find the locus equation."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'A(2, 5), B(4, −1) 且 AP = BP', reason: '已知' },
-        { op: '∴', expr: "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true },
-        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", mark: '1A', final: true },
+    "answer": {
+      "zh": "A — x − 3y + 3 = 0",
+      "en": "A — x − 3y + 3 = 0"
+    },
+    "steps": {
+      "zh": [
+        "AB 中點 (3, 2)，slope AB = −3 ⇒ m_{⊥} = 1/3。",
+        "y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0。"
       ],
-      en: [
-        { op: '∵', expr: 'A(2, 5), B(4, −1) and AP = BP', reason: 'given' },
-        { op: '∴', expr: "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}", dashAfter: true },
-        { op: '∴', expr: "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0", mark: '1A', final: true },
+      "en": [
+        "Midpoint (3, 2), slope AB = −3 ⇒ perpendicular slope = 1/3.",
+        "y − 2 = (1/3)(x − 3) ⇒ x − 3y + 3 = 0."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "A(2, 5), B(4, −1) 且 AP = BP",
+          "reason": "已知"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "A(2, 5), B(4, −1) and AP = BP",
+          "reason": "given"
+        },
+        {
+          "op": "∴",
+          "expr": "M = (3, 2) ,  m_{AB} = −3 ⇒ m_{⊥} = \\frac{1}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "y − 2 = \\frac{1}{3}(x − 3) ⇒ x − 3y + 3 = 0",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '同步示範「中點＋負倒數」與「距離平方消去 x²、y²」兩條路徑。',
-      en: 'Show both midpoint + negative-reciprocal slope and squaring PA² = PB².',
+    "teacher": {
+      "zh": "同步示範「中點＋負倒數」與「距離平方消去 x²、y²」兩條路徑。",
+      "en": "Show both midpoint + negative-reciprocal slope and squaring PA² = PB²."
     },
-    source: { zh: '2013 HKDSE Paper 2 Q24（HKEAA 出處）', en: '2013 HKDSE Paper 2 Q24 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-bisector' },
+    "source": {
+      "zh": "2013 HKDSE Paper 2 Q24（HKEAA 出處）",
+      "en": "2013 HKDSE Paper 2 Q24 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-bisector"
+    }
   },
   {
-    id: '2016p2q26', year: '2016', paper: 'Paper 2', qno: 'Q26', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: 'A(9, −2)、B(−1, 8)；C 在 x − 2y = 0 上且 AC = BC。求 C 的 x 坐標。',
-      en: 'A(9, −2), B(−1, 8); C lies on x − 2y = 0 with AC = BC. Find x-coordinate of C.',
+    "id": "2016p2q26",
+    "year": "2016",
+    "paper": "Paper 2",
+    "qno": "Q26",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: { zh: 'B — 2', en: 'B — 2' },
-    steps: {
-      zh: ['AC = BC ⇒ AB 垂平線：x − y − 1 = 0。', '聯立 x = 2y ⇒ 2y − y − 1 = 0 ⇒ y = 1, x = 2。'],
-      en: ['AC = BC gives perp. bisector x − y − 1 = 0.', 'Substitute x = 2y ⇒ y = 1, x = 2.'],
+    "cond": {
+      "zh": "A(9, −2)、B(−1, 8)；C 在 x − 2y = 0 上且 AC = BC。求 C 的 x 坐標。",
+      "en": "A(9, −2), B(−1, 8); C lies on x − 2y = 0 with AC = BC. Find x-coordinate of C."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'AC = BC ⇒ AB 垂平線: x − y − 1 = 0', dashAfter: true },
-        { op: '代', expr: 'x = 2y 入垂平線 ⇒ 2y − y − 1 = 0', mark: '1M' },
-        { op: '∴', expr: 'y = 1 ,  x = 2', mark: '1A', final: true },
+    "answer": {
+      "zh": "B — 2",
+      "en": "B — 2"
+    },
+    "steps": {
+      "zh": [
+        "AC = BC ⇒ AB 垂平線：x − y − 1 = 0。",
+        "聯立 x = 2y ⇒ 2y − y − 1 = 0 ⇒ y = 1, x = 2。"
       ],
-      en: [
-        { op: '∵', expr: 'AC = BC ⇒ ⊥ bisector: x − y − 1 = 0', dashAfter: true },
-        { op: 'Sub', expr: 'x = 2y ⇒ 2y − y − 1 = 0', mark: '1M' },
-        { op: '∴', expr: 'y = 1 ,  x = 2', mark: '1A', final: true },
+      "en": [
+        "AC = BC gives perp. bisector x − y − 1 = 0.",
+        "Substitute x = 2y ⇒ y = 1, x = 2."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "AC = BC ⇒ AB 垂平線: x − y − 1 = 0",
+          "dashAfter": true
+        },
+        {
+          "op": "代",
+          "expr": "x = 2y 入垂平線 ⇒ 2y − y − 1 = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "y = 1 ,  x = 2",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "AC = BC ⇒ ⊥ bisector: x − y − 1 = 0",
+          "dashAfter": true
+        },
+        {
+          "op": "Sub",
+          "expr": "x = 2y ⇒ 2y − y − 1 = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "y = 1 ,  x = 2",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '經典「兩條條件定一點」：垂平線方程＋給定直線解聯立。',
-      en: 'Classic two-condition point problem: locus line intersected with given line.',
+    "teacher": {
+      "zh": "經典「兩條條件定一點」：垂平線方程＋給定直線解聯立。",
+      "en": "Classic two-condition point problem: locus line intersected with given line."
     },
-    source: { zh: '2016 HKDSE Paper 2 Q26（HKEAA 出處）', en: '2016 HKDSE Paper 2 Q26 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-bisector' },
+    "source": {
+      "zh": "2016 HKDSE Paper 2 Q26（HKEAA 出處）",
+      "en": "2016 HKDSE Paper 2 Q26 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-bisector"
+    }
   },
   {
-    id: '2016p1q10', year: '2016', paper: 'Paper 1', qno: 'Q10', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: 'A(5, 7)、B(13, 1)；P 與 A、B 等距得 Γ。(b) Γ 交坐標軸於 H、K；過 O, H, K 之圓周是否 > 30？',
-      en: 'A(5, 7), B(13, 1); PA = PB gives Γ cutting axes at H, K. Is circumference through O, H, K > 30?',
+    "id": "2016p1q10",
+    "year": "2016",
+    "paper": "Paper 1",
+    "qno": "Q10",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: {
-      zh: '(a) 4x − 3y − 24 = 0；(b) 是（HK = 10，10π ≈ 31.4 > 30）',
-      en: '(a) 4x − 3y − 24 = 0; (b) Yes (HK = 10, circumference 10π ≈ 31.4 > 30)',
+    "cond": {
+      "zh": "A(5, 7)、B(13, 1)；P 與 A、B 等距得 Γ。(b) Γ 交坐標軸於 H、K；過 O, H, K 之圓周是否 > 30？",
+      "en": "A(5, 7), B(13, 1); PA = PB gives Γ cutting axes at H, K. Is circumference through O, H, K > 30?"
     },
-    steps: {
-      zh: ['(a) 中點 (9, 4)，m_{AB} = −3/4 ⇒ m_{⊥} = 4/3 ⇒ 4x − 3y − 24 = 0。', '(b) H(6, 0)、K(0, −8)；∠HOK = 90° ⇒ HK 為直徑 = 10 ⇒ 圓周 10π ≈ 31.4 > 30。'],
-      en: ['(a) M(9, 4), perpendicular slope 4/3 ⇒ 4x − 3y − 24 = 0.', '(b) H(6, 0), K(0, −8); ∠HOK = 90° so HK = 10 is diameter ⇒ 10π ≈ 31.4 > 30.'],
+    "answer": {
+      "zh": "(a) 4x − 3y − 24 = 0；(b) 是（HK = 10，10π ≈ 31.4 > 30）",
+      "en": "(a) 4x − 3y − 24 = 0; (b) Yes (HK = 10, circumference 10π ≈ 31.4 > 30)"
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}", dashAfter: true },
-        { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A' },
-        { op: '∵', expr: 'H(6, 0), K(0, −8) 且 ∠HOK = 90°', reason: '直徑 HK = 10' },
-        { op: '∴', expr: '圓周 = 10π ≈ 31.4 > 30  (聲稱正確)', mark: '1A', final: true },
+    "steps": {
+      "zh": [
+        "(a) 中點 (9, 4)，m_{AB} = −3/4 ⇒ m_{⊥} = 4/3 ⇒ 4x − 3y − 24 = 0。",
+        "(b) H(6, 0)、K(0, −8)；∠HOK = 90° ⇒ HK 為直徑 = 10 ⇒ 圓周 10π ≈ 31.4 > 30。"
       ],
-      en: [
-        { op: '∵', expr: "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}", dashAfter: true },
-        { op: '∴', expr: 'Γ: 4x − 3y − 24 = 0', mark: '1A' },
-        { op: '∵', expr: 'H(6, 0), K(0, −8) and ∠HOK = 90°', reason: 'diameter HK = 10' },
-        { op: '∴', expr: '10π ≈ 31.4 > 30  (correct)', mark: '1A', final: true },
+      "en": [
+        "(a) M(9, 4), perpendicular slope 4/3 ⇒ 4x − 3y − 24 = 0.",
+        "(b) H(6, 0), K(0, −8); ∠HOK = 90° so HK = 10 is diameter ⇒ 10π ≈ 31.4 > 30."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Γ: 4x − 3y − 24 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "∵",
+          "expr": "H(6, 0), K(0, −8) 且 ∠HOK = 90°",
+          "reason": "直徑 HK = 10"
+        },
+        {
+          "op": "∴",
+          "expr": "圓周 = 10π ≈ 31.4 > 30  (聲稱正確)",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "M = (9, 4) ,  m_{AB} = −\\frac{3}{4} ⇒ m_{⊥} = \\frac{4}{3}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Γ: 4x − 3y − 24 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "∵",
+          "expr": "H(6, 0), K(0, −8) and ∠HOK = 90°",
+          "reason": "diameter HK = 10"
+        },
+        {
+          "op": "∴",
+          "expr": "10π ≈ 31.4 > 30  (correct)",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '把垂平線同「半圓內接直角逆定理」及圓周串成完整長題。',
-      en: 'Connects perp. bisector to converse of angle in a semicircle and circumference.',
+    "teacher": {
+      "zh": "把垂平線同「半圓內接直角逆定理」及圓周串成完整長題。",
+      "en": "Connects perp. bisector to converse of angle in a semicircle and circumference."
     },
-    source: { zh: '2016 HKDSE Paper 1 Q10（HKEAA 出處）', en: '2016 HKDSE Paper 1 Q10 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-bisector' },
+    "source": {
+      "zh": "2016 HKDSE Paper 1 Q10（HKEAA 出處）",
+      "en": "2016 HKDSE Paper 1 Q10 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-bisector"
+    }
   },
   {
-    id: '2017p2q27', year: '2017', paper: 'Paper 2', qno: 'Q27', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: 'A、B 在圓 x² + y² − 6x − 4y − 87 = 0 上；AP = BP 的軌跡為 x + 2y + k = 0，求 k。',
-      en: 'A, B lie on x² + y² − 6x − 4y − 87 = 0; AP = BP locus is x + 2y + k = 0. Find k.',
+    "id": "2017p2q27",
+    "year": "2017",
+    "paper": "Paper 2",
+    "qno": "Q27",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: { zh: 'B — k = −7', en: 'B — k = −7' },
-    steps: {
-      zh: ['弦 AB 的垂直平分線必過圓心。', '配方得圓心 (3, 2)，代入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0 ⇒ k = −7。'],
-      en: ['The perp. bisector of chord AB passes through the circle centre.', 'Centre is (3, 2); plug into x + 2y + k = 0 ⇒ k = −7.'],
+    "cond": {
+      "zh": "A、B 在圓 x² + y² − 6x − 4y − 87 = 0 上；AP = BP 的軌跡為 x + 2y + k = 0，求 k。",
+      "en": "A, B lie on x² + y² − 6x − 4y − 87 = 0; AP = BP locus is x + 2y + k = 0. Find k."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: '弦 AB 的垂直平分線必過圓心 (3, 2)', reason: '圓幾何定理', dashAfter: true },
-        { op: '代', expr: '(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0', mark: '1M' },
-        { op: '∴', expr: 'k = −7', mark: '1A', final: true },
+    "answer": {
+      "zh": "B — k = −7",
+      "en": "B — k = −7"
+    },
+    "steps": {
+      "zh": [
+        "弦 AB 的垂直平分線必過圓心。",
+        "配方得圓心 (3, 2)，代入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0 ⇒ k = −7。"
       ],
-      en: [
-        { op: '∵', expr: '⊥ bisector of chord AB passes through (3, 2)', reason: 'circle theorem', dashAfter: true },
-        { op: 'Sub', expr: '(3, 2) into x + 2y + k = 0 ⇒ 3 + 4 + k = 0', mark: '1M' },
-        { op: '∴', expr: 'k = −7', mark: '1A', final: true },
+      "en": [
+        "The perp. bisector of chord AB passes through the circle centre.",
+        "Centre is (3, 2); plug into x + 2y + k = 0 ⇒ k = −7."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "弦 AB 的垂直平分線必過圓心 (3, 2)",
+          "reason": "圓幾何定理",
+          "dashAfter": true
+        },
+        {
+          "op": "代",
+          "expr": "(3, 2) 入 x + 2y + k = 0 ⇒ 3 + 4 + k = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "k = −7",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "⊥ bisector of chord AB passes through (3, 2)",
+          "reason": "circle theorem",
+          "dashAfter": true
+        },
+        {
+          "op": "Sub",
+          "expr": "(3, 2) into x + 2y + k = 0 ⇒ 3 + 4 + k = 0",
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "k = −7",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '提醒學生唔使搵 A、B 坐標，只要認出「弦的中垂線過圓心」！',
-      en: 'Emphasize: do not solve for A and B — use chord perp. bisector through centre!',
+    "teacher": {
+      "zh": "提醒學生唔使搵 A、B 坐標，只要認出「弦的中垂線過圓心」！",
+      "en": "Emphasize: do not solve for A and B — use chord perp. bisector through centre!"
     },
-    source: { zh: '2017 HKDSE Paper 2 Q27（HKEAA 出處）', en: '2017 HKDSE Paper 2 Q27 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 7, presetId: 's7-chord-2017' },
+    "source": {
+      "zh": "2017 HKDSE Paper 2 Q27（HKEAA 出處）",
+      "en": "2017 HKDSE Paper 2 Q27 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 5,
+      "presetId": "g5-chord"
+    }
   },
   {
-    id: '2025p1q13', year: '2025', paper: 'Paper 1', qno: 'Q13', fam: 'bisector',
-    famLabel: { zh: '垂直平分線', en: 'Perp. Bisector' },
-    cond: {
-      zh: '直線 L 交正軸於 M、N；MP = NP 軌跡 Γ 為 3x − 2y − 30 = 0。(b) 求 L；(c) Γ 交 L 於 Q、交 x 軸於 R，求面積 ONQR。',
-      en: 'Line L meets positive axes at M, N; MP = NP locus Γ is 3x − 2y − 30 = 0. Find L and area ONQR.',
+    "id": "2025p1q13",
+    "year": "2025",
+    "paper": "Paper 1",
+    "qno": "Q13",
+    "fam": "bisector",
+    "famLabel": {
+      "zh": "垂直平分線",
+      "en": "Perp. Bisector"
     },
-    answer: {
-      zh: '(b) 2x + 3y − 72 = 0；(c) 面積 ONQR = 276',
-      en: '(b) 2x + 3y − 72 = 0; (c) Area ONQR = 276',
+    "cond": {
+      "zh": "直線 L 交正軸於 M、N；MP = NP 軌跡 Γ 為 3x − 2y − 30 = 0。(b) 求 L；(c) Γ 交 L 於 Q、交 x 軸於 R，求面積 ONQR。",
+      "en": "Line L meets positive axes at M, N; MP = NP locus Γ is 3x − 2y − 30 = 0. Find L and area ONQR."
     },
-    steps: {
-      zh: ['slope Γ = 3/2 ⇒ slope L = −2/3；中點在 Γ 上得 M(36, 0), N(0, 24)。', 'Q(18, 12), R(10, 0) ⇒ 面積 ONQR = ½(36)(24) − ½(26)(12) = 432 − 156 = 276。'],
-      en: ['m_{Γ} = 3/2 ⇒ m_{L} = −2/3; midpoint on Γ yields M(36, 0), N(0, 24).', 'Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276.'],
+    "answer": {
+      "zh": "(b) 2x + 3y − 72 = 0；(c) 面積 ONQR = 276",
+      "en": "(b) 2x + 3y − 72 = 0; (c) Area ONQR = 276"
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}", reason: 'L ⊥ Γ', dashAfter: true },
-        { op: '∴', expr: 'M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0', mark: '1A' },
-        { op: '∴', expr: "Q(18, 12), R(10, 0) ⇒ 面積 = \\frac{1}{2}(36)(24) − \\frac{1}{2}(26)(12) = 276", mark: '1A', final: true },
+    "steps": {
+      "zh": [
+        "slope Γ = 3/2 ⇒ slope L = −2/3；中點在 Γ 上得 M(36, 0), N(0, 24)。",
+        "Q(18, 12), R(10, 0) ⇒ 面積 ONQR = ½(36)(24) − ½(26)(12) = 432 − 156 = 276。"
       ],
-      en: [
-        { op: '∵', expr: "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}", reason: 'L ⊥ Γ', dashAfter: true },
-        { op: '∴', expr: 'M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0', mark: '1A' },
-        { op: '∴', expr: 'Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276', mark: '1A', final: true },
+      "en": [
+        "m_{Γ} = 3/2 ⇒ m_{L} = −2/3; midpoint on Γ yields M(36, 0), N(0, 24).",
+        "Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}",
+          "reason": "L ⊥ Γ",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "∴",
+          "expr": "Q(18, 12), R(10, 0) ⇒ 面積 = \\frac{1}{2}(36)(24) − \\frac{1}{2}(26)(12) = 276",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "m_{Γ} = \\frac{3}{2} ⇒ m_{L} = −\\frac{2}{3}",
+          "reason": "L ⊥ Γ",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "M(36, 0), N(0, 24) ⇒ L: 2x + 3y − 72 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "∴",
+          "expr": "Q(18, 12), R(10, 0) ⇒ Area = 432 − 156 = 276",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '最新年份 Paper 1 長題示範：將垂平線概念推展到多邊形面積差。',
-      en: 'Latest Paper 1 long question extending perpendicular bisector to polygon area difference.',
+    "teacher": {
+      "zh": "最新年份 Paper 1 長題示範：將垂平線概念推展到多邊形面積差。",
+      "en": "Latest Paper 1 long question extending perpendicular bisector to polygon area difference."
     },
-    source: { zh: '2025 HKDSE Paper 1 Q13（HKEAA 出處）', en: '2025 HKDSE Paper 1 Q13 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-bisector' },
+    "source": {
+      "zh": "2025 HKDSE Paper 1 Q13（HKEAA 出處）",
+      "en": "2025 HKDSE Paper 1 Q13 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-bisector"
+    }
   },
   {
-    id: '2012p2q24', year: '2012', paper: 'Paper 2', qno: 'Q24', fam: 'circle',
-    famLabel: { zh: '固定距離圓', en: 'Fixed Dist. Circle' },
-    cond: {
-      zh: '動點 P 與固定點 (20, 12) 的距離恆等於 5。P 的軌跡是甚麼？',
-      en: 'P moves at constant distance 5 from fixed point (20, 12). Describe its locus.',
+    "id": "2012p2q24",
+    "year": "2012",
+    "paper": "Paper 2",
+    "qno": "Q24",
+    "fam": "circle",
+    "famLabel": {
+      "zh": "固定距離圓",
+      "en": "Fixed Dist. Circle"
     },
-    answer: { zh: 'A — 圓（(x − 20)² + (y − 12)² = 25）', en: 'A — Circle ((x − 20)² + (y − 12)² = 25)' },
-    steps: {
-      zh: ['定點＋定距 ⇒ 圓，圓心 (20, 12)、半徑 5。'],
-      en: ['Fixed centre + fixed distance ⇒ circle centred at (20, 12) with radius 5.'],
+    "cond": {
+      "zh": "動點 P 與固定點 (20, 12) 的距離恆等於 5。P 的軌跡是甚麼？",
+      "en": "P moves at constant distance 5 from fixed point (20, 12). Describe its locus."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: '定點 (20, 12) ＋ 定距 5', reason: '軌跡定義', dashAfter: true },
-        { op: '∴', expr: '圓：(x − 20)^{2} + (y − 12)^{2} = 25', mark: '1A', final: true },
+    "answer": {
+      "zh": "A — 圓（(x − 20)² + (y − 12)² = 25）",
+      "en": "A — Circle ((x − 20)² + (y − 12)² = 25)"
+    },
+    "steps": {
+      "zh": [
+        "定點＋定距 ⇒ 圓，圓心 (20, 12)、半徑 5。"
       ],
-      en: [
-        { op: '∵', expr: 'Fixed pt. (20, 12) + fixed dist. 5', reason: 'def. of locus', dashAfter: true },
-        { op: '∴', expr: 'Circle: (x − 20)^{2} + (y − 12)^{2} = 25', mark: '1A', final: true },
+      "en": [
+        "Fixed centre + fixed distance ⇒ circle centred at (20, 12) with radius 5."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "定點 (20, 12) ＋ 定距 5",
+          "reason": "軌跡定義",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "圓：(x − 20)^{2} + (y − 12)^{2} = 25",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "Fixed pt. (20, 12) + fixed dist. 5",
+          "reason": "def. of locus",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Circle: (x − 20)^{2} + (y − 12)^{2} = 25",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '最基礎 base case：用嚟同 PA = PB（兩定點等距）做直接對比。',
-      en: 'Base case to contrast directly against PA = PB (two fixed points).',
+    "teacher": {
+      "zh": "最基礎 base case：用嚟同 PA = PB（兩定點等距）做直接對比。",
+      "en": "Base case to contrast directly against PA = PB (two fixed points)."
     },
-    source: { zh: '2012 HKDSE Paper 2 Q24（HKEAA 出處）', en: '2012 HKDSE Paper 2 Q24 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-circle' },
+    "source": {
+      "zh": "2012 HKDSE Paper 2 Q24（HKEAA 出處）",
+      "en": "2012 HKDSE Paper 2 Q24 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 0,
+      "presetId": "g0-circle"
+    }
   },
   {
-    id: '2020p2q25', year: '2020', paper: 'Paper 2', qno: 'Q25', fam: 'circle',
-    famLabel: { zh: '固定距離圓', en: 'Fixed Dist. Circle' },
-    cond: {
-      zh: 'A 為 9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 的交點；P 移動且 PA = 8。P 的軌跡是甚麼？',
-      en: 'A is the intersection of 9x + 4y − 7 = 0 and 9x − 4y + 7 = 0; PA = 8. Describe the locus.',
+    "id": "2020p2q25",
+    "year": "2020",
+    "paper": "Paper 2",
+    "qno": "Q25",
+    "fam": "circle",
+    "famLabel": {
+      "zh": "固定距離圓",
+      "en": "Fixed Dist. Circle"
     },
-    answer: { zh: 'A — 圓（圓心 A(0, 7/4)、半徑 8）', en: 'A — Circle (centre A(0, 7/4), radius 8)' },
-    steps: {
-      zh: ['聯立解得定點 A(0, 7/4)。', 'PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓。'],
-      en: ['Solve simultaneous lines to get fixed A(0, 7/4).', 'PA = 8 defines a circle centred at A with radius 8.'],
+    "cond": {
+      "zh": "A 為 9x + 4y − 7 = 0 與 9x − 4y + 7 = 0 的交點；P 移動且 PA = 8。P 的軌跡是甚麼？",
+      "en": "A is the intersection of 9x + 4y − 7 = 0 and 9x − 4y + 7 = 0; PA = 8. Describe the locus."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "聯立兩線交於定點 A(0, \\frac{7}{4})", dashAfter: true },
-        { op: '∴', expr: 'PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓', mark: '1A', final: true },
+    "answer": {
+      "zh": "A — 圓（圓心 A(0, 7/4)、半徑 8）",
+      "en": "A — Circle (centre A(0, 7/4), radius 8)"
+    },
+    "steps": {
+      "zh": [
+        "聯立解得定點 A(0, 7/4)。",
+        "PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓。"
       ],
-      en: [
-        { op: '∵', expr: "Lines meet at fixed point A(0, \\frac{7}{4})", dashAfter: true },
-        { op: '∴', expr: 'PA = 8 ⇒ circle centred at A, r = 8', mark: '1A', final: true },
+      "en": [
+        "Solve simultaneous lines to get fixed A(0, 7/4).",
+        "PA = 8 defines a circle centred at A with radius 8."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "聯立兩線交於定點 A(0, \\frac{7}{4})",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "PA = 8 ⇒ 以 A 為圓心、半徑 8 的圓",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "Lines meet at fixed point A(0, \\frac{7}{4})",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "PA = 8 ⇒ circle centred at A, r = 8",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '串連序幕「聯立求交點」同軌跡「固定距離 → 圓」。',
-      en: 'Connects simultaneous intersection directly to circle locus.',
+    "teacher": {
+      "zh": "串連序幕「聯立求交點」同軌跡「固定距離 → 圓」。",
+      "en": "Connects simultaneous intersection directly to circle locus."
     },
-    source: { zh: '2020 HKDSE Paper 2 Q25（HKEAA 出處）', en: '2020 HKDSE Paper 2 Q25 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-circle' },
+    "source": {
+      "zh": "2020 HKDSE Paper 2 Q25（HKEAA 出處）",
+      "en": "2020 HKDSE Paper 2 Q25 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 0,
+      "presetId": "g0-circle"
+    }
   },
   {
-    id: '2021p2q25', year: '2021', paper: 'Paper 2', qno: 'Q25', fam: 'circle',
-    famLabel: { zh: '固定距離圓', en: 'Fixed Dist. Circle' },
-    cond: {
-      zh: 'M(5, 7)、N(6, 8) 固定；P 移動且 PM = MN。求 P 的軌跡方程。',
-      en: 'Fixed M(5, 7), N(6, 8); P moves with PM = MN. Find the locus equation.',
+    "id": "2021p2q25",
+    "year": "2021",
+    "paper": "Paper 2",
+    "qno": "Q25",
+    "fam": "circle",
+    "famLabel": {
+      "zh": "固定距離圓",
+      "en": "Fixed Dist. Circle"
     },
-    answer: { zh: 'C — x² + y² − 10x − 14y + 72 = 0', en: 'C — x² + y² − 10x − 14y + 72 = 0' },
-    steps: {
-      zh: ['MN = √2 ⇒ PM = √2，圓心係 M(5, 7)（唔係 N 或中點）。', '(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0。'],
-      en: ['MN = √2 ⇒ circle centred at M(5, 7) with radius √2.', '(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0.'],
+    "cond": {
+      "zh": "M(5, 7)、N(6, 8) 固定；P 移動且 PM = MN。求 P 的軌跡方程。",
+      "en": "Fixed M(5, 7), N(6, 8); P moves with PM = MN. Find the locus equation."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
-        { op: '∴', expr: "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2", reason: '圓心 M(5, 7)' },
-        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', mark: '1A', final: true },
+    "answer": {
+      "zh": "C — x² + y² − 10x − 14y + 72 = 0",
+      "en": "C — x² + y² − 10x − 14y + 72 = 0"
+    },
+    "steps": {
+      "zh": [
+        "MN = √2 ⇒ PM = √2，圓心係 M(5, 7)（唔係 N 或中點）。",
+        "(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0。"
       ],
-      en: [
-        { op: '∵', expr: "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}", dashAfter: true },
-        { op: '∴', expr: "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2", reason: 'centre M(5, 7)' },
-        { op: '∴', expr: 'x^{2} + y^{2} − 10x − 14y + 72 = 0', mark: '1A', final: true },
+      "en": [
+        "MN = √2 ⇒ circle centred at M(5, 7) with radius √2.",
+        "(x − 5)² + (y − 7)² = 2 ⇒ x² + y² − 10x − 14y + 72 = 0."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2",
+          "reason": "圓心 M(5, 7)"
+        },
+        {
+          "op": "∴",
+          "expr": "x^{2} + y^{2} − 10x − 14y + 72 = 0",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "MN = \\sqrt{(6 − 5)^{2} + (8 − 7)^{2}} = \\sqrt{2}",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "PM = \\sqrt{2} ⇒ (x − 5)^{2} + (y − 7)^{2} = 2",
+          "reason": "centre M(5, 7)"
+        },
+        {
+          "op": "∴",
+          "expr": "x^{2} + y^{2} − 10x − 14y + 72 = 0",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '高頻失分點：圓心係 M，唔係中點！',
-      en: 'Common trap: centre is M, NOT the midpoint of MN.',
+    "teacher": {
+      "zh": "高頻失分點：圓心係 M，唔係中點！",
+      "en": "Common trap: centre is M, NOT the midpoint of MN."
     },
-    source: { zh: '2021 HKDSE Paper 2 Q25（HKEAA 出處）', en: '2021 HKDSE Paper 2 Q25 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-circle' },
+    "source": {
+      "zh": "2021 HKDSE Paper 2 Q25（HKEAA 出處）",
+      "en": "2021 HKDSE Paper 2 Q25 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 0,
+      "presetId": "g0-circle"
+    }
   },
   {
-    id: '2025p2q25', year: '2025', paper: 'Paper 2', qno: 'Q25', fam: 'circle',
-    famLabel: { zh: '固定距離圓', en: 'Fixed Dist. Circle' },
-    cond: {
-      zh: 'O 為原點，A = (a, 2a)（a > 0）；P 移動且 AP = OA。P 的軌跡是甚麼？',
-      en: 'Origin O, A = (a, 2a) (a > 0); P moves with AP = OA. Describe the locus.',
+    "id": "2025p2q25",
+    "year": "2025",
+    "paper": "Paper 2",
+    "qno": "Q25",
+    "fam": "circle",
+    "famLabel": {
+      "zh": "固定距離圓",
+      "en": "Fixed Dist. Circle"
     },
-    answer: { zh: 'B — 圓（圓心 A、半徑 OA = √5 a）', en: 'B — Circle (centre A, radius OA = √5 a)' },
-    steps: {
-      zh: ['A 固定、OA = √5 a 為常數。', '距離由 A 量起 ⇒ 圓心係 A，不是 O。'],
-      en: ['A is fixed and OA = √5 a is constant.', 'Distance is measured from A ⇒ centre is A, not O.'],
+    "cond": {
+      "zh": "O 為原點，A = (a, 2a)（a > 0）；P 移動且 AP = OA。P 的軌跡是甚麼？",
+      "en": "Origin O, A = (a, 2a) (a > 0); P moves with AP = OA. Describe the locus."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: "A(a, 2a) 固定，OA = \\sqrt{5}a 為常數", dashAfter: true },
-        { op: '∴', expr: 'AP = OA ⇒ 以 A 為圓心、OA 為半徑的圓', mark: '1A', final: true },
+    "answer": {
+      "zh": "B — 圓（圓心 A、半徑 OA = √5 a）",
+      "en": "B — Circle (centre A, radius OA = √5 a)"
+    },
+    "steps": {
+      "zh": [
+        "A 固定、OA = √5 a 為常數。",
+        "距離由 A 量起 ⇒ 圓心係 A，不是 O。"
       ],
-      en: [
-        { op: '∵', expr: "A(a, 2a) is fixed, OA = \\sqrt{5}a is constant", dashAfter: true },
-        { op: '∴', expr: 'AP = OA ⇒ circle centred at A, r = OA', mark: '1A', final: true },
+      "en": [
+        "A is fixed and OA = √5 a is constant.",
+        "Distance is measured from A ⇒ centre is A, not O."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "A(a, 2a) 固定，OA = \\sqrt{5}a 為常數",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "AP = OA ⇒ 以 A 為圓心、OA 為半徑的圓",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "A(a, 2a) is fixed, OA = \\sqrt{5}a is constant",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "AP = OA ⇒ circle centred at A, r = OA",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '防錯：題目寫 AP = OA 唔好直覺以為圓心係原點 O！',
-      en: 'Warn students: AP = OA does NOT mean centre O!',
+    "teacher": {
+      "zh": "防錯：題目寫 AP = OA 唔好直覺以為圓心係原點 O！",
+      "en": "Warn students: AP = OA does NOT mean centre O!"
     },
-    source: { zh: '2025 HKDSE Paper 2 Q25（HKEAA 出處）', en: '2025 HKDSE Paper 2 Q25 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-circle' },
+    "source": {
+      "zh": "2025 HKDSE Paper 2 Q25（HKEAA 出處）",
+      "en": "2025 HKDSE Paper 2 Q25 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 0,
+      "presetId": "g0-circle"
+    }
   },
   {
-    id: '2019p1q17', year: '2019', paper: 'Paper 1', qno: 'Q17', fam: 'angle',
-    famLabel: { zh: '角平分線', en: 'Angle Bisector' },
-    cond: {
-      zh: 'H(9, 12)、K(14, 0)；P 到 OH 與 HK 的垂直距離相等得 Γ。求 Γ 與 ∠OHK 的關係及方程。',
-      en: 'H(9, 12), K(14, 0); P is equidistant from OH and HK. Identify Γ and find its equation.',
+    "id": "2019p1q17",
+    "year": "2019",
+    "paper": "Paper 1",
+    "qno": "Q17",
+    "fam": "angle",
+    "famLabel": {
+      "zh": "角平分線",
+      "en": "Angle Bisector"
     },
-    answer: { zh: '∠OHK 的角平分線；8x − y − 60 = 0', en: 'Angle bisector of ∠OHK; 8x − y − 60 = 0' },
-    steps: {
-      zh: ['邊長 OH=15, HK=13, OK=14，周界 p=42，面積 a=84。', '由 pr = 2a 得內切圓半徑 r = 4 ⇒ 內心 I(8, 4)。', 'Γ 過 H(9, 12) 及 I(8, 4) ⇒ 斜率 8 ⇒ 8x − y − 60 = 0。'],
-      en: ['Sides 15, 13, 14 ⇒ perimeter p=42, area a=84.', 'pr = 2a ⇒ inradius r = 4 ⇒ incentre I(8, 4).', 'Line through H(9, 12) & I(8, 4): 8x − y − 60 = 0.'],
+    "cond": {
+      "zh": "H(9, 12)、K(14, 0)；P 到 OH 與 HK 的垂直距離相等得 Γ。求 Γ 與 ∠OHK 的關係及方程。",
+      "en": "H(9, 12), K(14, 0); P is equidistant from OH and HK. Identify Γ and find its equation."
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84' },
-        { op: '∴', expr: 'pr = 2a ⇒ r = 4 ⇒ I = (8, 4)', dashAfter: true, mark: '1M' },
-        { op: '∴', expr: "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0", mark: '1A', final: true },
+    "answer": {
+      "zh": "∠OHK 的角平分線；8x − y − 60 = 0",
+      "en": "Angle bisector of ∠OHK; 8x − y − 60 = 0"
+    },
+    "steps": {
+      "zh": [
+        "邊長 OH=15, HK=13, OK=14，周界 p=42，面積 a=84。",
+        "由 pr = 2a 得內切圓半徑 r = 4 ⇒ 內心 I(8, 4)。",
+        "Γ 過 H(9, 12) 及 I(8, 4) ⇒ 斜率 8 ⇒ 8x − y − 60 = 0。"
       ],
-      en: [
-        { op: '∵', expr: 'OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84' },
-        { op: '∴', expr: 'pr = 2a ⇒ r = 4 ⇒ I = (8, 4)', dashAfter: true, mark: '1M' },
-        { op: '∴', expr: "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0", mark: '1A', final: true },
+      "en": [
+        "Sides 15, 13, 14 ⇒ perimeter p=42, area a=84.",
+        "pr = 2a ⇒ inradius r = 4 ⇒ incentre I(8, 4).",
+        "Line through H(9, 12) & I(8, 4): 8x − y − 60 = 0."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84"
+        },
+        {
+          "op": "∴",
+          "expr": "pr = 2a ⇒ r = 4 ⇒ I = (8, 4)",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "OH = 15 ,  HK = 13 ,  OK = 14 ⇒ p = 42 ,  a = 84"
+        },
+        {
+          "op": "∴",
+          "expr": "pr = 2a ⇒ r = 4 ⇒ I = (8, 4)",
+          "dashAfter": true,
+          "mark": "1M"
+        },
+        {
+          "op": "∴",
+          "expr": "m_{HI} = \\frac{12 − 4}{9 − 8} = 8 ⇒ 8x − y − 60 = 0",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '串連軌跡（角平分線）與四心（內心 pr = 2a）；提醒有內／外兩條互相垂直的角平分線。',
-      en: 'Bridges locus (angle bisector) and incentre (pr = 2a); remind about internal vs external bisectors.',
+    "teacher": {
+      "zh": "串連軌跡（角平分線）與四心（內心 pr = 2a）；提醒有內／外兩條互相垂直的角平分線。",
+      "en": "Bridges locus (angle bisector) and incentre (pr = 2a); remind about internal vs external bisectors."
     },
-    source: { zh: '2019 HKDSE Paper 1 Q17（HKEAA 出處）', en: '2019 HKDSE Paper 1 Q17 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 8, presetId: 's8-incentre-2019' },
+    "source": {
+      "zh": "2019 HKDSE Paper 1 Q17（HKEAA 出處）",
+      "en": "2019 HKDSE Paper 1 Q17 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 6,
+      "presetId": "g6-right"
+    }
   },
   {
-    id: '2012p1q14', year: '2012', paper: 'Paper 1', qno: 'Q14', fam: 'mid',
-    famLabel: { zh: '平行線中線', en: 'Parallel Midline' },
-    cond: {
-      zh: 'L: y = x/3 − 1、ℓ: y = x/3 − 3 平行；P 到兩線等距得 Γ。求 Γ 並驗證是否經過圓心 Q(6, 0)。',
-      en: 'Parallel lines L: y = x/3 − 1, ℓ: y = x/3 − 3; equidistant locus Γ. Find Γ and check if Q(6, 0) lies on Γ.',
+    "id": "2012p1q14",
+    "year": "2012",
+    "paper": "Paper 1",
+    "qno": "Q14",
+    "fam": "mid",
+    "famLabel": {
+      "zh": "平行線中線",
+      "en": "Parallel Midline"
     },
-    answer: {
-      zh: '(a) x − 3y − 6 = 0；(b) 是（過 Q，面積比 1 : 1）',
-      en: '(a) x − 3y − 6 = 0; (b) Yes (passes through Q; area ratio 1 : 1)',
+    "cond": {
+      "zh": "L: y = x/3 − 1、ℓ: y = x/3 − 3 平行；P 到兩線等距得 Γ。求 Γ 並驗證是否經過圓心 Q(6, 0)。",
+      "en": "Parallel lines L: y = x/3 − 1, ℓ: y = x/3 − 3; equidistant locus Γ. Find Γ and check if Q(6, 0) lies on Γ."
     },
-    steps: {
-      zh: ['y 截距取平均 (−1 + (−3))/2 = −2 ⇒ y = x/3 − 2 ⇒ x − 3y − 6 = 0。', '代入 Q(6, 0)：6 − 0 − 6 = 0 ⇒ 過圓心 Q，△AQH 與 △BQK 同底等高（1:1）。'],
-      en: ['Average y-intercept is −2 ⇒ x − 3y − 6 = 0.', 'Q(6, 0) satisfies 6 − 0 − 6 = 0 ⇒ equal bases and heights give ratio 1 : 1.'],
+    "answer": {
+      "zh": "(a) x − 3y − 6 = 0；(b) 是（過 Q，面積比 1 : 1）",
+      "en": "(a) x − 3y − 6 = 0; (b) Yes (passes through Q; area ratio 1 : 1)"
     },
-    proofRows: {
-      zh: [
-        { op: '∵', expr: 'L, ℓ 平行，y 截距為 −1 與 −3', dashAfter: true },
-        { op: '∴', expr: "中線截距 = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0", mark: '1A' },
-        { op: '代', expr: 'Q(6, 0) ⇒ 6 − 0 − 6 = 0  (過圓心，面積比 1 : 1)', mark: '1A', final: true },
+    "steps": {
+      "zh": [
+        "y 截距取平均 (−1 + (−3))/2 = −2 ⇒ y = x/3 − 2 ⇒ x − 3y − 6 = 0。",
+        "代入 Q(6, 0)：6 − 0 − 6 = 0 ⇒ 過圓心 Q，△AQH 與 △BQK 同底等高（1:1）。"
       ],
-      en: [
-        { op: '∵', expr: 'L ∥ ℓ with y-intercepts −1 and −3', dashAfter: true },
-        { op: '∴', expr: "Midline y-int = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0", mark: '1A' },
-        { op: 'Sub', expr: 'Q(6, 0) ⇒ 6 − 0 − 6 = 0  (ratio 1 : 1)', mark: '1A', final: true },
+      "en": [
+        "Average y-intercept is −2 ⇒ x − 3y − 6 = 0.",
+        "Q(6, 0) satisfies 6 − 0 − 6 = 0 ⇒ equal bases and heights give ratio 1 : 1."
+      ]
+    },
+    "proofRows": {
+      "zh": [
+        {
+          "op": "∵",
+          "expr": "L, ℓ 平行，y 截距為 −1 與 −3",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "中線截距 = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "代",
+          "expr": "Q(6, 0) ⇒ 6 − 0 − 6 = 0  (過圓心，面積比 1 : 1)",
+          "mark": "1A",
+          "final": true
+        }
       ],
+      "en": [
+        {
+          "op": "∵",
+          "expr": "L ∥ ℓ with y-intercepts −1 and −3",
+          "dashAfter": true
+        },
+        {
+          "op": "∴",
+          "expr": "Midline y-int = \\frac{−1 + (−3)}{2} = −2 ⇒ x − 3y − 6 = 0",
+          "mark": "1A"
+        },
+        {
+          "op": "Sub",
+          "expr": "Q(6, 0) ⇒ 6 − 0 − 6 = 0  (ratio 1 : 1)",
+          "mark": "1A",
+          "final": true
+        }
+      ]
     },
-    teacher: {
-      zh: '區分「單一定線距離 d → 兩條平行線」vs「兩條平行線等距 → 中間一條直線」。',
-      en: 'Contrast: dist d to 1 line → 2 parallel lines vs equidistant to 2 parallel lines → 1 midline.',
+    "teacher": {
+      "zh": "區分「單一定線距離 d → 兩條平行線」vs「兩條平行線等距 → 中間一條直線」。",
+      "en": "Contrast: dist d to 1 line → 2 parallel lines vs equidistant to 2 parallel lines → 1 midline."
     },
-    source: { zh: '2012 HKDSE Paper 1 Q14（HKEAA 出處）', en: '2012 HKDSE Paper 1 Q14 (HKEAA ref.)' },
-    jumpTarget: { sceneIdx: 6, presetId: 's6-midline' },
-  },
+    "source": {
+      "zh": "2012 HKDSE Paper 1 Q14（HKEAA 出處）",
+      "en": "2012 HKDSE Paper 1 Q14 (HKEAA ref.)"
+    },
+    "jumpTarget": {
+      "sceneIdx": 2,
+      "presetId": "g2-midline"
+    }
+  }
 ];
 
 export const S8_CONSTRUCT_STEPS = {
-  O: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 找邊 AB 中點 M₁',
-      '3. 作 AB 垂直平分線（⊥＋平分）',
-      '4. 再作 BC 中點 M₂ 及垂直平分線',
-      '5. 兩線交點＝外心 O（到三頂點等距）',
-      '6. 驗證 OA = OB = OC = R',
-      '7. 畫出外接圓！',
+  "O": {
+    "zh": [
+      "1. 選定 △ABC 三頂點",
+      "2. 找邊 AB 中點 M₁",
+      "3. 作 AB 垂直平分線（⊥＋平分）",
+      "4. 再作 BC 中點 M₂ 及垂直平分線",
+      "5. 兩線交點＝外心 O（到三頂點等距）",
+      "6. 驗證 OA = OB = OC = R",
+      "7. 畫出外接圓！"
     ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Find midpoint M₁ of AB',
-      '3. Draw perpendicular bisector of AB',
-      '4. Find midpoint M₂ of BC & perp. bisector',
-      '5. Intersection = Circumcentre O',
-      '6. Verify OA = OB = OC = R',
-      '7. Draw Circumcircle!',
-    ],
+    "en": [
+      "1. Triangle △ABC vertices",
+      "2. Find midpoint M₁ of AB",
+      "3. Draw perpendicular bisector of AB",
+      "4. Find midpoint M₂ of BC & perp. bisector",
+      "5. Intersection = Circumcentre O",
+      "6. Verify OA = OB = OC = R",
+      "7. Draw Circumcircle!"
+    ]
   },
-  I: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 標出內角 ∠A 與 ∠B',
-      '3. 作 ∠A 角平分線（到 AB, AC 等距）',
-      '4. 作 ∠B 角平分線（到 AB, BC 等距）',
-      '5. 兩線交點＝內心 I',
-      '6. 過 I 向三邊作垂足（半徑 r 相等）',
-      '7. 畫出內切圓（切三邊）！',
+  "I": {
+    "zh": [
+      "1. 選定 △ABC 三頂點",
+      "2. 標出內角 ∠A 與 ∠B",
+      "3. 作 ∠A 角平分線（到 AB, AC 等距）",
+      "4. 作 ∠B 角平分線（到 AB, BC 等距）",
+      "5. 兩線交點＝內心 I",
+      "6. 過 I 向三邊作垂足（半徑 r 相等）",
+      "7. 畫出內切圓（切三邊）！"
     ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Highlight interior ∠A & ∠B',
-      '3. Draw angle bisector of ∠A',
-      '4. Draw angle bisector of ∠B',
-      '5. Intersection = Incentre I',
-      '6. Drop perpendiculars to 3 sides (equal r)',
-      '7. Draw Incircle (tangent to all sides)!',
-    ],
+    "en": [
+      "1. Triangle △ABC vertices",
+      "2. Highlight interior ∠A & ∠B",
+      "3. Draw angle bisector of ∠A",
+      "4. Draw angle bisector of ∠B",
+      "5. Intersection = Incentre I",
+      "6. Drop perpendiculars to 3 sides (equal r)",
+      "7. Draw Incircle (tangent to all sides)!"
+    ]
   },
-  G: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 找邊 BC 中點 M_{BC}',
-      '3. 連接頂點 A 至 M_{BC}（第一中線）',
-      '4. 找 AC 中點 M_{AC} 並連 B（第二中線）',
-      '5. 兩中線交點＝重心 G',
-      '6. 補第三中線 CM_{AB}，顯示 AG:GM = 2:1',
-      '7. 三等分面積平衡點（恆在形內）！',
+  "G": {
+    "zh": [
+      "1. 選定 △ABC 三頂點",
+      "2. 找邊 BC 中點 M_{BC}",
+      "3. 連接頂點 A 至 M_{BC}（第一中線）",
+      "4. 找 AC 中點 M_{AC} 並連 B（第二中線）",
+      "5. 兩中線交點＝重心 G",
+      "6. 補第三中線 CM_{AB}，顯示 AG:GM = 2:1",
+      "7. 三等分面積平衡點（恆在形內）！"
     ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Find midpoint M_{BC} of BC',
-      '3. Draw median from A to M_{BC}',
-      '4. Find midpoint M_{AC} & median from B',
-      '5. Intersection = Centroid G',
-      '6. Add 3rd median CM_{AB} & 2:1 ratio',
-      '7. Equal-area balance point (always inside)!',
-    ],
+    "en": [
+      "1. Triangle △ABC vertices",
+      "2. Find midpoint M_{BC} of BC",
+      "3. Draw median from A to M_{BC}",
+      "4. Find midpoint M_{AC} & median from B",
+      "5. Intersection = Centroid G",
+      "6. Add 3rd median CM_{AB} & 2:1 ratio",
+      "7. Equal-area balance point (always inside)!"
+    ]
   },
-  H: {
-    zh: [
-      '1. 選定 △ABC 三頂點',
-      '2. 確定邊 BC 所在直線（鈍角需延長）',
-      '3. 過 A 作 BC 垂線，垂足為 D',
-      '4. 過 B 作 AC 垂線，垂足為 E',
-      '5. 兩高交點＝垂心 H（鈍角出界！）',
-      '6. 補第三高 CF（含鈍角延長線）',
-      '7. 鎖定垂心 H（與 O, G 共線於歐拉線）！',
+  "H": {
+    "zh": [
+      "1. 選定 △ABC 三頂點",
+      "2. 確定邊 BC 所在直線（鈍角需延長）",
+      "3. 過 A 作 BC 垂線，垂足為 D",
+      "4. 過 B 作 AC 垂線，垂足為 E",
+      "5. 兩高交點＝垂心 H（鈍角出界！）",
+      "6. 補第三高 CF（含鈍角延長線）",
+      "7. 鎖定垂心 H（與 O, G 共線於歐拉線）！"
     ],
-    en: [
-      '1. Triangle △ABC vertices',
-      '2. Identify base line BC (extend if obtuse)',
-      '3. Drop altitude A ⊥ BC (foot D)',
-      '4. Drop altitude B ⊥ AC (foot E)',
-      '5. Intersection = Orthocentre H',
-      '6. Add 3rd altitude CF (+ obtuse extensions)',
-      '7. Lock Orthocentre H (Euler line with O, G)!',
-    ],
-  },
+    "en": [
+      "1. Triangle △ABC vertices",
+      "2. Identify base line BC (extend if obtuse)",
+      "3. Drop altitude A ⊥ BC (foot D)",
+      "4. Drop altitude B ⊥ AC (foot E)",
+      "5. Intersection = Orthocentre H",
+      "6. Add 3rd altitude CF (+ obtuse extensions)",
+      "7. Lock Orthocentre H (Euler line with O, G)!"
+    ]
+  }
 };

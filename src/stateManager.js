@@ -52,6 +52,12 @@ export class SessionStateStack {
 }
 
 const NUMERIC_ALLOWLIST = {
+  rtB: [2, 16],
+  rtC: [2, 16],
+  circH: [-8, 8],
+  circK: [-8, 8],
+  circR: [1, 8],
+  y0: [-8, 8],
   x: [-20, 40],
   rateA: [10, 300],
   baseB: [0, 1200],
@@ -123,7 +129,7 @@ const NUMERIC_ALLOWLIST = {
 };
 
 const ENUM_ALLOWLIST = {
-  phase: ['mc', 'perp', 'q', 'twopoint', 'garden', 'vertex', 'delta', 'build', 'order', 'general', 'line', 'cross', 'free', 'construct', 'constraint'],
+  phase: ['circle', 'shift', 'check', 'segment', 'line', 'hv', 'intersect', 'parallel', 'perp', 'foot', 'general', 'lead2', 'vert', 'thales', 'concyclic', 'chord', 'incircle', 'free', 'construct', 'constraint', 'mc', 'q', 'twopoint', 'garden', 'vertex', 'delta', 'build', 'order', 'cross'],
   mode: ['bisector', 'circle', 'diameter', 'parallel', 'midline', 'angle', 'parabola', 'apollonius'],
   locusMethod: ['geo', 'dist', 'geom', 'algebra'],
   crossKind: ['chord2017', 'tangent2024'],
@@ -136,16 +142,19 @@ const ENUM_ALLOWLIST = {
   mapFilter: ['all', 'F', 'NF'],
 };
 
-const BOOL_ALLOWLIST = ['hvPair', 'snapToLocus', 'hideIntersection', 'showPerp', 'showFullLocus', 'show2019Bisector', 'showAlgProof'];
+const BOOL_ALLOWLIST = ['hvPair', 'snapToLocus', 'hideIntersection', 'showPerp', 'showFullLocus', 'show2019Bisector', 'showAlgProof', 'showAll'];
 
-export const STORAGE_KEY = 'uniplus_mathsmap_v4_progress';
+export const STORAGE_KEY = 'uniplus_mathsmap_v5_progress';
+const V4_STORAGE_KEY = 'uniplus_mathsmap_v4_progress';
 const LEGACY_STORAGE_KEY = 'uniplus_point_journey_v2_progress';
-export const STORAGE_SCHEMA_VERSION = 4;
+export const STORAGE_SCHEMA_VERSION = 5;
 
-export function loadProgress(sceneIds = [], quizLen = 24) {
+export function loadProgress(sceneIds = [], quizLen = 20) {
   try {
     if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    const rawV5 = localStorage.getItem(STORAGE_KEY);
+    const rawFallback = localStorage.getItem(V4_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    const raw = rawV5 || rawFallback;
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
@@ -153,9 +162,11 @@ export function loadProgress(sceneIds = [], quizLen = 24) {
     const version = Number.isInteger(parsed.version) ? parsed.version : 2;
     const lang = parsed.lang === 'en' ? 'en' : (parsed.lang === 'zh' ? 'zh' : null);
 
+    // Only restore mastery & quizAnswers from V5 schema so retired 10-station quiz indices never collide
+    const isSameSchema = Boolean(rawV5 && version >= STORAGE_SCHEMA_VERSION);
     const mastery = {};
     const validIds = new Set(sceneIds);
-    if (parsed.mastery && typeof parsed.mastery === 'object' && !Array.isArray(parsed.mastery)) {
+    if (isSameSchema && parsed.mastery && typeof parsed.mastery === 'object' && !Array.isArray(parsed.mastery)) {
       for (const id of Object.keys(parsed.mastery)) {
         if (!validIds.has(id)) continue;
         const lvl = parsed.mastery[id];
@@ -166,7 +177,7 @@ export function loadProgress(sceneIds = [], quizLen = 24) {
     }
 
     const quizAnswers = Array(quizLen).fill(null);
-    if (Array.isArray(parsed.quizAnswers)) {
+    if (isSameSchema && Array.isArray(parsed.quizAnswers)) {
       const nCopy = Math.min(parsed.quizAnswers.length, quizLen);
       for (let i = 0; i < nCopy; i++) {
         const a = parsed.quizAnswers[i];
@@ -231,7 +242,7 @@ function parseStationParam(raw, sceneCount) {
  * Strictly parses whitelisted query and hash parameters.
  * Rejects unvalidated JSON URL state overrides.
  */
-export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
+export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 7) {
   const out = {
     sceneIdx: null,
     beatIdx: null,
@@ -248,6 +259,7 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
     subFull: false,
     quiz: false,
     glossary: false,
+    handbook: null,
     speed: null,
     stateOverrides: {},
   };
@@ -301,7 +313,16 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
   if (q.get('paused') === '1' || q.get('still') === '1' || q.get('still') === 'true') out.paused = true;
   if (q.get('sub') === '1') out.subFull = true;
   if (q.get('quiz') === '1') out.quiz = true;
-  if (q.get('glossary') === '1') out.glossary = true;
+  const hbParam = q.get('handbook');
+  if (hbParam === '1' || hbParam === 'deriv') out.handbook = 'deriv';
+  else if (hbParam === 'cards') out.handbook = 'cards';
+  else if (hbParam === 'glossary') out.handbook = 'glossary';
+  else if (hbParam === 'handbook') out.handbook = 'handbook';
+  if (q.get('glossary') === '1') {
+    out.glossary = true;
+    if (!out.handbook) out.handbook = 'glossary';
+  }
+  if (q.get('notes') === '1' && !out.handbook) out.handbook = 'deriv';
 
   for (const [key, [min, max]] of Object.entries(NUMERIC_ALLOWLIST)) {
     if (!q.has(key)) continue;
@@ -339,7 +360,7 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 10) {
   return out;
 }
 
-export function buildDeepLink({ origin = '', pathname = '/', sceneIdx, beatIdx, lang, view, tour, info, teacher, theatre, tutor, paused, speed, st }) {
+export function buildDeepLink({ origin = '', pathname = '/', sceneIdx, beatIdx, lang, view, tour, info, teacher, theatre, tutor, consoleMode, paused, speed, st }) {
   const q = new URLSearchParams();
   q.set('s', String(sceneIdx));
   if (beatIdx != null) q.set('b', String(beatIdx));
@@ -347,6 +368,7 @@ export function buildDeepLink({ origin = '', pathname = '/', sceneIdx, beatIdx, 
   if (view === 'F' || view === 'NF') q.set('view', view);
   if (tour) q.set('tour', '1');
   if (info === false) q.set('info', '0');
+  if (consoleMode === 'sliders' || consoleMode === 'hidden') q.set('console', consoleMode);
   if (st && typeof st.activePreset === 'string' && /^[a-z0-9_-]{2,40}$/i.test(st.activePreset)) {
     q.set('preset', st.activePreset);
   }
