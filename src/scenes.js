@@ -309,7 +309,8 @@ const S0 = {
       S0._lastKineticPose = null;
     }
 
-    const p = new Plot(c, W, H, -7, 7, -6, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    const b0 = S0.getContentBounds(st);
+    const p = new Plot(c, W, H, Math.min(-7, b0.x0), Math.max(7, b0.x1), Math.min(-6, b0.y0), Math.max(6, b0.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(14, 12);
     p.axes({ label: true });
 
@@ -470,15 +471,16 @@ const S1 = {
       const sY = sliderCtrl({ key: 'y0', label: 'y₀', min: -5, max: 5, step: 0.5, value: st.y0, hardMin: -8, hardMax: 8, onInput: (v) => { st.y0 = v; api.explore(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sX.wrap, sY.wrap));
     }
-    const sAx = sliderCtrl({ key: 'x1', label: 'A.x', min: -5, max: 5, step: 0.5, value: st.x1, hardMin: -6, hardMax: 6, onInput: (v) => { st.x1 = v; api.explore(); } });
-    const sBx = sliderCtrl({ key: 'x2', label: 'B.x', min: -5, max: 5, step: 0.5, value: st.x2, hardMin: -6, hardMax: 6, onInput: (v) => { st.x2 = v; api.explore(); } });
-    const sBy = sliderCtrl({ key: 'y2', label: 'B.y', min: -5, max: 5, step: 0.5, value: st.y2, hardMin: -6, hardMax: 6, onInput: (v) => { st.y2 = v; api.explore(); } });
+    const sAx = sliderCtrl({ key: 'x1', label: 'A.x', min: -5, max: Math.max(6, Math.ceil(st.x1)), step: 0.5, value: st.x1, hardMin: -6, hardMax: 10, onInput: (v) => { st.x1 = v; api.explore(); } });
+    const sBx = sliderCtrl({ key: 'x2', label: 'B.x', min: -5, max: Math.max(6, Math.ceil(st.x2)), step: 0.5, value: st.x2, hardMin: -6, hardMax: 10, onInput: (v) => { st.x2 = v; api.explore(); } });
+    const sBy = sliderCtrl({ key: 'y2', label: 'B.y', min: -5, max: Math.max(6, Math.ceil(st.y2)), step: 0.5, value: st.y2, hardMin: -6, hardMax: 10, onInput: (v) => { st.y2 = v; api.explore(); } });
     return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sBx.wrap, sBy.wrap));
   },
   draw(c, W, H, st, api) {
     bg(c, W, H);
     S1._st = st;
-    const p = new Plot(c, W, H, -6, 7, -5, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    const b1 = S1.getContentBounds(st);
+    const p = new Plot(c, W, H, Math.min(-6, b1.x0), Math.max(7, b1.x1), Math.min(-5, b1.y0), Math.max(6, b1.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(13, 11);
     p.axes({ label: true });
 
@@ -511,7 +513,7 @@ const S1 = {
       p.seg(x1, y1, x2, y1, 'rgba(255,213,138,.45)', { w: 1.5, dash: [5, 4] });
       p.seg(x2, y1, x2, y2, 'rgba(130,196,255,.55)', { w: 1.5, dash: [5, 4] });
       p.rightAngle(x2, y1, { x: -Math.sign(dx), y: 0 }, { x: 0, y: Math.sign(dy) }, PAL.gold, 0.35);
-      p.label(`Δx = ${fmtN(dx)}`, (x1 + x2) / 2, y1, { dy: dy >= 0 ? 15 : -15, align: 'center', size: 11.5, color: PAL.gold });
+      p.label(`Δx = ${fmtN(dx)}`, (x1 + x2) / 2, y1, { dy: dy >= 0 ? 18 : -16, align: 'center', size: 11.5, color: PAL.gold });
       p.label(`Δy = ${fmtN(dy)}`, x2, (y1 + y2) / 2, { dx: dx >= 0 ? 10 : -10, align: dx >= 0 ? 'left' : 'right', size: 11.5, color: PAL.blue });
     }
 
@@ -521,7 +523,7 @@ const S1 = {
       p.tick(mx, my, x2, y2, 1, PAL.green);
     }
     p.dot(mx, my, PAL.green, 5.2, { label: `M(${fmtN(mx)}, ${fmtN(my)})`, dx: -10, dy: -16, align: 'center', size: 11.5, bold: true });
-    p.dot(x1, y1, PAL.gold, 6.8, { label: `A(${fmtN(x1)}, ${fmtN(y1)})`, dx: -8, dy: 18, align: 'center', size: 12, bold: true });
+    p.dot(x1, y1, PAL.gold, 6.8, { label: `A(${fmtN(x1)}, ${fmtN(y1)})`, dx: dx < 0 ? 10 : -10, dy: 18, align: dx < 0 ? 'left' : 'right', size: 12, bold: true });
     p.dot(x2, y2, PAL.blue, 6.8, { label: `B(${fmtN(x2)}, ${fmtN(y2)})`, dx: 10, dy: -16, align: 'center', size: 12, bold: true });
 
     S1._lastPanelRect = panelR(c, W, 62, S1.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
@@ -539,11 +541,11 @@ const S1 = {
       st.x0 = Math.max(-10, Math.min(10, wx));
       st.y0 = Math.max(-8, Math.min(8, wy));
     } else if (id === 'A') {
-      st.x1 = Math.max(-6, Math.min(6, wx));
-      st.y1 = Math.max(-6, Math.min(6, wy));
+      st.x1 = Math.max(-6, Math.min(10, wx));
+      st.y1 = Math.max(-6, Math.min(10, wy));
     } else if (id === 'B') {
-      st.x2 = Math.max(-6, Math.min(6, wx));
-      st.y2 = Math.max(-6, Math.min(6, wy));
+      st.x2 = Math.max(-6, Math.min(10, wx));
+      st.y2 = Math.max(-6, Math.min(10, wy));
     }
   },
 };
@@ -742,11 +744,16 @@ const S2 = {
     S2._st = st;
     const mode = st.mode || 'bisector';
     const params = getLocusParams(st);
+    const b2 = S2.getContentBounds(st);
+    const x0 = Math.min(-6, b2.x0);
+    const x1 = Math.max(7, b2.x1);
+    const y0 = Math.min(-5, b2.y0);
+    const y1 = Math.max(6, b2.y1);
     const kinOn = isKineticActive(st, api);
     let drawPx = st.px;
     let drawPy = st.py;
     if (kinOn) {
-      const pose = M.sampleLocusKineticPose(mode, params, Number.isFinite(api.loopFrac) ? api.loopFrac : 0.25, { x0: -6, x1: 7, y0: -5, y1: 6 });
+      const pose = M.sampleLocusKineticPose(mode, params, Number.isFinite(api.loopFrac) ? api.loopFrac : 0.25, { x0, x1, y0, y1 });
       if (pose && pose.valid && pose.P) {
         drawPx = pose.P.x;
         drawPy = pose.P.y;
@@ -760,7 +767,7 @@ const S2 = {
 
     const res = M.evaluateLocus(mode, { x: drawPx, y: drawPy }, params);
     const linesArr = res.lines || (res.line ? [res.line] : []);
-    const p = new Plot(c, W, H, -6, 7, -5, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    const p = new Plot(c, W, H, x0, x1, y0, y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(13, 11);
     p.axes({ label: true });
 

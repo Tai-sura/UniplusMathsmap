@@ -2373,7 +2373,7 @@ defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with co
       const tl = getTourTimeline(sc.id, lang);
       assert.equal(tl.audioMode, 'speech', `${sc.id}:${lang} must use speech mode`);
       assert.ok(tl.durationSec >= 8, `durationSec too short on ${sc.id}:${lang}`);
-      assert.ok(Array.isArray(tl.cues) && tl.cues.length >= 3, `expected >= 3 cues on ${sc.id}:${lang}`);
+      assert.ok(Array.isArray(tl.cues) && tl.cues.length === 2, `expected exactly 2 story cues on ${sc.id}:${lang}, got ${tl.cues?.length}`);
       assert.equal(tl.cues[0].tStart, 0, `first cue must start at 0 on ${sc.id}:${lang}`);
       approx(tl.cues[tl.cues.length - 1].tEnd, tl.durationSec, 0.01, `last cue must end at durationSec on ${sc.id}:${lang}`);
       const st = sc.init();
@@ -2393,6 +2393,23 @@ defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with co
       }
     }
   }
+  // V5.1 unified hero protagonist continuity: O(3, 4), R=5 × right △ A(0,0), B(6,0), C(0,8)
+  assert.deepEqual(
+    { h: TOUR_TIMELINES.s0.zh.cues[1].set.circH, k: TOUR_TIMELINES.s0.zh.cues[1].set.circK, r: TOUR_TIMELINES.s0.zh.cues[1].set.circR },
+    { h: 3, k: 4, r: 5 },
+    's0 hero circle must be O(3,4), r=5'
+  );
+  const s1c0 = TOUR_TIMELINES.s1.zh.cues[0].set;
+  assert.deepEqual({ x1: s1c0.x1, y1: s1c0.y1, x2: s1c0.x2, y2: s1c0.y2 }, { x1: 6, y1: 0, x2: 0, y2: 8 });
+  assert.equal(Math.hypot(s1c0.x2 - s1c0.x1, s1c0.y2 - s1c0.y1), 10);
+  const s2c0 = TOUR_TIMELINES.s2.zh.cues[0].set;
+  assert.deepEqual({ mode: s2c0.mode, ax: s2c0.locusAx, ay: s2c0.locusAy, bx: s2c0.locusBx, by: s2c0.locusBy }, { mode: 'bisector', ax: 6, ay: 0, bx: 0, by: 8 });
+  const s4c0 = TOUR_TIMELINES.s4.zh.cues[0].set;
+  assert.deepEqual({ D: s4c0.D, E: s4c0.E, F: s4c0.F }, { D: -6, E: -8, F: 0 });
+  const s5c1 = TOUR_TIMELINES.s5.zh.cues[1].set;
+  assert.deepEqual({ phase: s5c1.phase, rtB: s5c1.rtB, rtC: s5c1.rtC }, { phase: 'incircle', rtB: 6, rtC: 8 });
+  const s6c0 = TOUR_TIMELINES.s6.zh.cues[0].set;
+  assert.deepEqual({ ax: s6c0.ax, ay: s6c0.ay, bx: s6c0.bx, by: s6c0.by, cx: s6c0.cx, cy: s6c0.cy }, { ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8 });
 });
 
 // MAT-091: V4.6 parseRichMathRuns AST, toPlainMathText flattening, HKDSE vertical proofs & UI_TEXT keys

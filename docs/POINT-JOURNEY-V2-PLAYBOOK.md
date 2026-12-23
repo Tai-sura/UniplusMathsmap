@@ -4,6 +4,8 @@
 >
 > **V5.0 Upgrade Summary (from backup tag `v4.6-10station`, synced to `Mathsmap` PR #17)**: Narrowed to 7 `1:1` equal-aspect pure-geometry stations (`s0` 點（圓心）, `s1` 多一點（連線）, `s2` 軌跡 Locus — 4 core types without Parabola/Apollonius, `s3` 斜線（關係）, `s4` 圓方程, `s5` 直徑出圓／內圓 incl. `analyzeRightTriangleCircles`, `s6` 四心), unified 2-row `#console-deck` + `⚙ #options-popover`, unified 4-tab `#handbook-modal` (`deriv`/`cards`/`glossary`/`handbook`), storage schema **v5** (`uniplus_mathsmap_v5_progress`), **20 MC + 4 Paper 1 LQs**, **12 DSE cards**, **5 `LOCUS_QUICK_REF` rows**, **7 `speech`-mode tour timelines**, and **92/92 math tests** (`MAT-001`..`MAT-092`).
 >
+> **V5.1 Story Tour Update**: Streamlined guided tour to **14 bilingual cues (7 × 2, ~74.5s)** connected by one hero circle `O(3, 4), R = 5` and one `6–8–10` right triangle `A(0, 0), B(6, 0), C(0, 8)` with dynamic `getContentBounds` framing on `s0`–`s2`; all side-cases & exam traps stay in Free Lab scenarios.
+>
 > **Baseline Preservation Rule**: Never modify or delete `一個點嘅旅程.html` (V1 baseline), `3D-EAR-AI-AGENT-REFERENCE.md`, `3d-eye-simulator-playbook.md`, or `PROJECTILE_MOTION_PLAYBOOK.md`.
 
 ---
