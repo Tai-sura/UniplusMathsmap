@@ -1,6 +1,8 @@
-# Uni+《一個點嘅旅程》V4.6 Interactive Mathsmap Playbook
+# Uni+《一個點嘅旅程》V5.0 Interactive Mathsmap Playbook
 
-> **Document Purpose**: End-to-end engineering, curriculum, QA, and deployment playbook for **Uni+《一個點嘅旅程》(`Mathsmap`) V4.6** — built on the Uni+ Interactive STEM Learning Engine V2.1 contract.
+> **Document Purpose**: End-to-end engineering, curriculum, QA, and deployment playbook for **Uni+《一個點嘅旅程》(`UniplusMathsmap`) V5.0** — 7-station pure coordinate geometry focus (`1A + 2B`) and Calm Minimal UI, built on the Uni+ Interactive STEM Learning Engine V2.1 contract.
+>
+> **V5.0 Upgrade Summary (from backup tag `v4.6-10station`, synced to `Mathsmap` PR #17)**: Narrowed to 7 `1:1` equal-aspect pure-geometry stations (`s0` 點（圓心）, `s1` 多一點（連線）, `s2` 軌跡 Locus — 4 core types without Parabola/Apollonius, `s3` 斜線（關係）, `s4` 圓方程, `s5` 直徑出圓／內圓 incl. `analyzeRightTriangleCircles`, `s6` 四心), unified 2-row `#console-deck` + `⚙ #options-popover`, unified 4-tab `#handbook-modal` (`deriv`/`cards`/`glossary`/`handbook`), storage schema **v5** (`uniplus_mathsmap_v5_progress`), **20 MC + 4 Paper 1 LQs**, **12 DSE cards**, **5 `LOCUS_QUICK_REF` rows**, **7 `speech`-mode tour timelines**, and **92/92 math tests** (`MAT-001`..`MAT-092`).
 >
 > **Baseline Preservation Rule**: Never modify or delete `一個點嘅旅程.html` (V1 baseline), `3D-EAR-AI-AGENT-REFERENCE.md`, `3d-eye-simulator-playbook.md`, or `PROJECTILE_MOTION_PLAYBOOK.md`.
 

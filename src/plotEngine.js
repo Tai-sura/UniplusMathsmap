@@ -1248,13 +1248,20 @@ export class Plot {
   }
 
   rightAngle(vx, vy, u, v, color = PAL.green, sizeWorld = 0.45) {
+    const lu = Math.hypot(u.x, u.y);
+    const lv = Math.hypot(v.x, v.y);
+    if (lu < 1e-9 || lv < 1e-9) return;
+    const ux = u.x / lu;
+    const uy = u.y / lu;
+    const vxU = v.x / lv;
+    const vyU = v.y / lv;
     const c = this.c;
     const pxSize = Math.max(9, Math.min(18, sizeWorld * this.sx));
     const sX = pxSize / Math.max(1e-9, this.sx);
     const sY = pxSize / Math.max(1e-9, this.sy);
-    const p1 = { x: vx + u.x * sX, y: vy + u.y * sY };
-    const p2 = { x: p1.x + v.x * sX, y: p1.y + v.y * sY };
-    const p3 = { x: vx + v.x * sX, y: vy + v.y * sY };
+    const p1 = { x: vx + ux * sX, y: vy + uy * sY };
+    const p2 = { x: p1.x + vxU * sX, y: p1.y + vyU * sY };
+    const p3 = { x: vx + vxU * sX, y: vy + vyU * sY };
     c.save();
     c.beginPath();
     c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);

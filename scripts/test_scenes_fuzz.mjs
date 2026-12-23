@@ -1,4 +1,4 @@
-// Node runtime fuzz & dynamic-bounds regression test across all 10 UniplusMathsmap scenes.
+// Node runtime fuzz & dynamic-bounds regression test across all 7 V5.0 UniplusMathsmap scenes.
 import { SCENES } from '../src/scenes.js';
 
 function mkCtx() {
@@ -88,19 +88,10 @@ function collectRanges(node, out = []) {
   return out;
 }
 
-function collectSubBtns(node, out = []) {
-  if (!node || typeof node !== 'object') return out;
-  if (node.tagName === 'BUTTON' && node.dataset?.s6Subpreset) out.push(node);
-  if (Array.isArray(node.children)) {
-    for (const ch of node.children) collectSubBtns(ch, out);
-  }
-  return out;
-}
-
 function mkApi(st) {
   return {
     get st() { return st; },
-    lang: 'zh-HK',
+    lang: 'zh',
     teacherMode: false,
     set(k, v) { st[k] = v; },
     explore() {},
@@ -117,50 +108,79 @@ function mkApi(st) {
 const failures = [];
 let slidersTested = 0;
 let rendersTested = 0;
+let optionsTested = 0;
 let outOfRange = 0;
 
 function runFrameCheck(sc, st, label) {
-  for (const kDemo of [false, true]) {
-    st.kineticDemo = kDemo;
-    for (const loopFrac of [0, 0.25, 0.5, 0.75, 0.99]) {
-      try {
-        if (sc.getTelemetry) sc.getTelemetry(st, 'zh-HK', { teacherMode: false });
-        if (sc.getContentBounds) sc.getContentBounds(st);
-        sc.render(mkCtx(), 1440, 800, st, 2.5, 'zh-HK', {
-          teacherMode: false,
-          showInfo: true,
-          loopFrac,
-          playing: true,
-          isUserDraggingMath: false,
-          reducedMotion: false,
-          view: { zoom: 1, panX: 0, panY: 0, autoFit: false, expanded: true },
-        });
-        rendersTested += 1;
-      } catch (e) {
-        failures.push({
-          where: `${label} kDemo=${kDemo} loop=${loopFrac}`,
-          err: `${e.name}: ${e.message}`,
-          stack: (e.stack || '').split('\n')[1]?.trim(),
-        });
+  for (const lang of ['zh', 'en']) {
+    for (const kDemo of [false, true]) {
+      st.kineticDemo = kDemo;
+      for (const loopFrac of [0, 0.25, 0.5, 0.75, 0.99]) {
+        try {
+          if (sc.getTelemetry) {
+            const tele = sc.getTelemetry(st, lang, { teacherMode: false });
+            if (!Array.isArray(tele) || tele.length > 3) {
+              failures.push({ where: `${label} telemetry(${lang})`, err: `Expected 1..3 lines, got ${tele?.length}` });
+            }
+          }
+          if (sc.getContentBounds) {
+            const b = sc.getContentBounds(st);
+            if (!b || !Number.isFinite(b.x0) || !Number.isFinite(b.x1) || !Number.isFinite(b.y0) || !Number.isFinite(b.y1)) {
+              failures.push({ where: `${label} bounds`, err: `Invalid bounds ${JSON.stringify(b)}` });
+            }
+          }
+          sc.render(mkCtx(), 1440, 800, st, 2.5, lang, {
+            teacherMode: false,
+            showInfo: true,
+            loopFrac,
+            playing: true,
+            isUserDraggingMath: false,
+            reducedMotion: false,
+            view: { zoom: 1, panX: 0, panY: 0 },
+          });
+          if (!sc._p || Math.abs(sc._p.sx - sc._p.sy) > 1e-4) {
+            failures.push({ where: `${label} aspect(${lang})`, err: `Unequal aspect sx=${sc._p?.sx} sy=${sc._p?.sy}` });
+          }
+          rendersTested += 1;
+        } catch (e) {
+          failures.push({
+            where: `${label} ${lang} kDemo=${kDemo} loop=${loopFrac}`,
+            err: `${e.name}: ${e.message}`,
+            stack: (e.stack || '').split('\n')[1]?.trim(),
+          });
+        }
       }
     }
   }
 }
 
-// 1. Sweep all 10 scenes x presets x modes x S6 sub-presets x all slider extreme values
+// 1. Sweep all 7 scenes x unified scenarios x sliders x extreme values
 for (const sc of SCENES) {
   const configs = [{ name: 'init', apply: () => {} }];
-  for (const pr of sc.presets || []) {
-    configs.push({ name: `preset:${pr.id}`, apply: (st) => Object.assign(st, pr.vals) });
-  }
-  for (const m of sc.modes || []) {
-    configs.push({ name: `mode:${m.id}`, apply: (st) => m.apply(st) });
+  for (const pr of sc.scenarios || sc.presets || []) {
+    configs.push({ name: `scenario:${pr.id}`, apply: (st) => Object.assign(st, pr.vals) });
   }
 
   for (const cfg of configs) {
     const st = sc.init();
     cfg.apply(st);
     const label = `${sc.id}/${cfg.name}`;
+
+    // Test scene-specific options popover items
+    if (typeof sc.getOptions === 'function') {
+      const api = mkApi(st);
+      const opts = sc.getOptions(st, 'zh', api) || [];
+      for (const opt of opts) {
+        optionsTested += 1;
+        try {
+          if (typeof opt.onToggle === 'function') opt.onToggle();
+          if (typeof opt.onToggle === 'function') opt.onToggle();
+        } catch (e) {
+          failures.push({ where: `${label} opt[${opt.id}]`, err: `${e.name}: ${e.message}` });
+        }
+      }
+    }
+
     let root;
     try {
       root = sc.buildLabControls ? sc.buildLabControls(mkApi(st)) : null;
@@ -203,49 +223,34 @@ for (const sc of SCENES) {
   }
 }
 
-// 2. Sweep S6 sub-presets explicitly
-{
-  const s6 = SCENES.find((s) => s.id === 's6');
-  for (const m of s6.modes) {
-    const stBase = s6.init();
-    m.apply(stBase);
-    const root = s6.buildLabControls(mkApi(stBase));
-    const subs = collectSubBtns(root);
-    for (const btn of subs) {
-      const st = s6.init();
-      m.apply(st);
-      const r2 = s6.buildLabControls(mkApi(st));
-      const b2 = collectSubBtns(r2).find((x) => x.dataset.s6Subpreset === btn.dataset.s6Subpreset);
-      if (b2 && typeof b2.onclick === 'function') {
-        b2.onclick();
-        runFrameCheck(s6, st, `s6/sub:${btn.dataset.s6Subpreset}`);
-      }
-    }
-  }
-}
-
-// 3. Explicit degenerate geometric states (crash immunity)
+// 2. Explicit degenerate geometric states (crash immunity across s0..s6)
 const degenCases = [
-  ['s6', { mode: 'bisector', locusAx: 6, locusAy: 2, locusBx: 6, locusBy: 2, px: 3, py: 4 }],
-  ['s6', { mode: 'diameter', locusAx: 6, locusAy: 2, locusBx: 6, locusBy: 2, px: 3, py: 4 }],
-  ['s6', { mode: 'diameter', locusAx: 0, locusAy: 2, locusBx: 0, locusBy: 2, px: 0, py: 2 }],
-  ['s6', { mode: 'apollonius', locusAx: 0, locusAy: 2, locusBx: 0, locusBy: 2, locusRatio: 2, px: 3, py: 4 }],
-  ['s6', { mode: 'apollonius', locusAx: 0, locusAy: 2, locusBx: 6, locusBy: 2, locusRatio: 1, px: 3, py: 4 }],
-  ['s6', { mode: 'parabola', locusFocusX: 3, locusFocusY: 2, locusDirK: 2, px: 3, py: 4 }],
-  ['s6', { mode: 'midline', locusC1: 2, locusC2: 2, locusM: 0.5, px: 3, py: 4 }],
-  ['s6', { mode: 'circle', locusR: 0, locusAx: 0, locusAy: 0, px: 0, py: 0 }],
-  ['s6', { mode: 'angle', locusAngleDeg: 0, px: 1, py: 1 }],
-  ['s6', { mode: 'angle', locusAngleDeg: 180, px: 1, py: 1 }],
-  ['s7', { mode: 'general', leadCoeff: 0, D: -6, E: -8, F: 0 }],
-  ['s7', { mode: 'chord2017', chordAngA: 1.0, chordAngB: 1.0 }],
-  ['s7', { mode: 'tangent2024', extX: 2, extY: -1, extUx: 2, extUy: -1 }],
-  ['s8', { ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 0 }],
-  ['s8', { ax: 0, ay: 0, bx: 0, by: 0, cx: 3, cy: 4 }],
-  ['s3', { mode: 'garden', phase: 'garden', fenceLen: 12, x: 14 }],
-  ['s3', { mode: 'vertex', phase: 'vertex', a: 0, h: 2, k: 3 }],
-  ['s2', { phase: 'twopoint', x1: 2, y1: 3, x2: 2, y2: 3 }],
-  ['s2', { phase: 'perp', m1: 0, m2: 0 }],
-  ['s1', { m1: 0, c1: 2, m2: 0, c2: 2 }],
+  ['s0', { phase: 'check', circH: 0, circK: 0, circR: 0, px: 0, py: 0 }],
+  ['s1', { phase: 'line', x1: 2, y1: 3, x2: 2, y2: 3 }],
+  ['s1', { phase: 'hv', x0: 0, y0: 0 }],
+  ['s2', { mode: 'bisector', locusAx: 4, locusAy: 2, locusBx: 4, locusBy: 2, px: 3, py: 4 }],
+  ['s2', { mode: 'midline', locusC1: 2, locusC2: 2, locusM: 0.5, px: 3, py: 4 }],
+  ['s2', { mode: 'parallel', locusD: 0, locusM: 0, locusRefK: 2, px: 0, py: 2 }],
+  ['s2', { mode: 'angle', locusAngleDeg: 0, px: 1, py: 1 }],
+  ['s2', { mode: 'angle', locusAngleDeg: 180, px: 1, py: 1 }],
+  ['s3', { phase: 'intersect', m1: 1, c1: 2, m2: 1, c2: 2 }],
+  ['s3', { phase: 'perp', m1: 0, m2: 0 }],
+  ['s3', { phase: 'foot', m1: 0, c1: 2, px: 2, py: 2 }],
+  ['s4', { phase: 'general', leadCoeff: 0, D: -6, E: -8, F: 0 }],
+  ['s4', { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 25 }],
+  ['s4', { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 35 }],
+  ['s4', { phase: 'line', lineKind: 'vertical', xVert: 5 }],
+  ['s4', { phase: 'line', lineKind: 'slope', lineM: 0, lineB: 5 }],
+  ['s5', { phase: 'thales', locusAx: 0, locusAy: 0, locusBx: 0, locusBy: 0, px: 0, py: 0 }],
+  ['s5', { phase: 'concyclic', extUx: 3, extUy: 2 }],
+  ['s5', { phase: 'chord', chordAngA: 1.0, chordAngB: 1.0 }],
+  ['s5', { phase: 'incircle', rtB: 0, rtC: 0 }],
+  ['s6', { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 0 }],
+  ['s6', { phase: 'free', ax: 0, ay: 0, bx: 0, by: 0, cx: 3, cy: 4 }],
+  ['s6', { phase: 'construct', active: 'O', constrStep: 1 }],
+  ['s6', { phase: 'construct', active: 'I', constrStep: 4 }],
+  ['s6', { phase: 'construct', active: 'G', constrStep: 6 }],
+  ['s6', { phase: 'construct', active: 'H', constrStep: 7 }],
 ];
 for (const [id, patch] of degenCases) {
   const sc = SCENES.find((s) => s.id === id);
@@ -253,86 +258,12 @@ for (const [id, patch] of degenCases) {
   runFrameCheck(sc, st, `DEGEN:${id}:${JSON.stringify(patch)}`);
 }
 
-// 4. Targeted dynamic-bounds & coincident-guard assertions
-{
-  // S3: Fence P 24 -> 40 -> 12 updates Width x max & clamps st.x & --pct
-  const s3 = SCENES.find((s) => s.id === 's3');
-  const st = s3.init();
-  const root = s3.buildLabControls(mkApi(st));
-  const ranges = collectRanges(root);
-  const sX = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('闊度 x'));
-  const sFence = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('總圍欄 P'));
-  if (!sX || !sFence) {
-    failures.push({ where: 'assert:s3', err: 'Missing S3 sliders' });
-  } else {
-    sFence.value = '40'; sFence.dispatch('input');
-    if (Number(sX.max) < 22) failures.push({ where: 'assert:s3', err: `Expected sX.max >= 22, got ${sX.max}` });
-    sX.value = '18'; sX.dispatch('input');
-    sFence.value = '12'; sFence.dispatch('input');
-    if (Number(sX.max) !== 13) failures.push({ where: 'assert:s3', err: `Expected sX.max === 13, got ${sX.max}` });
-    if (st.x !== 13) failures.push({ where: 'assert:s3', err: `Expected clamped st.x === 13, got ${st.x}` });
-    if (sX.style.getPropertyValue('--pct') !== '100%') {
-      failures.push({ where: 'assert:s3', err: `Expected --pct === 100%, got ${sX.style.getPropertyValue('--pct')}` });
-    }
-  }
-}
-{
-  // S0: Plan A=80, BaseB=700, Plan B=60 => break-even 35 GB => Usage x max >= 35
-  const s0 = SCENES.find((s) => s.id === 's0');
-  const st = s0.init();
-  const root = s0.buildLabControls(mkApi(st));
-  const ranges = collectRanges(root);
-  const sX = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('用量 x'));
-  const sA = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('Plan A'));
-  const sBase = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('月費'));
-  const sB = ranges.find((r) => (r['aria-label'] || r.getAttribute('aria-label')).includes('Plan B 每'));
-  sA.value = '80'; sA.dispatch('input');
-  sBase.value = '700'; sBase.dispatch('input');
-  sB.value = '60'; sB.dispatch('input');
-  if (Number(sX.max) < 35) failures.push({ where: 'assert:s0', err: `Expected sX.max >= 35, got ${sX.max}` });
-}
-{
-  // S6: diameter sliding B.x onto A.x=0 guards B !== A and telemetry stays valid
-  const s6 = SCENES.find((s) => s.id === 's6');
-  const st = s6.init();
-  Object.assign(st, s6.presets.find((p) => p.id === 's6-diameter').vals);
-  const root = s6.buildLabControls(mkApi(st));
-  const sBx = collectRanges(root).find((r) => (r['aria-label'] || r.getAttribute('aria-label')) === 'B.x');
-  sBx.value = '0'; sBx.dispatch('input');
-  if (Math.hypot(st.locusBx - st.locusAx, st.locusBy - st.locusAy) < 0.49) {
-    failures.push({ where: 'assert:s6-diameter', err: `B coincided with A: (${st.locusBx},${st.locusBy})` });
-  }
-  const tel = s6.getTelemetry(st, 'zh-HK', {});
-  if (!tel.some((l) => l.t.includes('excl. A,B') || l.t.includes('除 A, B'))) {
-    failures.push({ where: 'assert:s6-diameter', err: `Unexpected telemetry: ${JSON.stringify(tel)}` });
-  }
-}
-{
-  // S7: chord2017 max === 6.28 and slider guard prevents angA === angB
-  const s7 = SCENES.find((s) => s.id === 's7');
-  const st = s7.init();
-  Object.assign(st, s7.presets.find((p) => p.id === 's7-chord-2017').vals);
-  const root = s7.buildLabControls(mkApi(st));
-  const sA = collectRanges(root).find((r) => (r['aria-label'] || r.getAttribute('aria-label')) === 'θ_A');
-  if (Number(sA.max) !== 6.28) failures.push({ where: 'assert:s7-chord', err: `Expected θ_A max 6.28, got ${sA.max}` });
-  sA.value = String(st.chordAngB); sA.dispatch('input');
-  if (Math.abs(st.chordAngA - st.chordAngB) < 0.14) {
-    failures.push({ where: 'assert:s7-chord', err: `θ_A collided with θ_B: ${st.chordAngA} vs ${st.chordAngB}` });
-  }
-}
-{
-  // S8: presets restore showAll: 1 after s8-2019-incentre
-  const s8 = SCENES.find((s) => s.id === 's8');
-  const st = s8.init();
-  Object.assign(st, s8.presets.find((p) => p.id === 's8-2019-incentre').vals);
-  Object.assign(st, s8.presets.find((p) => p.id === 's8-right').vals);
-  if (st.showAll !== 1) failures.push({ where: 'assert:s8-showAll', err: `Expected showAll === 1, got ${st.showAll}` });
-}
-
 const ok = failures.length === 0;
 console.log(JSON.stringify({
   ok,
+  scenes: SCENES.length,
   slidersTested,
+  optionsTested,
   rendersTested,
   outOfRange,
   failuresCount: failures.length,

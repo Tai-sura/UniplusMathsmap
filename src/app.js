@@ -1,5 +1,5 @@
 /**
- * Uni+ `一個點嘅旅程` V3 — Application Controller
+ * Uni+ `一個點嘅旅程` V5.0 — 7-Station Pure Geometry Application Controller
  * Integrates SSOT `mathEngine.js`, equal-aspect `PlotEngine`, `SessionStateStack`,
  * whitelisted URL query params, Bilingual Glossary/Quiz/Routes, Audio-Master 3-clock engine,
  * Mobile Theatre Mode, and Teacher Mode.
@@ -56,13 +56,19 @@ export function initApp() {
   const tourExitBtn = $('btn-tour-exit');
   const dockPills1 = $('dock-pills-1');
   const dockPills2 = $('dock-pills-2');
-  const dockPills3 = $('dock-pills-3');
   const dockTag1 = $('dock-tag-1');
   const dockTag2 = $('dock-tag-2');
-  const dockTag3 = $('dock-tag-3');
   const loopScrub = $('loop-scrub');
   const loopBadge = $('loop-badge');
-  const perspectiveGroup = $('perspective-group');
+  const handbookBtn = $('btn-handbook');
+  const handbookModal = $('handbook-modal');
+  const handbookTabsEl = $('handbook-tabs');
+  const handbookBodyEl = $('handbook-body');
+  const handbookTitleEl = $('handbook-title');
+  const handbookCloseBtn = $('btn-handbook-close');
+  const optionsBtn = $('btn-options');
+  const optionsBtnLbl = $('options-btn-lbl');
+  const optionsPopover = $('options-popover');
   const sceneInfoEl = $('sceneinfo');
   const playBtn = $('btn-play');
   const speedBtn = $('btn-speed');
@@ -75,7 +81,7 @@ export function initApp() {
   const stack = new SessionStateStack();
   const audioEngine = new TourAudioEngine();
   const tutor = new TutorController();
-  const KINETIC_SCENE_IDS = new Set(['s2', 's6', 's7', 's8']);
+  const KINETIC_SCENE_IDS = new Set(['s0', 's2', 's3', 's4', 's5', 's6']);
 
   const UI_ICONS = {
     tour: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
@@ -160,7 +166,6 @@ export function initApp() {
     voiceOn: false,
     tourMode: false,
     tourTime: 0,
-    viewFilter: 'all',
     showInfo: true,
     loopTime: 0,
     loopDuration: 8.0,
@@ -188,7 +193,8 @@ export function initApp() {
     quizHintOpen: Array(QUIZ_BANK.length).fill(false),
     longHintOpen: Array(LONG_QUESTIONS.length).fill(false),
     longAnsOpen: Array(LONG_QUESTIONS.length).fill(false),
-    notesTab: 'deriv',
+    handbookTab: 'deriv',
+    optionsOpen: false,
     notesLocusType: null,
     _stopMiniLoop: null,
     curFill: null,
@@ -211,19 +217,13 @@ export function initApp() {
     return (UI_TEXT[E.lang] && UI_TEXT[E.lang][key]) || UI_TEXT.zh[key] || key;
   }
 
-  function matchesViewFilter(sc, filter = E.viewFilter) {
-    if (!sc) return false;
-    if (filter === 'all') return true;
-    if (sc.level === 'ALL') return true;
-    return sc.level === filter;
-  }
-
-  function findNextMatchingScene(fromIdx, delta = 1) {
-    const step = delta >= 0 ? 1 : -1;
-    for (let idx = fromIdx + step; idx >= 0 && idx < SCENES.length; idx += step) {
-      if (matchesViewFilter(SCENES[idx])) return idx;
-    }
-    return -1;
+  function findSceneIdxForPreset(presetId) {
+    if (!presetId) return 2;
+    const idx = SCENES.findIndex((sc) =>
+      (Array.isArray(sc.scenarios) && sc.scenarios.some((pr) => pr.id === presetId))
+      || (Array.isArray(sc.presets) && sc.presets.some((pr) => pr.id === presetId))
+    );
+    return idx >= 0 ? idx : 2;
   }
 
   function syncInternalUrl() {
@@ -232,8 +232,7 @@ export function initApp() {
       const q = new URLSearchParams(window.location.search || '');
       q.set('s', String(E.sceneIdx));
       q.set('lang', E.lang === 'en' ? 'en' : 'zh-HK');
-      if (E.viewFilter === 'F' || E.viewFilter === 'NF') q.set('view', E.viewFilter);
-      else q.delete('view');
+      q.delete('view');
       if (E.st && typeof E.st.activePreset === 'string' && /^[a-z0-9_-]{2,40}$/i.test(E.st.activePreset)) {
         q.set('preset', E.st.activePreset);
       } else {
@@ -662,11 +661,19 @@ export function initApp() {
     return [title, hint].filter(Boolean).join('. ');
   }
 
+  function isAnyModalOpen() {
+    return Boolean(
+      (quizModal && quizModal.classList.contains('open'))
+      || (handbookModal && handbookModal.classList.contains('open'))
+    );
+  }
+
   function preloadNextStationVoice() {
-    if (!E.voiceOn || !E.tourMode) return;
-    let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-    if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
-    if (nextIdx >= 0 && nextIdx !== E.sceneIdx) {
+    if (!E.voiceOn || !E.tourMode || !E.sc) return;
+    const tl = getTourTimeline(E.sc.id, E.lang);
+    if (tl && tl.audioMode === 'speech') return;
+    const nextIdx = (E.sceneIdx + 1) % SCENES.length;
+    if (nextIdx !== E.sceneIdx) {
       const trackGroup = E.lang === 'en' ? 'tour_en' : 'tour_zh';
       audioEngine.preloadTrack(trackGroup, nextIdx);
     }
@@ -681,8 +688,19 @@ export function initApp() {
   }
 
   function playStationVoice({ startFrac = 0 } = {}) {
-    if (!E.voiceOn || !E.sc || E.teacherMode) return;
-    if (quizModal.classList.contains('open') || glossaryModal.classList.contains('open') || notesModal.classList.contains('open')) return;
+    if (!E.voiceOn || !E.sc || E.teacherMode || isAnyModalOpen()) return;
+    const tl = getTourTimeline(E.sc.id, E.lang);
+    if (tl && tl.audioMode === 'speech') {
+      const cues = tl.cues || [];
+      const cue = cues[Math.max(0, Math.min(cues.length - 1, E.beatIdx))];
+      const rawTxt = (cue && cue.subtitle) || E.subFull || (E.sc.title && (E.sc.title[E.lang] || E.sc.title.zh)) || '';
+      const plainTxt = M.toPlainMathText(String(rawTxt).replace(/\[\[|\]\]/g, ''));
+      if (plainTxt) {
+        audioEngine.stop();
+        audioEngine.speakFallback(plainTxt, { lang: E.lang, rate: E.speed });
+      }
+      return;
+    }
     const trackGroup = E.lang === 'en' ? 'tour_en' : 'tour_zh';
     const expectedScene = E.sceneIdx;
     const cleanFrac = Math.max(0, Math.min(1, Number(startFrac) || 0));
@@ -708,22 +726,10 @@ export function initApp() {
   }
 
   function playTutorVoice() {
-    if (!E.voiceOn || !E.sc) return;
-    if (quizModal.classList.contains('open') || glossaryModal.classList.contains('open') || notesModal.classList.contains('open')) return;
+    if (!E.voiceOn || !E.sc || isAnyModalOpen()) return;
     const fallback = getTutorVoiceText();
-    if (E.lang === 'zh') {
-      audioEngine.playChannel({
-        channel: 'tutor',
-        trackGroup: 'tutor_zh',
-        sceneIdx: E.sceneIdx,
-        lang: 'zh',
-        fallbackText: fallback,
-        rate: E.speed,
-      });
-    } else {
-      audioEngine.stop();
-      audioEngine.speakFallback(fallback, { lang: 'en', rate: E.speed });
-    }
+    audioEngine.stop();
+    audioEngine.speakFallback(fallback, { lang: E.lang, rate: E.speed });
   }
 
   function setFeedback(msg, kind) {
@@ -757,43 +763,18 @@ export function initApp() {
       langBtn.removeAttribute('title');
       langBtn.setAttribute('aria-label', tUi('btnLangAria'));
     }
-    if (perspectiveGroup) {
-      const viewFullMap = { all: tUi('viewAll'), F: tUi('viewF'), NF: tUi('viewNF') };
-      const viewShortMap = { all: tUi('viewAllShort'), F: tUi('viewFShort'), NF: tUi('viewNFShort') };
-      perspectiveGroup.querySelectorAll('[data-view]').forEach((btn) => {
-        const vk = btn.dataset.view;
-        const fullSp = btn.querySelector('.vw-full');
-        const shortSp = btn.querySelector('.vw-short');
-        if (fullSp && viewFullMap[vk]) fullSp.textContent = viewFullMap[vk];
-        if (shortSp && viewShortMap[vk]) shortSp.textContent = viewShortMap[vk];
-        if (!fullSp && !shortSp && viewFullMap[vk]) btn.textContent = viewFullMap[vk];
-        const on = vk === E.viewFilter;
-        btn.classList.toggle('on', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-    }
     if (tourBtn) {
       setIconBtn(tourBtn, 'tour', tUi('icoTour'), E.tourMode ? tUi('tourBtnOn') : tUi('tourBtnOff'), { ariaLabel: tUi('btnTourAria') });
       tourBtn.classList.toggle('on', E.tourMode);
       tourBtn.setAttribute('aria-pressed', E.tourMode ? 'true' : 'false');
     }
+    if (handbookBtn) {
+      setIconBtn(handbookBtn, 'notes', tUi('icoHandbook'), tUi('handbookBtn'), { ariaLabel: tUi('btnHandbookAria') });
+    }
     const quizBtnEl = $('btn-quiz');
     if (quizBtnEl) {
-      setIconBtn(quizBtnEl, 'quiz', tUi('icoQuiz'), tUi('quizBtn'), { badge: '29', ariaLabel: tUi('btnQuizAria') });
-    }
-    const notesBtnEl = $('btn-notes');
-    if (notesBtnEl) {
-      setIconBtn(notesBtnEl, 'notes', tUi('icoNotes'), tUi('notesBtn'), { ariaLabel: tUi('btnNotesAria') });
-    }
-    const glossaryBtnEl = $('btn-glossary');
-    if (glossaryBtnEl) {
-      setIconBtn(glossaryBtnEl, 'glossary', tUi('icoGlossary'), tUi('glossaryBtn'), { ariaLabel: tUi('btnGlossaryAria') });
-    }
-    const teacherBtnEl = $('btn-teacher');
-    if (teacherBtnEl) {
-      setIconBtn(teacherBtnEl, 'teacher', tUi('icoTeacher'), E.teacherMode ? tUi('teacherOn') : tUi('teacherOff'), { ariaLabel: tUi('btnTeacherAria') });
-      teacherBtnEl.classList.toggle('on', E.teacherMode);
-      teacherBtnEl.setAttribute('aria-pressed', E.teacherMode ? 'true' : 'false');
+      const totalQ = QUIZ_BANK.length + LONG_QUESTIONS.length;
+      setIconBtn(quizBtnEl, 'quiz', tUi('icoQuiz'), tUi('quizBtn'), { badge: String(totalQ), ariaLabel: tUi('btnQuizAria') });
     }
     const theatreBtnEl = $('btn-theatre');
     if (theatreBtnEl) {
@@ -815,19 +796,9 @@ export function initApp() {
     }
     if (dockTag1) dockTag1.textContent = tUi('dockRow1Tag');
     if (dockTag2) dockTag2.textContent = tUi('dockRow2Tag');
-    if (dockTag3) dockTag3.textContent = tUi('dockRow3Tag');
-    const infoLayerBtn = $('btn-layer-info');
-    if (infoLayerBtn) {
-      infoLayerBtn.textContent = E.showInfo ? tUi('layerInfoOn') : tUi('layerInfoOff');
-      infoLayerBtn.classList.toggle('on', E.showInfo);
-      infoLayerBtn.setAttribute('aria-pressed', E.showInfo ? 'true' : 'false');
-    }
-    const dynTutorBtn = $('btn-tutor');
-    if (dynTutorBtn) {
-      dynTutorBtn.textContent = E.tutorEnabled ? tUi('tutorOn') : tUi('tutorOff');
-      dynTutorBtn.classList.toggle('on', E.tutorEnabled);
-      dynTutorBtn.setAttribute('aria-pressed', E.tutorEnabled ? 'true' : 'false');
-    }
+    if (optionsBtnLbl) optionsBtnLbl.textContent = tUi('optionsBtn');
+    if (optionsBtn) optionsBtn.setAttribute('aria-label', tUi('optionsAria'));
+    if (E.optionsOpen) renderOptionsPopover();
     if (stageZoomEl) stageZoomEl.setAttribute('aria-label', tUi('zoomGroupAria'));
     if (zoomToggleBtn) zoomToggleBtn.setAttribute('aria-label', tUi('zoomToggleAria'));
     if (zoomOutBtn) { zoomOutBtn.setAttribute('aria-label', tUi('zoomOut')); zoomOutBtn.title = `${tUi('zoomOut')} (−)`; }
@@ -839,8 +810,6 @@ export function initApp() {
       zoomFitBtn.title = tUi('zoomFitTip');
     }
     E._lastZoomKey = '';
-    const dynResetBtn = $('btn-reset');
-    if (dynResetBtn) dynResetBtn.textContent = tUi('resetBtn');
     if (speedBtn) {
       speedBtn.textContent = `${E.speed}×`;
       speedBtn.setAttribute('data-tip', tUi('speedLabel'));
@@ -876,20 +845,15 @@ export function initApp() {
     });
     const resetProgBtn = $('btn-quiz-reset-progress');
     if (resetProgBtn) resetProgBtn.textContent = tUi('resetProgressBtn');
-    const glossaryCloseBtn = $('btn-glossary-close');
-    if (glossaryCloseBtn) glossaryCloseBtn.textContent = tUi('glossaryClose');
+    if (handbookTitleEl) handbookTitleEl.textContent = tUi('handbookTitle');
+    if (handbookCloseBtn) handbookCloseBtn.textContent = tUi('handbookClose');
     const theatreExitBtn = $('btn-theatre-exit');
     if (theatreExitBtn) {
       theatreExitBtn.textContent = tUi('theatreExit');
       theatreExitBtn.setAttribute('aria-label', tUi('theatreExitAria'));
     }
-    [
-      ['perspective-group', 'perspectiveAria'],
-      ['lab-dock', 'labDockAria'],
-    ].forEach(([id, key]) => {
-      const el = $(id);
-      if (el) el.setAttribute('aria-label', tUi(key));
-    });
+    const dockEl = $('lab-dock');
+    if (dockEl) dockEl.setAttribute('aria-label', tUi('labDockAria'));
     const utilActionsEl = document.querySelector('.util-actions');
     if (utilActionsEl) utilActionsEl.setAttribute('aria-label', tUi('secondaryToolsAria'));
     const footEl = $('footer-text');
@@ -987,6 +951,13 @@ export function initApp() {
     updateTimeline();
     updateTelemetryBar();
     syncCanvasA11y({ immediate: true });
+    if (tl.audioMode === 'speech' && E.voiceOn && E.playing && !E.teacherMode && !isStart && !isAnyModalOpen()) {
+      const plainTxt = M.toPlainMathText(String(cue.subtitle || '').replace(/\[\[|\]\]/g, ''));
+      if (plainTxt) {
+        audioEngine.stop();
+        audioEngine.speakFallback(plainTxt, { lang: E.lang, rate: E.speed });
+      }
+    }
   }
 
   function startScene(i, { resetMastery = false, syncUrl = true } = {}) {
@@ -1041,8 +1012,8 @@ export function initApp() {
   }
 
   function stepScene(delta) {
-    const nextIdx = findNextMatchingScene(E.sceneIdx, delta);
-    if (nextIdx >= 0) startScene(nextIdx);
+    const nextIdx = E.sceneIdx + delta;
+    if (nextIdx >= 0 && nextIdx < SCENES.length) startScene(nextIdx);
   }
 
   function jumpToBeat(j) {
@@ -1054,7 +1025,7 @@ export function initApp() {
       E.tourTime = cue.tStart;
       enterTourCue(clamped, { applyCumulative: true });
       E.t = 0;
-      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+      if (tl.audioMode !== 'speech' && E.voiceOn && audioEngine.activeChannel === 'tour') {
         audioEngine.seekToFraction(frac);
         if (E.playing && !E.teacherMode && audioEngine.audio && audioEngine.audio.paused) {
           audioEngine.resume();
@@ -1091,7 +1062,7 @@ export function initApp() {
     if (!E.sc) return 0;
     if (E.tourMode) {
       const tl = getTourTimeline(E.sc.id, E.lang);
-      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+      if (tl.audioMode !== 'speech' && E.voiceOn && audioEngine.activeChannel === 'tour') {
         const sync = audioEngine.getTourSyncSnapshot();
         if (sync.active) return Math.max(0, Math.min(1, sync.frac));
       }
@@ -1156,8 +1127,8 @@ export function initApp() {
     upgradeMastery(E.mastery, sc.id, 'understood');
     saveProgress(E.mastery, E.quizAnswers);
     renderLabDock();
-    const nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-    if (nextIdx >= 0) {
+    const nextIdx = E.sceneIdx + 1;
+    if (nextIdx < SCENES.length) {
       E.sceneGap = 0.7;
     } else {
       E.finished = true;
@@ -1211,9 +1182,8 @@ export function initApp() {
         if (E.playing && !E.teacherMode) {
           E.sceneGap -= rawDt * sp;
           if (E.sceneGap <= 0) {
-            let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-            if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
-            if (nextIdx >= 0) startScene(nextIdx);
+            const nextIdx = (E.sceneIdx + 1) % SCENES.length;
+            startScene(nextIdx);
           }
         }
         return;
@@ -1235,7 +1205,7 @@ export function initApp() {
       }
       if (E._scrubbing) return;
       const tl = getTourTimeline(E.sc.id, E.lang);
-      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+      if (tl.audioMode !== 'speech' && E.voiceOn && audioEngine.activeChannel === 'tour') {
         const sync = audioEngine.getTourSyncSnapshot();
         if (sync.loading) return;
         if (sync.active && !sync.paused) {
@@ -1305,7 +1275,7 @@ export function initApp() {
       E.loopCount += 1;
     }
     E.loopFrac = Math.min(1, Math.max(0, E.loopTime / E.loopDuration));
-    if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct' && !E.st.stepLocked) {
+    if (E.sc && E.sc.id === 's6' && E.st && E.st.phase === 'construct' && !E.st.stepLocked) {
       const nextStep = 1 + Math.min(6, Math.floor(E.loopFrac * 7));
       if (E.st.constrStep !== nextStep) {
         E.st.constrStep = nextStep;
@@ -1323,14 +1293,8 @@ export function initApp() {
         btn.classList.toggle('on', btn.dataset.presetId === E.st.activePreset);
       });
     }
-    if (dockPills2 && E.sc && E.sc.modes && E.st) {
-      dockPills2.querySelectorAll('.dock-pill[data-mode-id]').forEach((btn) => {
-        const modeObj = E.sc.modes.find((m) => m.id === btn.dataset.modeId);
-        btn.classList.toggle('on', Boolean(modeObj && modeObj.isActive(E.st)));
-      });
-    }
-    if (dockPills3 && E.st) {
-      dockPills3.querySelectorAll('.dock-pill[data-preset-id]').forEach((btn) => {
+    if (dockPills2 && E.st) {
+      dockPills2.querySelectorAll('.dock-pill[data-preset-id]').forEach((btn) => {
         btn.classList.toggle('on', btn.dataset.presetId === E.st.activePreset);
       });
     }
@@ -1358,8 +1322,8 @@ export function initApp() {
     const mNotesBtn = document.createElement('button');
     mNotesBtn.id = 'btn-mobile-open-notes';
     mNotesBtn.className = 'btn notes-mobile-btn';
-    mNotesBtn.textContent = tUi('notesMobileCta');
-    mNotesBtn.onclick = (ev) => openNotesModal(ev && ev.currentTarget);
+    mNotesBtn.textContent = tUi('handbookBtn');
+    mNotesBtn.onclick = (ev) => openHandbookModal(ev && ev.currentTarget, 'deriv');
     telemetryBarEl.append(mNotesBtn);
   }
 
@@ -1480,16 +1444,9 @@ export function initApp() {
   function updateScaleBadge() {
     if (!stageScaleEl || !E.sc || !E.st) return;
     const p = E.sc._p;
-    let text = '';
-    if (!p || E.sc.id === 's9') {
-      text = `△ ${tUi('scaleMapLabel')}`;
-    } else if (Math.abs(p.sx - p.sy) / Math.max(Math.abs(p.sx), Math.abs(p.sy), 1e-9) < 1e-3) {
-      text = `△ ${tUi('scaleEqualPrefix')} ${fmtN(p.gridCellX || p.tickStepX || 1)}`;
-    } else if (E.sc.id === 's5') {
-      text = `△ ${tUi('scaleLogPrefix')} · ${E.st.sx === 'log' ? 'log x' : 'x'} vs ${E.st.sy === 'log' ? 'log y' : 'y'}`;
-    } else {
-      text = `△ ${tUi('scaleDualPrefix')} · Δx=${fmtN(p.gridCellX || p.tickStepX || 1)} · Δy=${fmtN(p.gridCellY || p.tickStepY || 1)}`;
-    }
+    const text = p
+      ? `${tUi('scaleEqualPrefix')} ${fmtN(p.gridCellX || p.tickStepX || 1)}`
+      : '';
     if (text !== E._lastScaleText) {
       E._lastScaleText = text;
       stageScaleEl.textContent = text;
@@ -1497,7 +1454,7 @@ export function initApp() {
   }
 
   function hasCoordPlot() {
-    return Boolean(E.sc && E.sc._p && E.sc.id !== 's9');
+    return Boolean(E.sc && E.sc._p);
   }
 
   function updateZoomUI() {
@@ -1564,39 +1521,122 @@ export function initApp() {
     updateTelemetryBar();
   }
 
+  function renderOptionsPopover() {
+    if (!optionsPopover) return;
+    const en = E.lang === 'en';
+    optionsPopover.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'opt-title';
+    title.textContent = tUi('optionsTitle');
+    optionsPopover.append(title);
+
+    const addToggle = (id, label, on, handler) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = id;
+      btn.className = 'opt-item' + (on ? ' on' : '');
+      btn.setAttribute('role', 'menuitemcheckbox');
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      const spLbl = document.createElement('span');
+      spLbl.textContent = label;
+      const spSt = document.createElement('span');
+      spSt.className = 'opt-state';
+      spSt.textContent = on ? (en ? 'ON' : '開') : (en ? 'OFF' : '關');
+      btn.append(spLbl, spSt);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        handler();
+        renderOptionsPopover();
+      });
+      optionsPopover.append(btn);
+    };
+
+    const addAction = (id, label, handler, { closeAfter = false } = {}) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = id;
+      btn.className = 'opt-item';
+      btn.setAttribute('role', 'menuitem');
+      const spLbl = document.createElement('span');
+      spLbl.textContent = label;
+      btn.append(spLbl);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        handler();
+        if (closeAfter) toggleOptions(false);
+        else renderOptionsPopover();
+      });
+      optionsPopover.append(btn);
+    };
+
+    addToggle('opt-show-info', en ? 'Formula Panel' : '即時公式讀數框', E.showInfo, () => toggleInfo());
+    addToggle('opt-tutor-enabled', en ? 'Darwin Mascot' : '達爾文鳥小老師', E.tutorEnabled, () => toggleTutor());
+    addToggle('opt-teacher-mode', en ? 'Teacher Mode' : '教師提問模式', E.teacherMode, () => toggleTeacher());
+
+    const scOpts = (E.sc && typeof E.sc.getOptions === 'function')
+      ? (E.sc.getOptions(E.st, E.lang, api) || [])
+      : [];
+    if (scOpts.length > 0) {
+      const sep1 = document.createElement('div');
+      sep1.className = 'opt-sep';
+      optionsPopover.append(sep1);
+      scOpts.forEach((opt) => {
+        if (typeof opt.checked === 'boolean') {
+          addToggle(opt.id || '', opt.label || '', opt.checked, () => {
+            if (typeof opt.onToggle === 'function') opt.onToggle();
+            syncLabSubtitle({ force: true });
+            draw();
+          });
+        } else {
+          addAction(opt.id || '', opt.label || '', () => {
+            if (typeof opt.onToggle === 'function') opt.onToggle();
+            if (typeof opt.action === 'function') opt.action();
+            draw();
+          });
+        }
+      });
+    }
+
+    const sep2 = document.createElement('div');
+    sep2.className = 'opt-sep';
+    optionsPopover.append(sep2);
+    addAction('opt-reset-station', tUi('resetBtn'), () => startScene(E.sceneIdx), { closeAfter: true });
+  }
+
+  function toggleOptions(force) {
+    const next = typeof force === 'boolean' ? force : !E.optionsOpen;
+    E.optionsOpen = next;
+    if (optionsPopover) {
+      optionsPopover.hidden = !next;
+      if (next) renderOptionsPopover();
+    }
+    if (optionsBtn) {
+      optionsBtn.classList.toggle('on', next);
+      optionsBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+    }
+  }
+
   function renderLabDock() {
     const mLabels = tUi('masteryLabels');
-    const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+    const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
     if (dockPills1) {
       dockPills1.innerHTML = '';
       let activeBtn = null;
       SCENES.forEach((sc, i) => {
         const rankKey = E.mastery[sc.id] || 'unvisited';
         const isCurrent = i === E.sceneIdx;
-        const allowed = matchesViewFilter(sc);
         const b = document.createElement('button');
         b.className = 'dock-pill pill-topic'
           + (isCurrent ? ' on' : '')
-          + (MASTERY_RANK[rankKey] >= 3 ? ' done' : '')
-          + (!allowed ? ' dimmed' : '');
+          + (MASTERY_RANK[rankKey] >= 3 ? ' done' : '');
         b.dataset.sceneIdx = String(i);
-        if (!allowed) {
-          b.disabled = true;
-          b.setAttribute('aria-disabled', 'true');
-          b.title = tUi('filteredDisabledTip');
-        } else {
-          b.title = `${i + 1}. ${sc.short[E.lang]} (${mLabels[rankKey]})`;
-        }
-        b.onclick = () => {
-          if (!matchesViewFilter(sc)) return;
-          startScene(i);
-        };
+        b.title = `${i + 1}. ${sc.short[E.lang]} (${mLabels[rankKey]})`;
+        b.onclick = () => startScene(i);
         const num = document.createElement('span');
         num.className = 'dock-num';
         num.textContent = String(i + 1);
         const lbl = document.createElement('span');
-        const dockTxt = (sc.dockTitle && (sc.dockTitle[E.lang] || sc.dockTitle.zh)) || sc.short[E.lang];
-        lbl.textContent = dockTxt;
+        lbl.textContent = (sc.dockTitle && (sc.dockTitle[E.lang] || sc.dockTitle.zh)) || sc.short[E.lang];
         b.append(num, lbl);
         dockPills1.append(b);
         if (isCurrent) activeBtn = b;
@@ -1609,81 +1649,8 @@ export function initApp() {
 
     if (dockPills2) {
       dockPills2.innerHTML = '';
-      const modes = (E.sc && E.sc.modes) || [];
-      modes.forEach((m) => {
-        const active = Boolean(E.st && m.isActive(E.st));
-        const b = document.createElement('button');
-        b.className = 'dock-pill pill-mode' + (active ? ' on' : '');
-        b.dataset.modeId = m.id;
-        b.onclick = () => {
-          if (!E.st) return;
-          clearErr();
-          E.st.activePreset = null;
-          E.activeSlider = null;
-          if (E.tourMode && E.waiting) {
-            E.waiting = false;
-            clearFeedback();
-          }
-          m.apply(E.st);
-          if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id)) {
-            E.loopTime = 0;
-            E.loopFrac = 0;
-            syncLoopUI();
-          }
-          resetView({ redraw: false });
-          tutor.requestStage('auto');
-          E._explicitBeatQuiz = false;
-          E._useBeatSubtitle = false;
-          E.durOverride = 0;
-          upgradeMastery(E.mastery, E.sc.id, 'explored');
-          buildControls(E.tourMode && E.finished);
-          renderLabDock();
-          updateTelemetryBar();
-          syncLabSubtitle({ force: true });
-          syncCanvasA11y({ immediate: true });
-          syncInternalUrl();
-          draw();
-        };
-        const num = document.createElement('span');
-        num.className = 'dock-num';
-        num.textContent = m.id;
-        const lbl = document.createElement('span');
-        lbl.textContent = (m.label && (m.label[E.lang] || m.label.zh)) || m.id;
-        b.append(num, lbl);
-        dockPills2.append(b);
-      });
-      const sep = document.createElement('span');
-      sep.className = 'dock-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      dockPills2.append(sep);
-
-      const infoBtn = document.createElement('button');
-      infoBtn.id = 'btn-layer-info';
-      infoBtn.className = 'dock-pill pill-layer' + (E.showInfo ? ' on' : '');
-      infoBtn.setAttribute('aria-pressed', E.showInfo ? 'true' : 'false');
-      infoBtn.textContent = E.showInfo ? tUi('layerInfoOn') : tUi('layerInfoOff');
-      infoBtn.onclick = () => toggleInfo();
-
-      const tBtn = document.createElement('button');
-      tBtn.id = 'btn-tutor';
-      tBtn.className = 'dock-pill pill-layer' + (E.tutorEnabled ? ' on' : '');
-      tBtn.setAttribute('aria-pressed', E.tutorEnabled ? 'true' : 'false');
-      tBtn.textContent = E.tutorEnabled ? tUi('tutorOn') : tUi('tutorOff');
-      tBtn.onclick = () => toggleTutor();
-
-      const rBtn = document.createElement('button');
-      rBtn.id = 'btn-reset';
-      rBtn.className = 'dock-pill pill-util';
-      rBtn.textContent = tUi('resetBtn');
-      rBtn.onclick = () => startScene(E.sceneIdx);
-
-      dockPills2.append(infoBtn, tBtn, rBtn);
-    }
-
-    if (dockPills3) {
-      dockPills3.innerHTML = '';
-      const presets = (E.sc && E.sc.presets) || [];
-      presets.forEach((pr, idx) => {
+      const scenarios = (E.sc && (E.sc.scenarios || E.sc.presets)) || [];
+      scenarios.forEach((pr, idx) => {
         const active = Boolean(E.st && E.st.activePreset === pr.id);
         const b = document.createElement('button');
         b.className = 'dock-pill pill-preset' + (active ? ' on' : '');
@@ -1697,9 +1664,11 @@ export function initApp() {
         const lbl = document.createElement('span');
         lbl.textContent = lblText;
         b.append(num, lbl);
-        dockPills3.append(b);
+        dockPills2.append(b);
       });
     }
+
+    if (E.optionsOpen) renderOptionsPopover();
 
     const dTitle = E.sc && E.sc.dockTitle ? (E.sc.dockTitle[E.lang] || E.sc.dockTitle.zh) : '';
     sceneInfoEl.textContent = E.lang === 'en'
@@ -1769,19 +1738,11 @@ export function initApp() {
       const tl = getTourTimeline(E.sc.id, E.lang);
       const j = E.beatIdx + d;
       if (j < 0) {
-        let prevIdx = findNextMatchingScene(E.sceneIdx, -1);
-        if (prevIdx < 0) {
-          for (let k = SCENES.length - 1; k >= 0; k--) {
-            if (matchesViewFilter(SCENES[k])) { prevIdx = k; break; }
-          }
-        }
-        if (prevIdx >= 0) startScene(prevIdx);
+        startScene((E.sceneIdx - 1 + SCENES.length) % SCENES.length);
         return;
       }
       if (j >= tl.cues.length) {
-        let nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-        if (nextIdx < 0) nextIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
-        if (nextIdx >= 0) startScene(nextIdx);
+        startScene((E.sceneIdx + 1) % SCENES.length);
         return;
       }
       jumpToBeat(j);
@@ -1789,13 +1750,11 @@ export function initApp() {
     }
     let j = E.beatIdx + d;
     if (j < 0) {
-      const prevIdx = findNextMatchingScene(E.sceneIdx, -1);
-      if (prevIdx >= 0) startScene(prevIdx);
+      if (E.sceneIdx > 0) startScene(E.sceneIdx - 1);
       return;
     }
     if (j >= E.sc.beats.length) {
-      const nextIdx = findNextMatchingScene(E.sceneIdx, 1);
-      if (nextIdx >= 0) startScene(nextIdx);
+      if (E.sceneIdx + 1 < SCENES.length) startScene(E.sceneIdx + 1);
       else {
         E.waiting = false;
         E.playing = false;
@@ -1841,9 +1800,8 @@ export function initApp() {
       updateTimeline();
     }
     syncCanvasA11y({ immediate: true });
-    if (glossaryModal.classList.contains('open')) renderGlossaryModal();
-    if (quizModal.classList.contains('open')) renderQuizModal();
-    if (notesModal.classList.contains('open')) renderNotesModal();
+    if (handbookModal && handbookModal.classList.contains('open')) renderHandbookModal();
+    if (quizModal && quizModal.classList.contains('open')) renderQuizModal();
     syncInternalUrl();
   }
 
@@ -1897,7 +1855,7 @@ export function initApp() {
       }
     }
     E.teacherMode = next;
-    if (next && E.sc && E.sc.id === 's6' && E.st) {
+    if (next && E.sc && E.sc.id === 's2' && E.st) {
       E.st.teacherShowLocus = false;
     }
     syncHtmlLang();
@@ -1917,8 +1875,7 @@ export function initApp() {
     updateTeacherCueBar();
     updatePlayBtn();
     renderQuizModal();
-    if (notesModal && notesModal.classList.contains('open')) renderNotesModal();
-    if (glossaryModal && glossaryModal.classList.contains('open')) renderGlossaryModal();
+    if (handbookModal && handbookModal.classList.contains('open')) renderHandbookModal();
     draw();
   }
 
@@ -1979,7 +1936,7 @@ export function initApp() {
       E.tweens = [];
       E.t = Math.max(0, E.tourTime - res.cue.tStart);
       E.subT = 99;
-      if (E.voiceOn && audioEngine.activeChannel === 'tour') {
+      if (tl.audioMode !== 'speech' && E.voiceOn && audioEngine.activeChannel === 'tour') {
         audioEngine.seekToFraction(clean);
         if (E.playing && !E.teacherMode && audioEngine.audio && audioEngine.audio.paused) {
           audioEngine.resume();
@@ -2000,11 +1957,11 @@ export function initApp() {
         E.st.kineticDemo = true;
         E.sc._syncKineticBtn?.();
       }
-      if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct') {
+      if (E.sc && E.sc.id === 's6' && E.st && E.st.phase === 'construct') {
         E.st.stepLocked = false;
       }
     }
-    if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct' && !E.st.stepLocked) {
+    if (E.sc && E.sc.id === 's6' && E.st && E.st.phase === 'construct' && !E.st.stepLocked) {
       const nextStep = 1 + Math.min(6, Math.floor(clean * 7));
       if (E.st.constrStep !== nextStep) {
         E.st.constrStep = nextStep;
@@ -2024,18 +1981,6 @@ export function initApp() {
 
   function setLoopFrac(f) {
     scrubToFrac(f, { fromUser: false });
-  }
-
-  function setViewFilter(next) {
-    const allowed = ['all', 'F', 'NF'];
-    E.viewFilter = allowed.includes(next) ? next : 'all';
-    if (E.sc && !matchesViewFilter(E.sc)) {
-      const firstIdx = SCENES.findIndex((sc) => matchesViewFilter(sc));
-      if (firstIdx >= 0) startScene(firstIdx, { syncUrl: false });
-    }
-    syncHtmlLang();
-    renderLabDock();
-    syncInternalUrl();
   }
 
   function toggleInfo(force) {
@@ -2127,15 +2072,12 @@ export function initApp() {
     draw();
   }
 
-  /* ---------- Modals (Quiz + Glossary + Notes) with SessionStateStack & Focus Trap ---------- */
+  /* ---------- Modals (Quiz + Unified 4-Tab Handbook) with SessionStateStack & Focus Trap ---------- */
   const quizModal = $('quiz-modal');
-  const glossaryModal = $('glossary-modal');
-  const notesModal = $('notes-modal');
 
   function getActiveModal() {
     if (quizModal && quizModal.classList.contains('open')) return quizModal;
-    if (glossaryModal && glossaryModal.classList.contains('open')) return glossaryModal;
-    if (notesModal && notesModal.classList.contains('open')) return notesModal;
+    if (handbookModal && handbookModal.classList.contains('open')) return handbookModal;
     return null;
   }
 
@@ -2147,7 +2089,7 @@ export function initApp() {
 
   function focusPreferredModalEl(modalEl) {
     if (!modalEl) return;
-    const preferred = modalEl.querySelector('#btn-quiz-close, #btn-glossary-close, #btn-notes-close');
+    const preferred = modalEl.querySelector('#btn-quiz-close, #btn-handbook-close');
     if (preferred && !preferred.disabled && preferred.offsetParent !== null) {
       preferred.focus({ preventScroll: true });
       return;
@@ -2223,30 +2165,42 @@ export function initApp() {
     }
   }
 
-  function openNotesModal(openerEl = null) {
-    if (!notesModal) return;
-    captureModalOpener(openerEl, 'btn-notes');
-    if (!stack.has('notes')) {
-      stack.push('notes', { playing: E.playing });
+  const HANDBOOK_TABS = ['deriv', 'cards', 'glossary', 'handbook'];
+
+  function openHandbookModal(openerEl = null, tab = null) {
+    if (!handbookModal) return;
+    if (E.optionsOpen) toggleOptions(false);
+    captureModalOpener(openerEl, 'btn-handbook');
+    if (!stack.has('handbook')) {
+      stack.push('handbook', { playing: E.playing });
     }
     E.playing = false;
     audioEngine.stop();
     updatePlayBtn();
-    E.notesTab = E.teacherMode ? 'handbook' : 'deriv';
-    if (E.sc && E.sc.id === 's6' && E.st) {
+    if (tab && HANDBOOK_TABS.includes(tab)) E.handbookTab = tab;
+    else if (E.teacherMode && !tab) E.handbookTab = 'handbook';
+    if (E.sc && E.sc.id === 's2' && E.st) {
       E.notesLocusType = locusModeToTypeNo(E.st.mode);
     }
-    renderNotesModal();
-    notesModal.classList.add('open');
-    notesModal.setAttribute('aria-hidden', 'false');
-    activateModalFocus(notesModal);
+    renderHandbookModal();
+    handbookModal.classList.add('open');
+    handbookModal.setAttribute('aria-hidden', 'false');
+    activateModalFocus(handbookModal);
+    if (E.handbookTab === 'glossary' && handbookBodyEl) {
+      const qRefWrap = handbookBodyEl.querySelector('#locus-quick-ref');
+      if (qRefWrap) {
+        stopGlossaryMiniLoop();
+        E._stopMiniLoop = startMiniLocusLoop(qRefWrap);
+      }
+    }
   }
 
-  function closeNotesModal() {
-    if (!notesModal) return;
-    notesModal.classList.remove('open');
-    notesModal.setAttribute('aria-hidden', 'true');
-    const snap = stack.pop('notes');
+  function closeHandbookModal() {
+    stopGlossaryMiniLoop();
+    if (!handbookModal) return;
+    handbookModal.classList.remove('open');
+    handbookModal.setAttribute('aria-hidden', 'true');
+    const snap = stack.pop('handbook');
     if (snap) {
       E.playing = snap.playing;
       updatePlayBtn();
@@ -2254,179 +2208,30 @@ export function initApp() {
     releaseModalFocus();
   }
 
-  function renderNotesModal() {
-    const body = $('notes-body');
-    const titleElModal = $('notes-title');
-    const closeBtnModal = $('btn-notes-close');
-    if (!body || !E.sc) return;
-    const lang = E.lang;
-    const l = lang === 'en' ? 'en' : 'zh';
+  function renderHandbookDerivTab(body, l) {
     const note = STATION_NOTES[E.sc.id] || STATION_NOTES.s0;
-    if (titleElModal) titleElModal.textContent = (note.title && (note.title[l] || note.title.zh)) || tUi('notesTitle');
-    if (closeBtnModal) closeBtnModal.textContent = tUi('notesClose');
-    body.textContent = '';
-
-    const mainTabs = document.createElement('div');
-    mainTabs.className = 'notes-main-tabs';
-    [
-      ['deriv', tUi('notesTabDeriv')],
-      ['handbook', tUi('notesTabHandbook')],
-    ].forEach(([tabKey, label]) => {
-      const tb = document.createElement('button');
-      tb.className = 'notes-subtab' + (E.notesTab === tabKey ? ' on' : '');
-      tb.dataset.notesMain = tabKey;
-      tb.textContent = label;
-      tb.onclick = () => {
-        E.notesTab = tabKey;
-        renderNotesModal();
-      };
-      mainTabs.append(tb);
-    });
-    body.append(mainTabs);
-
-    if (E.notesTab === 'handbook') {
-      const hb = TEACHER_HANDBOOK[E.sc.id] || TEACHER_HANDBOOK.s0;
-
-      const fHead = document.createElement('h3');
-      fHead.className = 'p-heading';
-      fHead.textContent = tUi('hbFlowTitle');
-      body.append(fHead);
-
-      const flowGrid = document.createElement('div');
-      flowGrid.className = 'hb-grid';
-      (hb.flow || []).forEach((seg) => {
-        const card = document.createElement('div');
-        card.className = 'hb-card';
-        const h4 = document.createElement('h4');
-        h4.textContent = `${seg.t} · ${(seg.h && (seg.h[l] || seg.h.zh)) || ''}`;
-        const p = document.createElement('p');
-        p.textContent = (seg.p && (seg.p[l] || seg.p.zh)) || '';
-        card.append(h4, p);
-        flowGrid.append(card);
-      });
-      body.append(flowGrid);
-
-      const bHead = document.createElement('h3');
-      bHead.className = 'p-heading';
-      bHead.textContent = tUi('hbBoardTitle');
-      const boardPre = document.createElement('pre');
-      boardPre.className = 'hb-board';
-      setRichMathText(boardPre, hb.board || '', { italicVars: false });
-      body.append(bHead, boardPre);
-
-      const tHead = document.createElement('h3');
-      tHead.className = 'p-heading';
-      tHead.textContent = tUi('hbTrapsTitle');
-      const tList = document.createElement('ul');
-      tList.className = 'hb-traps';
-      const trapArr = (hb.traps && (hb.traps[l] || hb.traps.zh)) || [];
-      trapArr.forEach((txtItem) => {
-        const li = document.createElement('li');
-        setRichMathText(li, txtItem, { italicVars: false });
-        tList.append(li);
-      });
-      body.append(tHead, tList);
-
-      const eHead = document.createElement('h3');
-      eHead.className = 'p-heading';
-      eHead.textContent = tUi('hbExitTitle');
-      const exitGrid = document.createElement('div');
-      exitGrid.className = 'hb-exit-grid';
-      (hb.exits || []).forEach((ex) => {
-        const card = document.createElement('div');
-        card.className = 'hb-exit-card';
-        const b = document.createElement('b');
-        b.textContent = ex.q || '';
-        const qTxt = document.createElement('div');
-        setRichMathText(qTxt, (ex.body && (ex.body[l] || ex.body.zh)) || '', { italicVars: false });
-        const ans = document.createElement('span');
-        ans.className = 'hb-exit-ans';
-        setRichMathText(ans, `${l === 'en' ? 'Ans: ' : '答案：'}${(ex.ans && (ex.ans[l] || ex.ans.zh)) || ''}`, { italicVars: false });
-        card.append(b, qTxt, ans);
-        exitGrid.append(card);
-      });
-      body.append(eHead, exitGrid);
-
-      const disc = document.createElement('p');
-      disc.className = 'mini';
-      disc.style.marginTop = '10px';
-      disc.textContent = tUi('hbDisclaimer');
-      body.append(disc);
-      if (notesModal.classList.contains('open')) ensureFocusInModal(notesModal);
-      return;
-    }
-
-    let activeData = note;
-    if (Array.isArray(note.subTypes) && note.subTypes.length > 0) {
-      const selType = (E.notesLocusType >= 1 && E.notesLocusType <= 6)
-        ? E.notesLocusType
-        : locusModeToTypeNo(E.st && E.st.mode);
-      E.notesLocusType = selType;
-
-      const subTabs = document.createElement('div');
-      subTabs.className = 'notes-subtabs';
-      note.subTypes.forEach((stItem) => {
-        const b = document.createElement('button');
-        b.className = 'notes-subtab' + (stItem.typeNo === selType ? ' on' : '');
-        b.dataset.notesType = String(stItem.typeNo);
-        b.textContent = `${stItem.typeNo}. ${stItem.title[l] || stItem.title.zh}`;
-        b.onclick = () => {
-          E.notesLocusType = stItem.typeNo;
-          renderNotesModal();
-        };
-        subTabs.append(b);
-      });
-      body.append(subTabs);
-
-      activeData = note.subTypes.find((x) => x.typeNo === selType) || note.subTypes[0];
-
-      const tryRow = document.createElement('div');
-      tryRow.className = 'q-hint-row';
-      tryRow.style.marginTop = '0';
-      tryRow.style.marginBottom = '10px';
-      const tagBadge = document.createElement('span');
-      tagBadge.className = 'locus-ref-tag';
-      tagBadge.style.marginTop = '0';
-      tagBadge.textContent = activeData.tag[l] || activeData.tag.zh;
-      const tryBtn = document.createElement('button');
-      tryBtn.className = 'btn';
-      tryBtn.dataset.notesTryPreset = activeData.presetId;
-      tryBtn.style.setProperty('--bc', 'var(--gold)');
-      tryBtn.textContent = `${tUi('notesTryModeBtn')} →`;
-      tryBtn.onclick = () => {
-        closeNotesModal();
-        startScene(6);
-        applyPreset(activeData.presetId);
-        draw();
-      };
-      tryRow.append(tagBadge, tryBtn);
-      body.append(tryRow);
-    }
-
-    // Condition -> Result dual cards
     const clGrid = document.createElement('div');
     clGrid.className = 'notes-cl-grid';
     [
-      [tUi('notesCondLabel'), activeData.condition[l] || activeData.condition.zh, ''],
-      [tUi('notesResultLabel'), activeData.result[l] || activeData.result.zh, ' result'],
+      [tUi('notesCondLabel'), note.condition[l] || note.condition.zh, ''],
+      [tUi('notesResultLabel'), note.result[l] || note.result.zh, ' result'],
     ].forEach(([lbl, txtVal, extraCls]) => {
       const card = document.createElement('div');
       card.className = 'notes-cl-card' + extraCls;
       const k = document.createElement('span');
       k.className = 'notes-cl-k';
       k.textContent = lbl;
-      const p = document.createElement('p');
-      p.textContent = txtVal;
-      card.append(k, p);
+      const pp = document.createElement('p');
+      setRichMathText(pp, txtVal, { italicVars: false });
+      card.append(k, pp);
       clGrid.append(card);
     });
     body.append(clGrid);
 
-    // Formula strip
-    if (Array.isArray(activeData.formulas) && activeData.formulas.length) {
+    if (Array.isArray(note.formulas) && note.formulas.length) {
       const eqStrip = document.createElement('div');
       eqStrip.className = 'notes-eq-strip';
-      activeData.formulas.forEach((f) => {
+      note.formulas.forEach((f) => {
         const item = document.createElement('div');
         item.className = 'notes-eq-item';
         const fl = document.createElement('span');
@@ -2441,37 +2246,35 @@ export function initApp() {
       body.append(eqStrip);
     }
 
-    // Step-by-step derivation cards
-    if (Array.isArray(activeData.steps) && activeData.steps.length) {
+    if (Array.isArray(note.steps) && note.steps.length) {
       const sh = document.createElement('h3');
       sh.className = 'p-heading';
       sh.textContent = tUi('notesStepsTitle');
       body.append(sh);
-      activeData.steps.forEach((s) => {
+      note.steps.forEach((stItem) => {
         const card = document.createElement('div');
         card.className = 'notes-step-card';
         const h4 = document.createElement('h4');
-        setRichMathText(h4, s.h[l] || s.h.zh, { italicVars: false });
-        const p = document.createElement('p');
-        setRichMathText(p, s.body[l] || s.body.zh, { italicVars: false });
-        card.append(h4, p);
-        if (s.formula) {
+        setRichMathText(h4, stItem.h[l] || stItem.h.zh, { italicVars: false });
+        const pp = document.createElement('p');
+        setRichMathText(pp, stItem.body[l] || stItem.body.zh, { italicVars: false });
+        card.append(h4, pp);
+        if (stItem.formula) {
           const fm = document.createElement('div');
           fm.className = 'notes-formula';
-          setRichMathText(fm, s.formula, { italicVars: true });
+          setRichMathText(fm, stItem.formula, { italicVars: true });
           card.append(fm);
         }
-        if (s.warn) {
+        if (stItem.warn) {
           const wn = document.createElement('div');
           wn.className = 'notes-warn';
-          setRichMathText(wn, `⚠ ${s.warn[l] || s.warn.zh}`, { italicVars: false });
+          setRichMathText(wn, `⚠ ${stItem.warn[l] || stItem.warn.zh}`, { italicVars: false });
           card.append(wn);
         }
         body.append(card);
       });
     }
 
-    // Exam tips + Common traps side grid
     const sideGrid = document.createElement('div');
     sideGrid.className = 'notes-side-grid';
     const exCard = document.createElement('div');
@@ -2479,7 +2282,7 @@ export function initApp() {
     const exH = document.createElement('h4');
     exH.textContent = `◎ ${tUi('notesExamTitle')}`;
     const exUl = document.createElement('ul');
-    ((activeData.examTips && (activeData.examTips[l] || activeData.examTips.zh)) || []).forEach((t) => {
+    ((note.examTips && (note.examTips[l] || note.examTips.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
       setRichMathText(li, t, { italicVars: false });
       exUl.append(li);
@@ -2491,17 +2294,429 @@ export function initApp() {
     const trH = document.createElement('h4');
     trH.textContent = `! ${tUi('notesTrapTitle')}`;
     const trUl = document.createElement('ul');
-    ((activeData.traps && (activeData.traps[l] || activeData.traps.zh)) || []).forEach((t) => {
+    ((note.traps && (note.traps[l] || note.traps.zh)) || []).forEach((t) => {
       const li = document.createElement('li');
       setRichMathText(li, t, { italicVars: false });
       trUl.append(li);
     });
     trCard.append(trH, trUl);
-
     sideGrid.append(exCard, trCard);
     body.append(sideGrid);
-    ensureFocusInModal(notesModal);
   }
+
+  function renderHandbookTeacherTab(body, l) {
+    const hb = TEACHER_HANDBOOK[E.sc.id] || TEACHER_HANDBOOK.s0;
+    const fHead = document.createElement('h3');
+    fHead.className = 'p-heading';
+    fHead.textContent = tUi('hbFlowTitle');
+    body.append(fHead);
+
+    const flowGrid = document.createElement('div');
+    flowGrid.className = 'hb-grid';
+    (hb.flow || []).forEach((seg) => {
+      const card = document.createElement('div');
+      card.className = 'hb-card';
+      const h4 = document.createElement('h4');
+      h4.textContent = `${seg.t} · ${(seg.h && (seg.h[l] || seg.h.zh)) || ''}`;
+      const pp = document.createElement('p');
+      pp.textContent = (seg.p && (seg.p[l] || seg.p.zh)) || '';
+      card.append(h4, pp);
+      flowGrid.append(card);
+    });
+    body.append(flowGrid);
+
+    const bHead = document.createElement('h3');
+    bHead.className = 'p-heading';
+    bHead.textContent = tUi('hbBoardTitle');
+    const boardPre = document.createElement('pre');
+    boardPre.className = 'hb-board';
+    setRichMathText(boardPre, hb.board || '', { italicVars: false });
+    body.append(bHead, boardPre);
+
+    const tHead = document.createElement('h3');
+    tHead.className = 'p-heading';
+    tHead.textContent = tUi('hbTrapsTitle');
+    const tList = document.createElement('ul');
+    tList.className = 'hb-traps';
+    ((hb.traps && (hb.traps[l] || hb.traps.zh)) || []).forEach((txtItem) => {
+      const li = document.createElement('li');
+      setRichMathText(li, txtItem, { italicVars: false });
+      tList.append(li);
+    });
+    body.append(tHead, tList);
+
+    const eHead = document.createElement('h3');
+    eHead.className = 'p-heading';
+    eHead.textContent = tUi('hbExitTitle');
+    const exitGrid = document.createElement('div');
+    exitGrid.className = 'hb-exit-grid';
+    (hb.exits || []).forEach((ex) => {
+      const card = document.createElement('div');
+      card.className = 'hb-exit-card';
+      const b = document.createElement('b');
+      b.textContent = ex.q || '';
+      const qTxt = document.createElement('div');
+      setRichMathText(qTxt, (ex.body && (ex.body[l] || ex.body.zh)) || '', { italicVars: false });
+      const ans = document.createElement('span');
+      ans.className = 'hb-exit-ans';
+      setRichMathText(ans, `${l === 'en' ? 'Ans: ' : '答案：'}${(ex.ans && (ex.ans[l] || ex.ans.zh)) || ''}`, { italicVars: false });
+      card.append(b, qTxt, ans);
+      exitGrid.append(card);
+    });
+    body.append(eHead, exitGrid);
+
+    const disc = document.createElement('p');
+    disc.className = 'mini';
+    disc.style.marginTop = '10px';
+    disc.textContent = tUi('hbDisclaimer');
+    body.append(disc);
+  }
+
+  function renderHandbookCardsTab(body, lKey) {
+    const dseSec = document.createElement('section');
+    dseSec.id = 'dse-locus-cards';
+    const dseHead = document.createElement('h3');
+    dseHead.className = 'p-heading';
+    dseHead.textContent = tUi('dseCardsTitle');
+    const dseSub = document.createElement('p');
+    dseSub.className = 'mini';
+    dseSub.style.margin = '0 0 8px';
+    dseSub.textContent = tUi('dseCardsSub');
+
+    const famChips = document.createElement('div');
+    famChips.className = 'dse-fam-chips';
+    [
+      ['all', tUi('dseFilterAll')],
+      ['bisector', tUi('dseFilterBisector')],
+      ['circle', tUi('dseFilterCircle')],
+      ['angle', tUi('dseFilterAngle')],
+      ['mid', tUi('dseFilterMid')],
+    ].forEach(([famKey, label]) => {
+      const chip = document.createElement('button');
+      chip.className = 'seg' + (E.dseCardFam === famKey ? ' on' : '');
+      chip.dataset.dseFam = famKey;
+      chip.textContent = label;
+      chip.onclick = () => {
+        E.dseCardFam = famKey;
+        renderHandbookModal();
+      };
+      famChips.append(chip);
+    });
+
+    const cardsGrid = document.createElement('div');
+    cardsGrid.className = 'dse-cards-grid';
+    DSE_LOCUS_CARDS
+      .filter((card) => E.dseCardFam === 'all' || card.fam === E.dseCardFam)
+      .forEach((card) => {
+        const elCard = document.createElement('article');
+        elCard.className = 'dse-card';
+        elCard.dataset.dseCard = card.id;
+        elCard.dataset.dseFam = card.fam;
+
+        const hd = document.createElement('div');
+        hd.className = 'dse-card-head';
+        const yr = document.createElement('span');
+        yr.className = 'dse-card-yr';
+        yr.textContent = card.year;
+        const pq = document.createElement('span');
+        pq.className = 'dse-card-pq';
+        pq.textContent = `${card.paper} ${card.qno}`;
+        const famBadge = document.createElement('span');
+        famBadge.className = `dse-card-fam ${card.fam}`;
+        famBadge.textContent = (card.famLabel && (card.famLabel[lKey] || card.famLabel.zh)) || card.fam;
+        hd.append(yr, pq, famBadge);
+
+        const cond = document.createElement('div');
+        cond.className = 'dse-card-cond';
+        setRichMathText(cond, (card.cond && (card.cond[lKey] || card.cond.zh)) || '', { italicVars: false });
+
+        const ans = document.createElement('div');
+        ans.className = 'dse-card-ans';
+        setRichMathText(ans, `${lKey === 'en' ? 'Ans: ' : '答案：'}${(card.answer && (card.answer[lKey] || card.answer.zh)) || ''}`, { italicVars: false });
+
+        elCard.append(hd, cond, ans);
+
+        const isOpen = Boolean(E.dseCardOpen && E.dseCardOpen[card.id]);
+        if (isOpen) {
+          const pRows = card.proofRows && (card.proofRows[lKey] || card.proofRows.zh);
+          if (Array.isArray(pRows) && pRows.length > 0) {
+            elCard.append(renderProofSheet({ rows: pRows, listClass: 'dse-card-steps' }));
+          } else {
+            const ol = document.createElement('ol');
+            ol.className = 'dse-card-steps';
+            ((card.steps && (card.steps[lKey] || card.steps.zh)) || []).forEach((stLine) => {
+              const li = document.createElement('li');
+              setRichMathText(li, stLine, { italicVars: false });
+              ol.append(li);
+            });
+            elCard.append(ol);
+          }
+          const src = document.createElement('div');
+          src.className = 'mini';
+          src.textContent = (card.source && (card.source[lKey] || card.source.zh)) || '';
+          elCard.append(src);
+        }
+
+        if (E.teacherMode && card.teacher) {
+          const tNote = document.createElement('div');
+          tNote.className = 'dse-card-teacher';
+          setRichMathText(tNote, card.teacher[lKey] || card.teacher.zh || '', { italicVars: false });
+          elCard.append(tNote);
+        }
+
+        const acts = document.createElement('div');
+        acts.className = 'dse-card-acts';
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'seg';
+        toggleBtn.dataset.dseToggle = card.id;
+        toggleBtn.textContent = isOpen ? tUi('dseHideSteps') : tUi('dseShowSteps');
+        toggleBtn.onclick = () => {
+          E.dseCardOpen[card.id] = !isOpen;
+          renderHandbookModal();
+        };
+        acts.append(toggleBtn);
+        if (card.jumpTarget) {
+          const jmpBtn = document.createElement('button');
+          jmpBtn.className = 'seg on';
+          jmpBtn.dataset.dseJump = card.jumpTarget.presetId;
+          jmpBtn.textContent = tUi('dseJumpLab');
+          jmpBtn.onclick = () => {
+            closeHandbookModal();
+            startScene(card.jumpTarget.sceneIdx != null ? card.jumpTarget.sceneIdx : findSceneIdxForPreset(card.jumpTarget.presetId));
+            if (card.jumpTarget.presetId) applyPreset(card.jumpTarget.presetId);
+            draw();
+          };
+          acts.append(jmpBtn);
+        }
+        elCard.append(acts);
+        cardsGrid.append(elCard);
+      });
+
+    dseSec.append(dseHead, dseSub, famChips, cardsGrid);
+    body.append(dseSec);
+  }
+
+  function renderHandbookGlossaryTab(body) {
+    const gGrid = document.createElement('div');
+    gGrid.className = 'glossary-grid';
+    GLOSSARY.forEach((g) => {
+      const card = document.createElement('div');
+      card.className = 'g-card';
+      card.innerHTML = `<div class="g-zh">${g.zh}</div><div class="g-en">${g.en}</div>`;
+      gGrid.append(card);
+    });
+
+    const qRefWrap = document.createElement('section');
+    qRefWrap.id = 'locus-quick-ref';
+    qRefWrap.className = 'locus-ref-wrap';
+
+    const miniTitle = document.createElement('h3');
+    miniTitle.className = 'p-heading';
+    miniTitle.textContent = tUi('locusMiniTitle');
+    const miniGrid = document.createElement('div');
+    miniGrid.className = 'locus-mini-grid';
+    const miniNames = {
+      1: { zh: '圓', en: 'Circle' },
+      2: { zh: '一對平行線', en: '2 Parallel Lines' },
+      3: { zh: '中線', en: 'Midline' },
+      4: { zh: '垂直平分線', en: 'Perp. Bisector' },
+      5: { zh: '角平分線', en: 'Angle Bisectors' },
+    };
+    LOCUS_QUICK_REF.forEach((entry) => {
+      const card = document.createElement('div');
+      card.className = 'locus-mini-card';
+      const cv = document.createElement('canvas');
+      cv.className = 'locus-mini-canvas';
+      cv.dataset.mini = String(entry.typeNo);
+      cv.setAttribute('aria-hidden', 'true');
+      const meta = document.createElement('div');
+      meta.className = 'locus-mini-meta';
+      const top = document.createElement('div');
+      top.className = 'locus-mini-top';
+      const no = document.createElement('span');
+      no.className = 'locus-mini-no';
+      no.textContent = `0${entry.typeNo}`;
+      const tg = document.createElement('span');
+      tg.className = 'locus-ref-tag';
+      tg.style.marginTop = '0';
+      tg.textContent = E.lang === 'en' ? entry.tagEn : entry.tagZh;
+      top.append(no, tg);
+      const nm = document.createElement('div');
+      nm.className = 'locus-mini-title';
+      nm.textContent = E.lang === 'en' ? miniNames[entry.typeNo].en : miniNames[entry.typeNo].zh;
+      const eq = document.createElement('div');
+      eq.className = 'locus-mini-eq';
+      eq.textContent = entry.eq;
+      const go = document.createElement('button');
+      go.className = 'seg locus-mini-go';
+      go.dataset.miniPreset = entry.presetId;
+      go.textContent = `${tUi('locusTestBtn')} →`;
+      go.onclick = () => {
+        closeHandbookModal();
+        const sIdx = entry.stationIdx != null ? entry.stationIdx : (entry.sceneIdx != null ? entry.sceneIdx : findSceneIdxForPreset(entry.presetId));
+        startScene(sIdx);
+        applyPreset(entry.presetId);
+        draw();
+      };
+      meta.append(top, nm, eq, go);
+      card.append(cv, meta);
+      miniGrid.append(card);
+    });
+
+    const qRefTitle = document.createElement('h3');
+    qRefTitle.className = 'p-heading';
+    qRefTitle.textContent = tUi('locusQuickRefTitle');
+    const qRefHead = document.createElement('div');
+    qRefHead.className = 'locus-ref-head';
+    ['locusColCond', 'locusColShape', 'locusColEq', 'locusTestBtn'].forEach((k) => {
+      const sp = document.createElement('span');
+      sp.textContent = tUi(k);
+      qRefHead.append(sp);
+    });
+    const qRefList = document.createElement('div');
+    qRefList.className = 'locus-ref-list';
+    LOCUS_QUICK_REF.forEach((entry) => {
+      const row = document.createElement('div');
+      row.className = 'locus-ref-row';
+
+      const cCol = document.createElement('div');
+      cCol.className = 'locus-ref-cell';
+      const condEl = document.createElement('div');
+      condEl.className = 'locus-ref-cond';
+      condEl.textContent = `${entry.typeNo}. ${E.lang === 'en' ? entry.condEn : entry.condZh}`;
+      const tagEl = document.createElement('span');
+      tagEl.className = 'locus-ref-tag';
+      tagEl.textContent = E.lang === 'en' ? entry.tagEn : entry.tagZh;
+      cCol.append(condEl, tagEl);
+
+      const sCol = document.createElement('div');
+      sCol.className = 'locus-ref-cell';
+      const shapeEl = document.createElement('div');
+      shapeEl.textContent = E.lang === 'en' ? entry.shapeEn : entry.shapeZh;
+      const trapEl = document.createElement('div');
+      trapEl.className = 'locus-ref-trap';
+      trapEl.textContent = E.lang === 'en' ? entry.trapEn : entry.trapZh;
+      sCol.append(shapeEl, trapEl);
+
+      const eCol = document.createElement('div');
+      eCol.className = 'locus-ref-cell mono';
+      eCol.textContent = entry.eq;
+
+      const actCol = document.createElement('div');
+      actCol.className = 'locus-ref-act';
+      const tryBtn = document.createElement('button');
+      tryBtn.className = 'seg';
+      tryBtn.dataset.locusPreset = entry.presetId;
+      tryBtn.textContent = tUi('locusTestBtn');
+      tryBtn.onclick = () => {
+        closeHandbookModal();
+        const sIdx = entry.stationIdx != null ? entry.stationIdx : (entry.sceneIdx != null ? entry.sceneIdx : findSceneIdxForPreset(entry.presetId));
+        startScene(sIdx);
+        applyPreset(entry.presetId);
+        draw();
+      };
+      actCol.append(tryBtn);
+
+      row.append(cCol, sCol, eCol, actCol);
+      qRefList.append(row);
+    });
+    qRefWrap.append(miniTitle, miniGrid, qRefTitle, qRefHead, qRefList);
+
+    const pTitle = document.createElement('h3');
+    pTitle.className = 'p-heading';
+    pTitle.textContent = tUi('pastPaperTitle');
+
+    const pList = document.createElement('div');
+    pList.className = 'paper-list';
+    PAST_PAPER_SLOTS.forEach((slot) => {
+      const row = document.createElement('div');
+      row.className = 'p-row';
+      const types = E.lang === 'en' ? slot.typesEn : slot.typesZh;
+      const head = document.createElement('div');
+      head.className = 'p-head';
+      const titleSpan = document.createElement('span');
+      const statusKey = slot.verifiedStatus === 'verified' ? 'verified'
+        : (slot.verifiedStatus === 'intro' ? 'intro' : 'pending');
+      const statusUiKey = statusKey === 'verified' ? 'paperStatusVerified'
+        : (statusKey === 'intro' ? 'paperStatusIntro' : 'paperStatusPending');
+      const statusBadge = document.createElement('span');
+      statusBadge.className = `p-status ${statusKey}`;
+      statusBadge.textContent = tUi(statusUiKey);
+      titleSpan.innerHTML = `<strong>${slot.id.toUpperCase()}</strong> · ${slot.paperTags.join(' · ')}`;
+      titleSpan.append(' ', statusBadge);
+      const goBtn = document.createElement('button');
+      goBtn.className = 'seg';
+      goBtn.textContent = tUi('jumpStationShort');
+      goBtn.onclick = () => {
+        closeHandbookModal();
+        startScene(slot.stationIdx);
+        draw();
+      };
+      head.append(titleSpan, goBtn);
+      const typeEl = document.createElement('div');
+      typeEl.className = 'p-types';
+      typeEl.textContent = types;
+      const refEl = document.createElement('div');
+      refEl.className = 'p-refs';
+      setMathText(
+        refEl,
+        (slot.verifiedRefs && typeof slot.verifiedRefs === 'object')
+          ? (slot.verifiedRefs[E.lang] || slot.verifiedRefs.zh || '')
+          : (slot.verifiedRefs || '')
+      );
+      row.append(head, typeEl, refEl);
+      pList.append(row);
+    });
+
+    body.append(gGrid, qRefWrap, pTitle, pList);
+    if (handbookModal && handbookModal.classList.contains('open')) {
+      E._stopMiniLoop = startMiniLocusLoop(qRefWrap);
+    }
+  }
+
+  function renderHandbookModal() {
+    if (!handbookBodyEl || !E.sc) return;
+    stopGlossaryMiniLoop();
+    const lKey = E.lang === 'en' ? 'en' : 'zh';
+    if (handbookTitleEl) handbookTitleEl.textContent = tUi('handbookTitle');
+    if (handbookCloseBtn) handbookCloseBtn.textContent = tUi('handbookClose');
+
+    if (handbookTabsEl) {
+      handbookTabsEl.innerHTML = '';
+      [
+        ['deriv', tUi('handbookTabDeriv')],
+        ['cards', tUi('handbookTabCards')],
+        ['glossary', tUi('handbookTabGlossary')],
+        ['handbook', tUi('handbookTabTeacher')],
+      ].forEach(([tabKey, label]) => {
+        const tb = document.createElement('button');
+        tb.type = 'button';
+        tb.className = 'hb-tab' + (E.handbookTab === tabKey ? ' on' : '');
+        tb.setAttribute('role', 'tab');
+        tb.setAttribute('aria-selected', E.handbookTab === tabKey ? 'true' : 'false');
+        tb.dataset.hbTab = tabKey;
+        tb.textContent = label;
+        tb.onclick = () => {
+          E.handbookTab = tabKey;
+          renderHandbookModal();
+        };
+        handbookTabsEl.append(tb);
+      });
+    }
+
+    handbookBodyEl.textContent = '';
+    if (E.handbookTab === 'deriv') renderHandbookDerivTab(handbookBodyEl, lKey);
+    else if (E.handbookTab === 'cards') renderHandbookCardsTab(handbookBodyEl, lKey);
+    else if (E.handbookTab === 'glossary') renderHandbookGlossaryTab(handbookBodyEl);
+    else renderHandbookTeacherTab(handbookBodyEl, lKey);
+
+    if (handbookModal && handbookModal.classList.contains('open')) ensureFocusInModal(handbookModal);
+  }
+
+  const openNotesModal = (el) => openHandbookModal(el, 'deriv');
+  const closeNotesModal = () => closeHandbookModal();
+  const openGlossaryModal = (el) => openHandbookModal(el, 'glossary');
+  const closeGlossaryModal = () => closeHandbookModal();
 
   function openQuizModal(openerEl = null) {
     captureModalOpener(openerEl, 'btn-quiz');
@@ -3141,364 +3356,6 @@ export function initApp() {
     ensureFocusInModal(quizModal);
   }
 
-  function openGlossaryModal(openerEl = null) {
-    captureModalOpener(openerEl, 'btn-glossary');
-    if (!stack.has('glossary')) {
-      stack.push('glossary', { playing: E.playing });
-    }
-    E.playing = false;
-    audioEngine.stop();
-    updatePlayBtn();
-    renderGlossaryModal();
-    glossaryModal.classList.add('open');
-    glossaryModal.setAttribute('aria-hidden', 'false');
-    activateModalFocus(glossaryModal);
-    const bodyEl = $('glossary-body');
-    if (bodyEl) {
-      stopGlossaryMiniLoop();
-      E._stopMiniLoop = startMiniLocusLoop(bodyEl);
-    }
-  }
-
-  function closeGlossaryModal() {
-    stopGlossaryMiniLoop();
-    glossaryModal.classList.remove('open');
-    glossaryModal.setAttribute('aria-hidden', 'true');
-    const snap = stack.pop('glossary');
-    if (snap) {
-      E.playing = snap.playing;
-      updatePlayBtn();
-    }
-    releaseModalFocus();
-  }
-
-  function renderGlossaryModal() {
-    const body = $('glossary-body');
-    if (!body) return;
-    stopGlossaryMiniLoop();
-    $('glossary-title').textContent = tUi('glossaryTitle');
-    body.innerHTML = '';
-
-    const gGrid = document.createElement('div');
-    gGrid.className = 'glossary-grid';
-    GLOSSARY.forEach((g) => {
-      const card = document.createElement('div');
-      card.className = 'g-card';
-      card.innerHTML = `<div class="g-zh">${g.zh}</div><div class="g-en">${g.en}</div>`;
-      gGrid.append(card);
-    });
-
-    const qRefWrap = document.createElement('section');
-    qRefWrap.id = 'locus-quick-ref';
-    qRefWrap.className = 'locus-ref-wrap';
-
-    const miniTitle = document.createElement('h3');
-    miniTitle.className = 'p-heading';
-    miniTitle.textContent = tUi('locusMiniTitle');
-    const miniGrid = document.createElement('div');
-    miniGrid.className = 'locus-mini-grid';
-    const miniNames = {
-      1: { zh: '圓', en: 'Circle' },
-      2: { zh: '一對平行線', en: '2 Parallel Lines' },
-      3: { zh: '中線', en: 'Midline' },
-      4: { zh: '垂直平分線', en: 'Perp. Bisector' },
-      5: { zh: '角平分線', en: 'Angle Bisectors' },
-      6: { zh: '拋物線', en: 'Parabola' },
-    };
-    LOCUS_QUICK_REF.forEach((entry) => {
-      const card = document.createElement('div');
-      card.className = 'locus-mini-card';
-      const cv = document.createElement('canvas');
-      cv.className = 'locus-mini-canvas';
-      cv.dataset.mini = String(entry.typeNo);
-      cv.setAttribute('aria-hidden', 'true');
-      const meta = document.createElement('div');
-      meta.className = 'locus-mini-meta';
-      const top = document.createElement('div');
-      top.className = 'locus-mini-top';
-      const no = document.createElement('span');
-      no.className = 'locus-mini-no';
-      no.textContent = `0${entry.typeNo}`;
-      const tg = document.createElement('span');
-      tg.className = 'locus-ref-tag';
-      tg.style.marginTop = '0';
-      tg.textContent = E.lang === 'en' ? entry.tagEn : entry.tagZh;
-      top.append(no, tg);
-      const nm = document.createElement('div');
-      nm.className = 'locus-mini-title';
-      nm.textContent = E.lang === 'en' ? miniNames[entry.typeNo].en : miniNames[entry.typeNo].zh;
-      const eq = document.createElement('div');
-      eq.className = 'locus-mini-eq';
-      eq.textContent = entry.eq;
-      const go = document.createElement('button');
-      go.className = 'seg locus-mini-go';
-      go.dataset.miniPreset = entry.presetId;
-      go.textContent = `${tUi('locusTestBtn')} →`;
-      go.onclick = () => {
-        closeGlossaryModal();
-        startScene(6);
-        applyPreset(entry.presetId);
-        draw();
-      };
-      meta.append(top, nm, eq, go);
-      card.append(cv, meta);
-      miniGrid.append(card);
-    });
-
-    const qRefTitle = document.createElement('h3');
-    qRefTitle.className = 'p-heading';
-    qRefTitle.textContent = tUi('locusQuickRefTitle');
-    const qRefHead = document.createElement('div');
-    qRefHead.className = 'locus-ref-head';
-    ['locusColCond', 'locusColShape', 'locusColEq', 'locusTestBtn'].forEach((k) => {
-      const s = document.createElement('span');
-      s.textContent = tUi(k);
-      qRefHead.append(s);
-    });
-    const qRefList = document.createElement('div');
-    qRefList.className = 'locus-ref-list';
-    LOCUS_QUICK_REF.forEach((entry) => {
-      const row = document.createElement('div');
-      row.className = 'locus-ref-row';
-
-      const cCol = document.createElement('div');
-      cCol.className = 'locus-ref-cell';
-      const condEl = document.createElement('div');
-      condEl.className = 'locus-ref-cond';
-      condEl.textContent = `${entry.typeNo}. ${E.lang === 'en' ? entry.condEn : entry.condZh}`;
-      const tagEl = document.createElement('span');
-      tagEl.className = 'locus-ref-tag';
-      tagEl.textContent = E.lang === 'en' ? entry.tagEn : entry.tagZh;
-      cCol.append(condEl, tagEl);
-
-      const sCol = document.createElement('div');
-      sCol.className = 'locus-ref-cell';
-      const shapeEl = document.createElement('div');
-      shapeEl.textContent = E.lang === 'en' ? entry.shapeEn : entry.shapeZh;
-      const trapEl = document.createElement('div');
-      trapEl.className = 'locus-ref-trap';
-      trapEl.textContent = E.lang === 'en' ? entry.trapEn : entry.trapZh;
-      sCol.append(shapeEl, trapEl);
-
-      const eCol = document.createElement('div');
-      eCol.className = 'locus-ref-cell mono';
-      eCol.textContent = entry.eq;
-
-      const actCol = document.createElement('div');
-      actCol.className = 'locus-ref-act';
-      const tryBtn = document.createElement('button');
-      tryBtn.className = 'seg';
-      tryBtn.dataset.locusPreset = entry.presetId;
-      tryBtn.textContent = tUi('locusTestBtn');
-      tryBtn.onclick = () => {
-        closeGlossaryModal();
-        startScene(6);
-        applyPreset(entry.presetId);
-        draw();
-      };
-      actCol.append(tryBtn);
-
-      row.append(cCol, sCol, eCol, actCol);
-      qRefList.append(row);
-    });
-    qRefWrap.append(miniTitle, miniGrid, qRefTitle, qRefHead, qRefList);
-
-    const pTitle = document.createElement('h3');
-    pTitle.className = 'p-heading';
-    pTitle.textContent = tUi('pastPaperTitle');
-
-    const filterRow = document.createElement('div');
-    filterRow.className = 'seg-group';
-    [
-      ['all', tUi('filterAll')],
-      ['F', tUi('filterF')],
-      ['NF', tUi('filterNF')],
-    ].forEach(([key, label]) => {
-      const fb = document.createElement('button');
-      fb.className = 'seg' + (E.glossaryFilter === key ? ' on' : '');
-      fb.dataset.filter = key;
-      fb.textContent = label;
-      fb.onclick = () => {
-        E.glossaryFilter = key;
-        renderGlossaryModal();
-      };
-      filterRow.append(fb);
-    });
-
-    const pList = document.createElement('div');
-    pList.className = 'paper-list';
-    PAST_PAPER_SLOTS
-      .filter((slot) => E.glossaryFilter === 'all' || slot.level === E.glossaryFilter)
-      .forEach((slot) => {
-        const row = document.createElement('div');
-        row.className = 'p-row';
-        const types = E.lang === 'en' ? slot.typesEn : slot.typesZh;
-        const head = document.createElement('div');
-        head.className = 'p-head';
-        const titleSpan = document.createElement('span');
-        const statusKey = slot.verifiedStatus === 'verified' ? 'verified'
-          : (slot.verifiedStatus === 'intro' ? 'intro' : 'pending');
-        const statusUiKey = statusKey === 'verified' ? 'paperStatusVerified'
-          : (statusKey === 'intro' ? 'paperStatusIntro' : 'paperStatusPending');
-        const statusBadge = document.createElement('span');
-        statusBadge.className = `p-status ${statusKey}`;
-        statusBadge.textContent = tUi(statusUiKey);
-        titleSpan.innerHTML = `<strong>${slot.id.toUpperCase()}</strong> · ${slot.paperTags.join(' · ')}`;
-        titleSpan.append(' ', statusBadge);
-        const goBtn = document.createElement('button');
-        goBtn.className = 'seg';
-        goBtn.textContent = tUi('jumpStationShort');
-        goBtn.onclick = () => {
-          closeGlossaryModal();
-          startScene(slot.stationIdx);
-          draw();
-        };
-        head.append(titleSpan, goBtn);
-        const typeEl = document.createElement('div');
-        typeEl.className = 'p-types';
-        typeEl.textContent = types;
-        const refEl = document.createElement('div');
-        refEl.className = 'p-refs';
-        setMathText(
-          refEl,
-          (slot.verifiedRefs && typeof slot.verifiedRefs === 'object')
-            ? (slot.verifiedRefs[E.lang] || slot.verifiedRefs.zh || '')
-            : (slot.verifiedRefs || '')
-        );
-        row.append(head, typeEl, refEl);
-        pList.append(row);
-      });
-
-    const dseSec = document.createElement('section');
-    dseSec.id = 'dse-locus-cards';
-    const dseHead = document.createElement('h3');
-    dseHead.className = 'p-heading';
-    dseHead.textContent = tUi('dseCardsTitle');
-    const dseSub = document.createElement('p');
-    dseSub.className = 'mini';
-    dseSub.style.margin = '0 0 8px';
-    dseSub.textContent = tUi('dseCardsSub');
-
-    const famChips = document.createElement('div');
-    famChips.className = 'dse-fam-chips';
-    [
-      ['all', tUi('dseFilterAll')],
-      ['bisector', tUi('dseFilterBisector')],
-      ['circle', tUi('dseFilterCircle')],
-      ['angle', tUi('dseFilterAngle')],
-      ['mid', tUi('dseFilterMid')],
-    ].forEach(([famKey, label]) => {
-      const chip = document.createElement('button');
-      chip.className = 'seg' + (E.dseCardFam === famKey ? ' on' : '');
-      chip.dataset.dseFam = famKey;
-      chip.textContent = label;
-      chip.onclick = () => {
-        E.dseCardFam = famKey;
-        renderGlossaryModal();
-      };
-      famChips.append(chip);
-    });
-
-    const cardsGrid = document.createElement('div');
-    cardsGrid.className = 'dse-cards-grid';
-    const lKey = E.lang === 'en' ? 'en' : 'zh';
-    DSE_LOCUS_CARDS
-      .filter((card) => E.dseCardFam === 'all' || card.fam === E.dseCardFam)
-      .forEach((card) => {
-        const elCard = document.createElement('article');
-        elCard.className = 'dse-card';
-        elCard.dataset.dseCard = card.id;
-        elCard.dataset.dseFam = card.fam;
-
-        const hd = document.createElement('div');
-        hd.className = 'dse-card-head';
-        const yr = document.createElement('span');
-        yr.className = 'dse-card-yr';
-        yr.textContent = card.year;
-        const pq = document.createElement('span');
-        pq.className = 'dse-card-pq';
-        pq.textContent = `${card.paper} ${card.qno}`;
-        const famBadge = document.createElement('span');
-        famBadge.className = `dse-card-fam ${card.fam}`;
-        famBadge.textContent = (card.famLabel && (card.famLabel[lKey] || card.famLabel.zh)) || card.fam;
-        hd.append(yr, pq, famBadge);
-
-        const cond = document.createElement('div');
-        cond.className = 'dse-card-cond';
-        setRichMathText(cond, (card.cond && (card.cond[lKey] || card.cond.zh)) || '', { italicVars: false });
-
-        const ans = document.createElement('div');
-        ans.className = 'dse-card-ans';
-        setRichMathText(ans, `${lKey === 'en' ? 'Ans: ' : '答案：'}${(card.answer && (card.answer[lKey] || card.answer.zh)) || ''}`, { italicVars: false });
-
-        elCard.append(hd, cond, ans);
-
-        const isOpen = Boolean(E.dseCardOpen && E.dseCardOpen[card.id]);
-        if (isOpen) {
-          const pRows = card.proofRows && (card.proofRows[lKey] || card.proofRows.zh);
-          if (Array.isArray(pRows) && pRows.length > 0) {
-            elCard.append(renderProofSheet({ rows: pRows, listClass: 'dse-card-steps' }));
-          } else {
-            const ol = document.createElement('ol');
-            ol.className = 'dse-card-steps';
-            const stepArr = (card.steps && (card.steps[lKey] || card.steps.zh)) || [];
-            stepArr.forEach((stLine) => {
-              const li = document.createElement('li');
-              setRichMathText(li, stLine, { italicVars: false });
-              ol.append(li);
-            });
-            elCard.append(ol);
-          }
-          const src = document.createElement('div');
-          src.className = 'mini';
-          src.textContent = (card.source && (card.source[lKey] || card.source.zh)) || '';
-          elCard.append(src);
-        }
-
-        if (E.teacherMode && card.teacher) {
-          const tNote = document.createElement('div');
-          tNote.className = 'dse-card-teacher';
-          setRichMathText(tNote, card.teacher[lKey] || card.teacher.zh || '', { italicVars: false });
-          elCard.append(tNote);
-        }
-
-        const acts = document.createElement('div');
-        acts.className = 'dse-card-acts';
-        const toggleBtn = document.createElement('button');
-        toggleBtn.className = 'seg';
-        toggleBtn.dataset.dseToggle = card.id;
-        toggleBtn.textContent = isOpen ? tUi('dseHideSteps') : tUi('dseShowSteps');
-        toggleBtn.onclick = () => {
-          E.dseCardOpen[card.id] = !isOpen;
-          renderGlossaryModal();
-        };
-        acts.append(toggleBtn);
-        if (card.jumpTarget) {
-          const jmpBtn = document.createElement('button');
-          jmpBtn.className = 'seg on';
-          jmpBtn.dataset.dseJump = card.jumpTarget.presetId;
-          jmpBtn.textContent = tUi('dseJumpLab');
-          jmpBtn.onclick = () => {
-            closeGlossaryModal();
-            startScene(card.jumpTarget.sceneIdx);
-            if (card.jumpTarget.presetId) applyPreset(card.jumpTarget.presetId);
-            draw();
-          };
-          acts.append(jmpBtn);
-        }
-        elCard.append(acts);
-        cardsGrid.append(elCard);
-      });
-
-    dseSec.append(dseHead, dseSub, famChips, cardsGrid);
-
-    body.append(gGrid, qRefWrap, dseSec, pTitle, filterRow, pList);
-    if (glossaryModal.classList.contains('open')) {
-      E._stopMiniLoop = startMiniLocusLoop(qRefWrap);
-      ensureFocusInModal(glossaryModal);
-    }
-  }
-
   /* ---------- Pointer Events with setPointerCapture ---------- */
   function pos(e) {
     const r = canvas.getBoundingClientRect();
@@ -3629,66 +3486,31 @@ export function initApp() {
           return;
         }
         if (E.sc && E.st && E.st.kineticDemo !== false) {
-          if (E.sc.id === 's6' && h.id === 'P') {
-            const kp = E.sc._lastKineticP;
-            if (kp && Number.isFinite(kp.x) && Number.isFinite(kp.y)) {
-              E.st.px = kp.x;
-              E.st.py = kp.y;
-              if (E.sc._pSliders?.px?.input?.isConnected) E.sc._pSliders.px.set(kp.x, { expand: true });
-              if (E.sc._pSliders?.py?.input?.isConnected) E.sc._pSliders.py.set(kp.y, { expand: true });
+          const pose = E.sc._lastKineticPose;
+          if ((E.sc.id === 's0' || E.sc.id === 's2' || (E.sc.id === 's5' && E.st.phase === 'thales')) && h.id === 'P') {
+            if (pose?.P && Number.isFinite(pose.P.x) && Number.isFinite(pose.P.y)) {
+              E.st.px = pose.P.x;
+              E.st.py = pose.P.y;
             }
             E.st.kineticDemo = false;
-            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
-          } else if (E.sc.id === 's2' && (h.id === 'P1' || h.id === 'P2')) {
-            E.st.kineticDemo = false;
-            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
-          } else if (E.sc.id === 's7') {
-            const pose = E.sc._lastKineticPose;
-            if (E.st.phase === 'cross' && E.st.crossKind === 'tangent2024' && h.id === 'U') {
-              if (pose?.U && Number.isFinite(pose.U.x) && Number.isFinite(pose.U.y)) {
-                const ux = Math.round(pose.U.x * 2) / 2;
-                const uy = Math.round(pose.U.y * 2) / 2;
-                E.st.extUx = ux;
-                E.st.extUy = uy;
-                if (E.sc._crossSliders?.ux?.input?.isConnected) E.sc._crossSliders.ux.set(ux, { expand: true });
-                if (E.sc._crossSliders?.uy?.input?.isConnected) E.sc._crossSliders.uy.set(uy, { expand: true });
-              }
-              E.st.kineticDemo = false;
-              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
-            } else if (E.st.phase === 'cross' && E.st.crossKind === 'chord2017' && (h.id === 'A' || h.id === 'B')) {
-              if (pose && Number.isFinite(pose.angA) && Number.isFinite(pose.angB)) {
-                const normA = ((pose.angA % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-                const normB = ((pose.angB % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-                E.st.chordAngA = Math.min(6.28, Math.round(normA * 20) / 20);
-                E.st.chordAngB = Math.min(6.28, Math.round(normB * 20) / 20);
-                if (E.sc._crossSliders?.angA?.input?.isConnected) E.sc._crossSliders.angA.set(E.st.chordAngA);
-                if (E.sc._crossSliders?.angB?.input?.isConnected) E.sc._crossSliders.angB.set(E.st.chordAngB);
-              }
-              E.st.kineticDemo = false;
-              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
-            } else if (E.st.phase === 'line' && h.id === 'line') {
-              if (pose?.phase === 'line') {
-                if (pose.lineKind === 'vertical' && Number.isFinite(pose.xVert)) {
-                  E.st.xVert = Math.round(pose.xVert * 100) / 100;
-                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.xVert, { expand: true });
-                } else if (Number.isFinite(pose.lineB)) {
-                  E.st.lineB = Math.round(pose.lineB * 1000) / 1000;
-                  if (E.sc._lineSlider?.input?.isConnected) E.sc._lineSlider.set(E.st.lineB, { expand: true });
-                }
-              }
-              E.st.kineticDemo = false;
-              if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
-            }
-          } else if (E.sc.id === 's8' && (h.id === 'A' || h.id === 'B' || h.id === 'C')) {
-            const pose = E.sc._lastKineticPose;
-            if (pose?.mode === 'swing' && pose.C && Number.isFinite(pose.C.x) && Number.isFinite(pose.C.y)) {
-              E.st.cx = Math.round(pose.C.x * 10) / 10;
-              E.st.cy = Math.round(pose.C.y * 10) / 10;
-              if (E.sc._vtxSliders?.cx?.input?.isConnected) E.sc._vtxSliders.cx.set(E.st.cx, { expand: true });
-              if (E.sc._vtxSliders?.cy?.input?.isConnected) E.sc._vtxSliders.cy.set(E.st.cy, { expand: true });
+          } else if (E.sc.id === 's5' && E.st.phase === 'concyclic' && h.id === 'U') {
+            if (pose?.U && Number.isFinite(pose.U.x) && Number.isFinite(pose.U.y)) {
+              E.st.extUx = Math.round(pose.U.x * 2) / 2;
+              E.st.extUy = Math.round(pose.U.y * 2) / 2;
             }
             E.st.kineticDemo = false;
-            if (typeof E.sc._syncKineticBtn === 'function') E.sc._syncKineticBtn();
+          } else if (E.sc.id === 's5' && E.st.phase === 'chord' && (h.id === 'A' || h.id === 'B')) {
+            if (pose && Number.isFinite(pose.aA) && Number.isFinite(pose.aB)) {
+              E.st.chordAngA = pose.aA;
+              E.st.chordAngB = pose.aB;
+            }
+            E.st.kineticDemo = false;
+          } else if (E.sc.id === 's3' && E.st.phase === 'perp') {
+            if (pose && Number.isFinite(pose.m2)) E.st.m2 = pose.m2;
+            E.st.kineticDemo = false;
+          } else if (E.sc.id === 's4' && E.st.phase === 'line') {
+            if (pose && Number.isFinite(pose.lineB)) E.st.lineB = pose.lineB;
+            E.st.kineticDemo = false;
           }
         }
         E.drag = h.id;
@@ -3771,7 +3593,7 @@ export function initApp() {
     }
     if (E.drag && E.sc && E.sc.drag) {
       E.hoverNode = null;
-      E.sc.drag(E.drag, q.x, q.y);
+      E.sc.drag(E.drag, q.x, q.y, E.st);
       api.explore();
       checkGoal();
     } else {
@@ -3948,7 +3770,7 @@ export function initApp() {
     if (E.sc) upgradeMastery(E.mastery, E.sc.id, 'visited');
     renderLabDock();
     if (quizModal.classList.contains('open')) renderQuizModal();
-    if (notesModal && notesModal.classList.contains('open')) renderNotesModal();
+    if (handbookModal && handbookModal.classList.contains('open')) renderHandbookModal();
     setFeedback(tUi('resetProgressDone'), 'good');
   }
 
@@ -4009,7 +3831,7 @@ export function initApp() {
     E.loopTime = 0;
     E.loopFrac = 0;
     E.activeSlider = null;
-    if (E.sc && E.sc.id === 's8' && E.st && E.st.phase === 'construct') {
+    if (E.sc && E.sc.id === 's6' && E.st && E.st.phase === 'construct') {
       E.st.stepLocked = false;
       E.st.constrStep = 1;
       if (E.sc._stepSlider) E.sc._stepSlider.set(1);
@@ -4027,11 +3849,19 @@ export function initApp() {
 
   if (tourBtn) tourBtn.addEventListener('click', () => toggleTour());
   if (tourExitBtn) tourExitBtn.addEventListener('click', () => toggleTour(false));
-  if (perspectiveGroup) {
-    perspectiveGroup.querySelectorAll('[data-view]').forEach((btn) => {
-      btn.addEventListener('click', () => setViewFilter(btn.dataset.view));
+  if (optionsBtn) {
+    optionsBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      toggleOptions();
     });
   }
+  document.addEventListener('click', (ev) => {
+    if (!E.optionsOpen) return;
+    const t = ev.target;
+    if (optionsPopover && optionsPopover.contains(t)) return;
+    if (optionsBtn && optionsBtn.contains(t)) return;
+    toggleOptions(false);
+  });
   let _activeScrubEl = null;
   const endActiveScrub = () => {
     E._scrubbing = false;
@@ -4104,15 +3934,12 @@ export function initApp() {
   $('btn-theatre').addEventListener('click', () => toggleTheatre());
   $('btn-theatre-exit').addEventListener('click', () => toggleTheatre(false));
   if (consoleModeBtn) consoleModeBtn.addEventListener('click', () => cycleConsoleMode());
-  $('btn-teacher').addEventListener('click', () => toggleTeacher());
   $('btn-quiz').addEventListener('click', (ev) => openQuizModal(ev && ev.currentTarget));
   $('btn-quiz-close').addEventListener('click', () => closeQuizModal({ restore: true }));
   const resetProgBtn = $('btn-quiz-reset-progress');
   if (resetProgBtn) resetProgBtn.addEventListener('click', () => resetProgress());
-  $('btn-glossary').addEventListener('click', (ev) => openGlossaryModal(ev && ev.currentTarget));
-  $('btn-glossary-close').addEventListener('click', () => closeGlossaryModal());
-  if ($('btn-notes')) $('btn-notes').addEventListener('click', (ev) => openNotesModal(ev && ev.currentTarget));
-  if ($('btn-notes-close')) $('btn-notes-close').addEventListener('click', () => closeNotesModal());
+  if (handbookBtn) handbookBtn.addEventListener('click', (ev) => openHandbookModal(ev && ev.currentTarget));
+  if (handbookCloseBtn) handbookCloseBtn.addEventListener('click', () => closeHandbookModal());
   if (filmProgressEl) {
     const scrubFilmAt = (clientX) => {
       if (!E.sc) return;
@@ -4142,8 +3969,7 @@ export function initApp() {
       else if (ev.key === 'End') { ev.preventDefault(); scrubToFrac(1, { fromUser: true }); }
     });
   }
-  if (notesModal) notesModal.addEventListener('click', (e) => { if (e.target === notesModal) closeNotesModal(); });
-  if (glossaryModal) glossaryModal.addEventListener('click', (e) => { if (e.target === glossaryModal) closeGlossaryModal(); });
+  if (handbookModal) handbookModal.addEventListener('click', (e) => { if (e.target === handbookModal) closeHandbookModal(); });
   if (quizModal) quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuizModal({ restore: true }); });
 
   if (telemetryToggleBtn) {
@@ -4183,9 +4009,9 @@ export function initApp() {
       }
     }
     if (e.code === 'Escape') {
-      if (quizModal.classList.contains('open')) { closeQuizModal({ restore: true }); return; }
-      if (glossaryModal.classList.contains('open')) { closeGlossaryModal(); return; }
-      if (notesModal && notesModal.classList.contains('open')) { closeNotesModal(); return; }
+      if (E.optionsOpen) { toggleOptions(false); return; }
+      if (quizModal && quizModal.classList.contains('open')) { closeQuizModal({ restore: true }); return; }
+      if (handbookModal && handbookModal.classList.contains('open')) { closeHandbookModal(); return; }
       if (E.voiceOn) audioEngine.stop();
       if (E.theatreMode) { toggleTheatre(false); return; }
       if (tutor.isBubbleOpen()) {
@@ -4201,9 +4027,7 @@ export function initApp() {
     const isEditable = (e.target && e.target.isContentEditable) || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (isEditable) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const anyModal = quizModal.classList.contains('open')
-      || glossaryModal.classList.contains('open')
-      || Boolean(notesModal && notesModal.classList.contains('open'));
+    const anyModal = isAnyModalOpen();
     if (anyModal) return;
     if (e.code === 'Space') {
       if (tag === 'BUTTON') return;
@@ -4237,7 +4061,7 @@ export function initApp() {
     else if (e.code === 'KeyR') startScene(E.sceneIdx);
     else if (/^Digit[0-9]$/.test(e.code)) {
       const idx = Number(e.code.slice(5));
-      if (idx >= 0 && idx < SCENES.length && matchesViewFilter(SCENES[idx])) startScene(idx);
+      if (idx >= 0 && idx < SCENES.length) startScene(idx);
     }
   });
 
@@ -4273,14 +4097,9 @@ export function initApp() {
 
   const link = parseDeepLink(location.search, location.hash, SCENES.length);
   E.lang = link.lang || (saved && saved.lang) || 'zh';
-  if (link.view) E.viewFilter = link.view;
   if (typeof link.info === 'boolean') E.showInfo = link.info;
   syncHtmlLang();
   startScene(link.sceneIdx != null ? link.sceneIdx : 0, { syncUrl: false });
-  if (E.sc && !matchesViewFilter(E.sc)) {
-    const firstMatch = SCENES.findIndex((sc) => matchesViewFilter(sc));
-    if (firstMatch >= 0) startScene(firstMatch, { syncUrl: false });
-  }
   if (link.tour) toggleTour(true);
   if (link.beatIdx != null && (link.tour || link.beatIdx > 0 || link.paused)) jumpToBeat(link.beatIdx);
   let appliedDeepLink = false;
@@ -4311,7 +4130,7 @@ export function initApp() {
   if (link.paused) { E.playing = false; audioEngine.stop(); E.subT = 99; updatePlayBtn(); }
   if (link.subFull) E.subT = 99;
   if (link.quiz) openQuizModal();
-  else if (link.glossary) openGlossaryModal();
+  else if (link.handbook) openHandbookModal(null, link.handbook);
 
   function parseStationHash(hashStr) {
     const raw = String(hashStr || '').trim();
@@ -4340,8 +4159,7 @@ export function initApp() {
     }
     if (closeModals) {
       if (quizModal && quizModal.classList.contains('open')) closeQuizModal({ restore: false });
-      if (glossaryModal && glossaryModal.classList.contains('open')) closeGlossaryModal();
-      if (notesModal && notesModal.classList.contains('open')) closeNotesModal();
+      if (handbookModal && handbookModal.classList.contains('open')) closeHandbookModal();
     }
     startScene(h.sceneIdx);
     if (h.beatIdx != null) {
@@ -4414,7 +4232,6 @@ export function initApp() {
       tutorState: tutor.getSnapshot(),
       voiceOn: E.voiceOn,
       tourMode: E.tourMode,
-      viewFilter: E.viewFilter,
       showInfo: E.showInfo,
       loopFrac: E.loopFrac,
       loopCount: E.loopCount,
@@ -4424,7 +4241,10 @@ export function initApp() {
       quizFilter: E.quizFilter,
       quizView: E.quizView,
       quizTab: E.quizTab,
-      notesOpen: Boolean(notesModal && notesModal.classList.contains('open')),
+      handbookOpen: Boolean(handbookModal && handbookModal.classList.contains('open')),
+      handbookTab: E.handbookTab,
+      optionsOpen: E.optionsOpen,
+      notesOpen: Boolean(handbookModal && handbookModal.classList.contains('open')),
       mastery: { ...E.mastery },
       quizAnswers: [...E.quizAnswers],
       stackDepth: stack.stack.length,
@@ -4495,7 +4315,6 @@ export function initApp() {
       setSpeed: (s) => setSpeed(s),
       toggleVoice: (on) => toggleVoice(on),
       toggleTour: (on) => toggleTour(on),
-      setViewFilter: (f) => setViewFilter(f),
       toggleInfo: (on) => toggleInfo(on),
       setLoopFrac: (f) => setLoopFrac(f),
       scrubToFrac: (f, fromUser = true) => scrubToFrac(f, { fromUser }),
@@ -4557,7 +4376,7 @@ export function initApp() {
       dragPointWorld: (id, wx, wy) => {
         const p = E.sc && E.sc._p;
         if (!p || !E.sc.drag) return false;
-        E.sc.drag(id, p.X(wx), p.Y(wy));
+        E.sc.drag(id, p.X(wx), p.Y(wy), E.st);
         api.explore();
         checkGoal();
         draw();
@@ -4569,6 +4388,10 @@ export function initApp() {
       toggleTeacher: (on) => toggleTeacher(on),
       openQuiz: () => openQuizModal(),
       closeQuiz: (restore = true) => closeQuizModal({ restore }),
+      openHandbook: (tab) => openHandbookModal(null, tab),
+      closeHandbook: () => closeHandbookModal(),
+      toggleOptions: (force) => toggleOptions(force),
+      getOptionsOpen: () => E.optionsOpen,
       openNotes: () => openNotesModal(),
       closeNotes: () => closeNotesModal(),
       openGlossary: () => openGlossaryModal(),
@@ -4596,7 +4419,6 @@ export function initApp() {
       checkGoal,
       stepBeat,
       toggleTour,
-      setViewFilter,
       toggleInfo,
       setLoopFrac,
       beatStartFrac,

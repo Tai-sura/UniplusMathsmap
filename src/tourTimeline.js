@@ -1,711 +1,150 @@
 /**
- * Zero-DOM Single Source of Truth for Continuous Audio-Visual Synced Tour (V4.5).
- *
- * Every timestamp matches `libmpg123`-measured inter-sentence pauses in the real
- * 20 tour MP3 tracks (`audio/tour_zh/00-s0.mp3`..`09-s9.mp3` and `audio/tour_en/...`)
- * with `durationSec` aligned identically to `audio/manifest.json`.
- *
- * Strictly zero wait/interrupt beats — playback runs seamlessly end-to-end across
- * all 10 stations (and wraps cleanly) unless the user manually pauses or exits tour.
+ * Zero-DOM Continuous Guided Tour Timeline — V5.0 (7 Pure Geometry Stations)
+ * Uses monotonic clock (`audioMode: 'speech'`) with optional Web Speech API narration
+ * so all 7 stations glide seamlessly without waiting/interrupt gates.
  */
 
 export const TOUR_TIMELINES = {
   s0: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 16.224,
+      durationSec: 12,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 3.8,
-          subtitle: '你有冇諗過：兩張電話月費單，可以畫成兩條直線？',
-          set: { pA: 1, pB: 1, rateA: 100, baseB: 400, rateB: 60, x: 2, showX: 0, hideIntersection: false, mood: 'think' },
-        },
-        {
-          tStart: 3.8,
-          tEnd: 9.36,
-          subtitle: '計劃 A：[[$100/GB]]（無月費）；計劃 B：[[$400 月費 + $60/GB]]。',
-          set: { x: 6, showX: 0 },
-          tween: true,
-        },
-        {
-          tStart: 9.36,
-          tEnd: 13.6,
-          subtitle: '試下拖動用量 x：去到 [[10 GB]]，兩個計劃同時收 [[$1000]]！',
-          set: { x: 10, showX: 1 },
-          tween: true,
-        },
-        {
-          tStart: 13.6,
-          tEnd: 16.224,
-          subtitle: '呢個交叉點 [[(10 GB, $1000)]]，就係聯立方程嘅解（實際用量 [[x ≥ 0]]）！',
-          set: { x: 10, showX: 1, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: '一切由一點 [[A(0, 0)]] 開始，保持定距 [[PA = 3]] 掃一圈就係圓！', set: { phase: 'circle', circH: 0, circK: 0, circR: 3, kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: '移開圓心去 [[A(2, −1)]]：方程同步變成 [[(x − 2)² + (y + 1)² = 16]]。', set: { phase: 'shift', circH: 2, circK: -1, circR: 4, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: '只要比較 [[PA]] 同半徑 [[r]]，即知點 P 在圓內、圓上定圓外。', set: { phase: 'check', circH: 1, circK: 2, circR: 3, px: 4.5, py: 4, kineticDemo: false } },
       ],
     },
     en: {
-      durationSec: 20.328,
+      durationSec: 12,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 3.33,
-          subtitle: 'Two phone tariff plans naturally form two straight lines.',
-          set: { pA: 1, pB: 1, rateA: 100, baseB: 400, rateB: 60, x: 2, showX: 0, hideIntersection: false, mood: 'think' },
-        },
-        {
-          tStart: 3.33,
-          tEnd: 10.31,
-          subtitle: 'Plan A: [[$100x]] (no base fee); Plan B: [[$400 + $60x]].',
-          set: { x: 6, showX: 0 },
-          tween: true,
-        },
-        {
-          tStart: 10.31,
-          tEnd: 15.03,
-          subtitle: 'Drag usage x to [[10 GB]] — both plans meet at [[$1000]]!',
-          set: { x: 10, showX: 1 },
-          tween: true,
-        },
-        {
-          tStart: 15.03,
-          tEnd: 20.328,
-          subtitle: 'Intersection [[(10 GB, $1000)]] is the simultaneous solution (domain [[x ≥ 0]]).',
-          set: { x: 10, showX: 1, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: 'Start at one point [[A(0, 0)]] — keeping [[PA = 3]] sweeps out a circle.', set: { phase: 'circle', circH: 0, circK: 0, circR: 3, kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: 'Shift centre to [[A(2, −1)]]: equation updates to [[(x − 2)² + (y + 1)² = 16]].', set: { phase: 'shift', circH: 2, circK: -1, circR: 4, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: 'Compare [[PA]] with [[r]] to tell if P lies inside, on, or outside the circle.', set: { phase: 'check', circH: 1, circK: 2, circR: 3, px: 4.5, py: 4, kineticDemo: false } },
       ],
     },
   },
   s1: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 17.256,
+      durationSec: 12,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 2.73,
-          subtitle: '兩條直線擺埋一齊，只會有三種結局。',
-          set: { lineKind: 'slope', c1: 2, m2: -1, c2: 4, mood: 'think' },
-        },
-        {
-          tStart: 2.73,
-          tEnd: 5.05,
-          subtitle: '斜率唔同，就會[[相交得一點]]（1 個唯一解）。',
-          set: { lineKind: 'slope', c1: 2, m2: -0.5, c2: 5 },
-          tween: true,
-        },
-        {
-          tStart: 5.05,
-          tEnd: 8.57,
-          subtitle: '斜率相同但截距唔同，就永遠[[平行無解]]（0 個解）。',
-          set: { lineKind: 'slope', c1: 2, m2: 1, c2: -2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 8.57,
-          tEnd: 11.0,
-          subtitle: '完全重疊，就有[[無限多個解]]（重合）。',
-          set: { lineKind: 'slope', c1: 2, m2: 1, c2: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 11.0,
-          tEnd: 17.256,
-          subtitle: '用一般式 [[Ax + By + C = 0]]，連垂直線 [[x = k]] 都計到！',
-          set: { lineKind: 'vertical', c1: 2, x0: 3, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: '加多一點 B：兩點連線即得 [[距離 |AB|]] 同 [[中點 M]]。', set: { phase: 'segment', x1: -2, y1: -1, x2: 4, y2: 3 } },
+        { tStart: 4, tEnd: 8, subtitle: '延伸線段就得到一般式直線方程 [[Ax + By + C = 0]]。', set: { phase: 'line', x1: -2, y1: 0, x2: 2, y2: 4 } },
+        { tStart: 8, tEnd: 12, subtitle: '特別情形：垂直線 [[x = 3]] 斜率未定義，與水平線 [[y = 2]] 垂直。', set: { phase: 'hv', x0: 3, y0: 2 } },
       ],
     },
     en: {
-      durationSec: 25.344,
+      durationSec: 12,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.05,
-          subtitle: 'Two straight lines in a plane lead to three geometric outcomes.',
-          set: { lineKind: 'slope', c1: 2, m2: -1, c2: 4, mood: 'think' },
-        },
-        {
-          tStart: 4.05,
-          tEnd: 7.55,
-          subtitle: 'Different slopes intersect at [[one unique solution]].',
-          set: { lineKind: 'slope', c1: 2, m2: -0.5, c2: 5 },
-          tween: true,
-        },
-        {
-          tStart: 7.55,
-          tEnd: 12.32,
-          subtitle: 'Equal slopes with distinct intercepts stay [[parallel (0 solutions)]].',
-          set: { lineKind: 'slope', c1: 2, m2: 1, c2: -2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.32,
-          tEnd: 15.85,
-          subtitle: 'Identical lines [[coincide (∞ solutions)]].',
-          set: { lineKind: 'slope', c1: 2, m2: 1, c2: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 15.85,
-          tEnd: 25.344,
-          subtitle: 'General form [[Ax + By + C = 0]] even handles vertical lines like [[x = 3]] cleanly!',
-          set: { lineKind: 'vertical', c1: 2, x0: 3, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: 'Add point B to measure exact [[distance |AB|]] and [[midpoint M]].', set: { phase: 'segment', x1: -2, y1: -1, x2: 4, y2: 3 } },
+        { tStart: 4, tEnd: 8, subtitle: 'Extend segment AB into the general-form line [[Ax + By + C = 0]].', set: { phase: 'line', x1: -2, y1: 0, x2: 2, y2: 4 } },
+        { tStart: 8, tEnd: 12, subtitle: 'Vertical [[x = 3]] (undefined slope) meets horizontal [[y = 2]] at 90°.', set: { phase: 'hv', x0: 3, y0: 2 } },
       ],
     },
   },
   s2: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 15.504,
+      durationSec: 16,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 5.52,
-          subtitle: '想睇清直線斜度，可以切換[[兩點式]]，直接拖動點 P₁ 同 P₂。',
-          set: { phase: 'twopoint', x1: -2, y1: 1, x2: 4, y2: 4, showPerp: false, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 5.52,
-          tEnd: 11.03,
-          subtitle: '圖上即時顯示 [[Rise / Run]] 垂直差與水平差三角形，用分數讀出斜率 m！',
-          set: { phase: 'twopoint', x1: -2, y1: 0, x2: 4, y2: 3, showPerp: true, kineticDemo: false },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 11.03,
-          tEnd: 15.504,
-          subtitle: '要兩條線成 90°，斜率乘積必須滿足 [[m₁ × m₂ = −1]]！',
-          set: { phase: 'perp', hvPair: false, m1: 0.5, m2: -2, kineticDemo: false, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: '保持 [[PA = PB]]，動點 P 掃出 AB 嘅[[垂直平分線]]！', set: { mode: 'bisector', locusAx: -2, locusAy: 0, locusBx: 4, locusBy: 2, kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: '到定線距離恆為 [[d = 2]]，上下兩側合成一對平行線。', set: { mode: 'parallel', locusM: 0, locusRefK: 2, locusD: 2, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: '與兩條平行線等距，軌跡係正中間嗰條[[中線]]。', set: { mode: 'midline', locusM: 1, locusC1: 4, locusC2: -2, kineticDemo: true } },
+        { tStart: 12, tEnd: 16, subtitle: '與兩條相交直線等距，記得係[[一對互相垂直的角平分線]]！', set: { mode: 'angle', locusAngleDeg: 60, kineticDemo: true } },
       ],
     },
     en: {
-      durationSec: 20.448,
+      durationSec: 16,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.23,
-          subtitle: 'Switch to [[two-point mode]] and drag P₁ and P₂ directly on the blackboard.',
-          set: { phase: 'twopoint', x1: -2, y1: 1, x2: 4, y2: 4, showPerp: false, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 4.23,
-          tEnd: 9.02,
-          subtitle: 'Watch the [[Rise / Run]] triangle update live as an exact fraction slope.',
-          set: { phase: 'twopoint', x1: -2, y1: 0, x2: 4, y2: 3, showPerp: true, kineticDemo: false },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 9.02,
-          tEnd: 16.29,
-          subtitle: 'For two oblique lines to meet at 90°, [[m₁ × m₂ = −1]]!',
-          set: { phase: 'perp', hvPair: false, m1: 0.5, m2: -2, kineticDemo: false },
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 16.29,
-          tEnd: 20.448,
-          subtitle: 'General form handles [[horizontal ⊥ vertical]] pairs effortlessly.',
-          set: { phase: 'perp', hvPair: true, kineticDemo: false, mood: 'happy' },
-          tutorStage: 'hop',
-        },
+        { tStart: 0, tEnd: 4, subtitle: 'Keeping [[PA = PB]] sweeps the [[perpendicular bisector]] of AB.', set: { mode: 'bisector', locusAx: -2, locusAy: 0, locusBx: 4, locusBy: 2, kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: 'Fixed distance [[d = 2]] from a line yields a pair of parallel lines.', set: { mode: 'parallel', locusM: 0, locusRefK: 2, locusD: 2, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: 'Equidistant from two parallel lines → the [[parallel midline]].', set: { mode: 'midline', locusM: 1, locusC1: 4, locusC2: -2, kineticDemo: true } },
+        { tStart: 12, tEnd: 16, subtitle: 'Equidistant from two intersecting lines → [[two ⊥ angle bisectors]].', set: { mode: 'angle', locusAngleDeg: 60, kineticDemo: true } },
       ],
     },
   },
   s3: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 17.784,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.09,
-          subtitle: '我哋靠牆圍長方形花園，總圍欄長 [[24 m]]。',
-          set: { phase: 'garden', fenceLen: 24, x: 3, showEq: 1, mood: 'think' },
-        },
-        {
-          tStart: 4.09,
-          tEnd: 7.07,
-          subtitle: '左邊實物花園[[畫中畫]]，同右邊面積拋物線完全同步！',
-          set: { phase: 'garden', x: 5, showEq: 1 },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 7.07,
-          tEnd: 11.4,
-          subtitle: '拖動闊度 x：配方法顯示頂點 [[(6, 72)]] 就係最大面積（0 < x < 12）。',
-          set: { phase: 'garden', x: 6, showEq: 1 },
-          tween: true,
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 11.4,
-          tEnd: 17.784,
-          subtitle: '再調整水平線 y = L，睇判別式 [[Δ = 0]] 剛好相切！',
-          set: { phase: 'delta', deltaA: 1, deltaK: -1, L: -1, mood: 'happy' },
-          tutorStage: 'hop',
-        },
+        { tStart: 0, tEnd: 3.5, subtitle: '兩條斜線斜率唔同，就會相交得[[唯一交點]]。', set: { phase: 'intersect', m1: 1, c1: 1, m2: -0.5, c2: 4, kineticDemo: false } },
+        { tStart: 3.5, tEnd: 7, subtitle: '斜率相等 [[m₁ = m₂]]，兩線保持平行永不相交。', set: { phase: 'parallel', m1: 1, c1: 2, m2: 1, c2: -2, kineticDemo: false } },
+        { tStart: 7, tEnd: 10.5, subtitle: '記住垂直條件係 [[m₁ · m₂ = −1]]，唔係只加負號！', set: { phase: 'perp', m1: 0.5, c1: 1, m2: -2, c2: 1, kineticDemo: true } },
+        { tStart: 10.5, tEnd: 14, subtitle: '過定點 P 作垂線落 L，垂足 F 定出[[最短距離 d]]。', set: { phase: 'foot', m1: 0.5, c1: -1, px: 1, py: 4, kineticDemo: false } },
       ],
     },
     en: {
-      durationSec: 22.248,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.31,
-          subtitle: 'Fence a rectangular garden against a wall using [[24 metres]] in total.',
-          set: { phase: 'garden', fenceLen: 24, x: 3, showEq: 1, mood: 'think' },
-        },
-        {
-          tStart: 4.31,
-          tEnd: 10.16,
-          subtitle: 'Drag width x — the [[garden PiP]] on the left stays locked with the area parabola.',
-          set: { phase: 'garden', x: 5, showEq: 1 },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 10.16,
-          tEnd: 15.5,
-          subtitle: 'Completing the square reveals vertex [[(6, 72)]] inside domain [[0 < x < 12]].',
-          set: { phase: 'garden', x: 6, showEq: 1 },
-          tween: true,
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 15.5,
-          tEnd: 22.248,
-          subtitle: 'Horizontal line tangency occurs precisely when discriminant [[Δ = 0]]!',
-          set: { phase: 'delta', deltaA: 1, deltaK: -1, L: -1, mood: 'happy' },
-          tutorStage: 'hop',
-        },
+        { tStart: 0, tEnd: 3.5, subtitle: 'Distinct slopes meet at [[one unique intersection]].', set: { phase: 'intersect', m1: 1, c1: 1, m2: -0.5, c2: 4, kineticDemo: false } },
+        { tStart: 3.5, tEnd: 7, subtitle: 'Equal slopes [[m₁ = m₂]] keep two lines parallel.', set: { phase: 'parallel', m1: 1, c1: 2, m2: 1, c2: -2, kineticDemo: false } },
+        { tStart: 7, tEnd: 10.5, subtitle: 'Perpendicular lines satisfy [[m₁ · m₂ = −1]] — take the negative reciprocal!', set: { phase: 'perp', m1: 0.5, c1: 1, m2: -2, c2: 1, kineticDemo: true } },
+        { tStart: 10.5, tEnd: 14, subtitle: 'Dropping a perpendicular from P to L gives the [[shortest distance PF]].', set: { phase: 'foot', m1: 0.5, c1: -1, px: 1, py: 4, kineticDemo: false } },
       ],
     },
   },
   s4: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 15.984,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 3.67,
-          subtitle: '單睇對稱拋物線，好易撈亂水平定垂直縮放。',
-          set: { phase: 'build', family: 'quad', a: 1, b: 1, h: 0, k: 0, refX: 2, mood: 'think' },
-        },
-        {
-          tStart: 3.67,
-          tEnd: 7.59,
-          subtitle: '切換去[[非對稱曲線]]，跟住綠色點 [[P′]] 移動！',
-          set: { phase: 'build', family: 'asym', a: 1, b: 1, h: 0, k: 0, refX: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 7.59,
-          tEnd: 12.25,
-          subtitle: '原點 P 經變換後：垂直坐標乘參數 [[a]]，再加平移 [[k]]。',
-          set: { a: 2, k: 1.5 },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.25,
-          tEnd: 15.984,
-          subtitle: '水平坐標就係除以參數 [[b]]，再加平移 [[h]]：P′(h + x₀/b, a·y₀ + k)！',
-          set: { b: 2, h: 2, mood: 'happy' },
-          tween: true,
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 3.5, subtitle: '將圓方程展開成一般式，配方可即時判定[[實圓／點圓／虛圓]]。', set: { phase: 'general', D: -6, E: -8, F: 0, leadCoeff: 1, kineticDemo: false } },
+        { tStart: 3.5, tEnd: 7, subtitle: '常見陷阱：[[2x² + 2y²]] 必須先全式除以 2 先可以讀圓心！', set: { phase: 'general', D: -8, E: 12, F: -10, leadCoeff: 2, kineticDemo: false } },
+        { tStart: 7, tEnd: 10.5, subtitle: '圓與斜線相交：[[Δ = 0]] 即相切，圓心距離 [[d = r]]。', set: { phase: 'line', lineKind: 'slope', lineM: 1, lineB: 3, kineticDemo: true } },
+        { tStart: 10.5, tEnd: 14, subtitle: '垂直線 [[x = 5]] 同樣可以同圓 x² + y² = 25 相切！', set: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false } },
       ],
     },
     en: {
-      durationSec: 22.176,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 3.75,
-          subtitle: 'Symmetric parabolas often hide whether a stretch is vertical or horizontal.',
-          set: { phase: 'build', family: 'quad', a: 1, b: 1, h: 0, k: 0, refX: 2, mood: 'think' },
-        },
-        {
-          tStart: 3.75,
-          tEnd: 9.77,
-          subtitle: 'Pick an [[asymmetric curve]] and drag P to trace [[P′]] directly.',
-          set: { phase: 'build', family: 'asym', a: 1, b: 1, h: 0, k: 0, refX: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 9.77,
-          tEnd: 13.08,
-          subtitle: 'Vertical values scale by [[a]] then shift by [[k]]...',
-          set: { a: 2, k: 1.5 },
-          tween: true,
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 13.08,
-          tEnd: 16.93,
-          subtitle: '...while horizontal values scale by [[1/b]] and shift by [[h]].',
-          set: { b: 2, h: 2 },
-          tween: true,
-        },
-        {
-          tStart: 16.93,
-          tEnd: 22.176,
-          subtitle: 'Always [[factor b out first]] — scaling and shifting do not commute!',
-          set: { a: 2, b: 2, h: 2, k: 1.5, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 3.5, subtitle: 'Complete the square to test [[real circle, point circle, or empty locus]].', set: { phase: 'general', D: -6, E: -8, F: 0, leadCoeff: 1, kineticDemo: false } },
+        { tStart: 3.5, tEnd: 7, subtitle: 'Trap: divide [[2x² + 2y²]] by 2 before reading the centre!', set: { phase: 'general', D: -8, E: 12, F: -10, leadCoeff: 2, kineticDemo: false } },
+        { tStart: 7, tEnd: 10.5, subtitle: 'Slanted line hits circle: [[Δ = 0]] means tangent ([[d = r]]).', set: { phase: 'line', lineKind: 'slope', lineM: 1, lineB: 3, kineticDemo: true } },
+        { tStart: 10.5, tEnd: 14, subtitle: 'Vertical line [[x = 5]] is tangent to x² + y² = 25 cleanly.', set: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false } },
       ],
     },
   },
   s5: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 16.176,
+      durationSec: 16,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 2.03,
-          subtitle: '點解要將坐標軸轉做對數？',
-          set: { dataset: 'power', sx: 'lin', sy: 'lin', base: 10, powerK: 2, powerN: 2, mood: 'think' },
-        },
-        {
-          tStart: 2.03,
-          tEnd: 7.39,
-          subtitle: '面對冪函數 y = 2x^{2}，[[雙對數圖]]立刻拉直，斜率就係指數 [[2]]！',
-          set: { dataset: 'power', sx: 'log', sy: 'log', base: 10 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 7.39,
-          tEnd: 13.88,
-          subtitle: '切換指數函數 y = 3·2^{x}，只需將 y 軸轉對數（[[半對數]]）。',
-          set: { dataset: 'exp', sx: 'lin', sy: 'log', base: 10, expK: 3, expA: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 13.88,
-          tEnd: 16.176,
-          subtitle: '換底數 [[log_{10} 定 log_{2}]]，斜率都完全唔變！',
-          set: { dataset: 'exp', sx: 'lin', sy: 'log', base: 2, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: '直徑 AB 對出 [[∠APB = 90°]]（Thales 圓），記住[[不含端點 A、B]]！', set: { phase: 'thales', kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: '圓外切線雙 [[90°]] ⇒ G, P, U, Q 四點共圓，以 [[GU]] 為直徑！', set: { phase: 'concyclic', extUx: 10, extUy: 4, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: '任意弦 AB 嘅垂直平分線，必然穿過圓心 [[G(3, 4)]]。', set: { phase: 'chord', kineticDemo: true } },
+        { tStart: 12, tEnd: 16, subtitle: '直角 △ 斜邊作直徑出[[外接圓]]，入面仲有[[內切圓 r = (b+c−a)/2]]！', set: { phase: 'incircle', rtB: 6, rtC: 8, kineticDemo: false } },
       ],
     },
     en: {
-      durationSec: 22.584,
+      durationSec: 16,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.11,
-          subtitle: 'Taking logarithms straightens curved data into lines for easy reading.',
-          set: { dataset: 'power', sx: 'lin', sy: 'lin', base: 10, powerK: 2, powerN: 2, mood: 'think' },
-        },
-        {
-          tStart: 4.11,
-          tEnd: 10.52,
-          subtitle: 'Power law y = 2x^{2} straightens on [[log-log axes]] with slope [[2]]...',
-          set: { dataset: 'power', sx: 'log', sy: 'log', base: 10 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 10.52,
-          tEnd: 13.87,
-          subtitle: '...unchanged whether you pick [[base 10 or base 2]].',
-          set: { dataset: 'power', sx: 'log', sy: 'log', base: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 13.87,
-          tEnd: 22.584,
-          subtitle: 'Exponential y = 3·2^{x} needs [[semi-log]] (log y vs linear x) because x = 0 cannot enter log x.',
-          set: { dataset: 'exp', sx: 'lin', sy: 'log', base: 10, expK: 3, expA: 2, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: 'Diameter AB gives [[∠APB = 90°]] — endpoints A & B are excluded.', set: { phase: 'thales', kineticDemo: true } },
+        { tStart: 4, tEnd: 8, subtitle: 'Two tangent right angles make G, P, U, Q [[concyclic on diameter GU]].', set: { phase: 'concyclic', extUx: 10, extUy: 4, kineticDemo: true } },
+        { tStart: 8, tEnd: 12, subtitle: 'Perpendicular bisector of any chord always passes through centre [[G]].', set: { phase: 'chord', kineticDemo: true } },
+        { tStart: 12, tEnd: 16, subtitle: 'Right △: hypotenuse = [[circumcircle diameter]], plus [[incircle r = (b+c−a)/2]].', set: { phase: 'incircle', rtB: 6, rtC: 8, kineticDemo: false } },
       ],
     },
   },
   s6: {
+    audioMode: 'speech',
     zh: {
-      durationSec: 14.688,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.45,
-          subtitle: '而家點 P 可以喺平面自由拖動，留意右邊即時距離讀數。',
-          set: { mode: 'bisector', kineticDemo: true, showFullLocus: false, trail: [], mood: 'think' },
-        },
-        {
-          tStart: 4.45,
-          tEnd: 10.18,
-          subtitle: '只要 [[PA = PB]]（到 A, B 等距），行過嘅軌跡就會連成[[垂直平分線]]！',
-          set: { mode: 'bisector', kineticDemo: true, showFullLocus: true, trail: [] },
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 10.18,
-          tEnd: 12.76,
-          subtitle: '切換不同條件模式（如固定距離圓、雙角平分線）...',
-          set: { mode: 'circle', kineticDemo: true, showFullLocus: true, trail: [] },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.76,
-          tEnd: 14.688,
-          subtitle: '...睇清條件一變，成條軌跡點樣跟住變！',
-          set: { mode: 'angle', kineticDemo: true, showFullLocus: true, trail: [], mood: 'happy' },
-          tutorStage: 'hop',
-        },
+        { tStart: 0, tEnd: 4, subtitle: '直角三角形：外心 [[O]] 企喺斜邊中點，垂心 [[H]] 企喺直角頂點。', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, euler: 1 } },
+        { tStart: 4, tEnd: 8, subtitle: '鈍角三角形：外心 [[O]] 同垂心 [[H]] 會一齊飛出三角形外部！', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, euler: 1 } },
+        { tStart: 8, tEnd: 11, subtitle: '等邊三角形：[[O = I = G = H]] 四心重合。', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, euler: 1 } },
+        { tStart: 11, tEnd: 14, subtitle: '切換作圖模式，逐步睇清每一顆心點樣由幾何條件鎖死！', set: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, constrStep: 5, active: 'O' } },
       ],
     },
     en: {
-      durationSec: 21.288,
+      durationSec: 14,
       cues: [
-        {
-          tStart: 0.0,
-          tEnd: 5.18,
-          subtitle: 'Drag point P freely across the plane to feel what a geometric locus really means.',
-          set: { mode: 'bisector', kineticDemo: true, showFullLocus: false, trail: [], mood: 'think' },
-        },
-        {
-          tStart: 5.18,
-          tEnd: 11.81,
-          subtitle: 'Keeping [[PA = PB]] traces the [[perpendicular bisector]] of AB.',
-          set: { mode: 'bisector', kineticDemo: true, showFullLocus: true, trail: [] },
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 11.81,
-          tEnd: 16.75,
-          subtitle: 'Equal distance to two crossing lines gives [[TWO perpendicular angle bisectors]]...',
-          set: { mode: 'angle', kineticDemo: true, showFullLocus: true, trail: [] },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 16.75,
-          tEnd: 21.288,
-          subtitle: '...and a fixed distance from a line gives [[TWO parallel lines]] on both sides!',
-          set: { mode: 'parallel', kineticDemo: true, showFullLocus: true, trail: [], mood: 'happy' },
-          tutorStage: 'hop',
-        },
-      ],
-    },
-  },
-  s7: {
-    zh: {
-      durationSec: 17.88,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 5.24,
-          subtitle: '圓一般式配方唔一定出到圓：半徑平方 [[r² > 0]] 先係實圓。',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 0, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 5.24,
-          tEnd: 6.91,
-          subtitle: '[[r² = 0]] 縮成一點（點圓）。',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 25, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 6.91,
-          tEnd: 8.65,
-          subtitle: '[[r² < 0]] 就無實數點（虛圓）。',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 29, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 8.65,
-          tEnd: 12.78,
-          subtitle: '切換直線與圓模式，拖出垂直切線 [[x = 5]]...',
-          set: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.78,
-          tEnd: 17.88,
-          subtitle: '...切點直角符號亮起，同時滿足 [[Δ = 0]] 同埋 [[d = r]]！',
-          set: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
-      ],
-    },
-    en: {
-      durationSec: 24.096,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 5.17,
-          subtitle: 'Completing the square: [[r² > 0]] gives a real circle...',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 0, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 5.17,
-          tEnd: 7.31,
-          subtitle: '...[[r² = 0]] collapses to a single point (point circle)...',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 25, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 7.31,
-          tEnd: 9.43,
-          subtitle: '...and [[r² < 0]] gives an empty real locus.',
-          set: { phase: 'general', leadCoeff: 1, D: -6, E: -8, F: 29, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 9.43,
-          tEnd: 17.63,
-          subtitle: 'Always divide leading coefficient first: [[2x² + 2y²]] ÷ 2 before finding the centre!',
-          set: { phase: 'general', leadCoeff: 2, D: -8, E: 12, F: -10, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 17.63,
-          tEnd: 24.096,
-          subtitle: 'In tangency, [[d = r]] precisely when [[Δ = 0]], locking a right angle at the touch point!',
-          set: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
-      ],
-    },
-  },
-  s8: {
-    zh: {
-      durationSec: 19.344,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.06,
-          subtitle: '來到核心幾何匯合站，一次睇清三角形四心。',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, showAll: 1, euler: 1, show2019Bisector: false, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 4.06,
-          tEnd: 8.51,
-          subtitle: '外心 [[O]]、內心 [[I]]、重心 [[G]]、垂心 [[H]]。',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, showAll: 1, euler: 1, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 8.51,
-          tEnd: 12.99,
-          subtitle: '切換[[作圖步驟模式]]，分清垂直平分線、角平分線、中線同高線！',
-          set: { phase: 'construct', active: 'O', constrStep: 5, stepLocked: true, ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.99,
-          tEnd: 19.344,
-          subtitle: '拉動頂點變做鈍角：親眼見外心 [[O]] 同垂心 [[H]] 雙雙走出形外！',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 4, by: 0, cx: -3, cy: 4, showAll: 1, euler: 1, kineticDemo: false, mood: 'happy' },
-          tween: true,
-          tutorStage: 'eureka',
-        },
-      ],
-    },
-    en: {
-      durationSec: 24.84,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 5.88,
-          subtitle: 'Explore the four centres: Circumcentre [[O]] from perpendicular bisectors...',
-          set: { phase: 'construct', active: 'O', constrStep: 5, stepLocked: true, ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, show2019Bisector: false, kineticDemo: false, mood: 'think' },
-        },
-        {
-          tStart: 5.88,
-          tEnd: 12.68,
-          subtitle: '...Incentre [[I]] (angle bisectors), Centroid [[G]] (medians), and Orthocentre [[H]] (altitudes).',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 7, by: 0, cx: 3, cy: 6.5, showAll: 1, euler: 1, kineticDemo: false },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 12.68,
-          tEnd: 20.65,
-          subtitle: 'Pull a vertex obtuse: BOTH [[O]] and [[H]] fly outside, while [[I]] and [[G]] stay inside!',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 4, by: 0, cx: -3, cy: 4, showAll: 1, euler: 1, kineticDemo: false },
-          tween: true,
-          tutorStage: 'eureka',
-        },
-        {
-          tStart: 20.65,
-          tEnd: 24.84,
-          subtitle: 'In an equilateral triangle, all four centres collapse onto one point ([[O = I = G = H]]).',
-          set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 5.196, showAll: 1, euler: 1, kineticDemo: false, mood: 'happy' },
-          tutorStage: 'hop',
-        },
-      ],
-    },
-  },
-  s9: {
-    zh: {
-      durationSec: 16.8,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 4.52,
-          subtitle: '由一粒點出發，連起八個核心課題，砌成[[知識星圖]]！',
-          set: { selected: 1, mapFilter: 'all', mood: 'think' },
-        },
-        {
-          tStart: 4.52,
-          tEnd: 9.97,
-          subtitle: '下面[[溫習路線]]正正對應公開試最常見嘅跨課題長題。',
-          set: { selected: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 9.97,
-          tEnd: 13.45,
-          subtitle: '撳任何星圖節點，可以即時返轉頭重溫各站。',
-          set: { selected: 3 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 13.45,
-          tEnd: 16.8,
-          subtitle: '亦可以打開右上角「[[DSE 小測]]」，實戰公開試題目！',
-          set: { selected: 5, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
-      ],
-    },
-    en: {
-      durationSec: 23.136,
-      cues: [
-        {
-          tStart: 0.0,
-          tEnd: 11.04,
-          subtitle: 'From one moving point, simultaneous equations, quadratics, transformations, logs, locus, circles, and centres connect into one map.',
-          set: { selected: 1, mapFilter: 'all', mood: 'think' },
-        },
-        {
-          tStart: 11.04,
-          tEnd: 16.32,
-          subtitle: 'Pick [[study routes]] below to trace frequent cross-topic exam pairings...',
-          set: { selected: 2 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 16.32,
-          tEnd: 18.68,
-          subtitle: '...click any star node to jump back...',
-          set: { selected: 3 },
-          tutorStage: 'hop',
-        },
-        {
-          tStart: 18.68,
-          tEnd: 23.136,
-          subtitle: '...or open the [[DSE Quiz]] with full marking points!',
-          set: { selected: 5, mood: 'happy' },
-          tutorStage: 'eureka',
-        },
+        { tStart: 0, tEnd: 4, subtitle: 'Right △: [[O]] sits on the hypotenuse midpoint and [[H]] at the 90° vertex.', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, euler: 1 } },
+        { tStart: 4, tEnd: 8, subtitle: 'Obtuse △: BOTH [[O & H]] move outside the triangle!', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, euler: 1 } },
+        { tStart: 8, tEnd: 11, subtitle: 'Equilateral △: [[O = I = G = H]] coincide at one point.', set: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, euler: 1 } },
+        { tStart: 11, tEnd: 14, subtitle: 'Use Construction steps to see each geometric condition lock one Centre.', set: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, constrStep: 5, active: 'O' } },
       ],
     },
   },
@@ -713,50 +152,37 @@ export const TOUR_TIMELINES = {
 
 export function getTourTimeline(sceneId, lang = 'zh') {
   const entry = TOUR_TIMELINES[sceneId] || TOUR_TIMELINES.s0;
-  return lang === 'en' ? entry.en : entry.zh;
+  const lng = lang === 'en' ? 'en' : 'zh';
+  const branch = entry[lng] || entry.zh;
+  return { audioMode: entry.audioMode || 'speech', ...branch };
 }
 
 export function getTourCueAtTime(sceneId, lang = 'zh', timeSec = 0) {
   const tl = getTourTimeline(sceneId, lang);
-  const totalDur = Math.max(0.1, Number(tl.durationSec) || 1);
-  const t = Math.max(0, Math.min(totalDur, Number(timeSec) || 0));
   const cues = tl.cues || [];
-  let idx = 0;
+  if (!cues.length) return { index: 0, cue: null, timeline: tl };
+  const t = Math.max(0, Math.min(tl.durationSec, Number(timeSec) || 0));
   for (let i = 0; i < cues.length; i++) {
-    if (t >= cues[i].tStart) idx = i;
-    else break;
+    if (t < cues[i].tEnd || i === cues.length - 1) {
+      return { index: i, cue: cues[i], timeline: tl };
+    }
   }
-  const cue = cues[idx] || cues[0];
-  const span = Math.max(0.01, (cue.tEnd ?? totalDur) - (cue.tStart ?? 0));
-  const localFrac = Math.max(0, Math.min(1, (t - (cue.tStart ?? 0)) / span));
-  return {
-    index: idx,
-    cue,
-    localFrac,
-    totalDur,
-    globalFrac: Math.max(0, Math.min(1, t / totalDur)),
-  };
+  return { index: cues.length - 1, cue: cues[cues.length - 1], timeline: tl };
 }
 
 export function getTourCueWeights(sceneId, lang = 'zh') {
   const tl = getTourTimeline(sceneId, lang);
-  return (tl.cues || []).map((c) => Math.max(0.2, (c.tEnd ?? 0) - (c.tStart ?? 0)));
+  return (tl.cues || []).map((c) => Math.max(0.1, c.tEnd - c.tStart));
 }
 
-export function getTourCueStartFrac(sceneId, lang = 'zh', cueIdx = 0) {
+export function getTourCueStartFrac(sceneId, lang = 'zh', idx = 0) {
   const tl = getTourTimeline(sceneId, lang);
-  const totalDur = Math.max(0.1, Number(tl.durationSec) || 1);
-  const cues = tl.cues || [];
-  if (!cues.length) return 0;
-  const idx = Math.max(0, Math.min(cues.length - 1, cueIdx));
-  return Math.max(0, Math.min(1, (cues[idx].tStart ?? 0) / totalDur));
+  const c = (tl.cues || [])[Math.max(0, Math.min((tl.cues || []).length - 1, idx))];
+  return c ? c.tStart / Math.max(0.1, tl.durationSec) : 0;
 }
 
-export function getTourCueEndFrac(sceneId, lang = 'zh', cueIdx = 0) {
+export function getTourCueEndFrac(sceneId, lang = 'zh', idx = 0) {
   const tl = getTourTimeline(sceneId, lang);
-  const totalDur = Math.max(0.1, Number(tl.durationSec) || 1);
-  const cues = tl.cues || [];
-  if (!cues.length) return 1;
-  const idx = Math.max(0, Math.min(cues.length - 1, cueIdx));
-  return Math.max(0, Math.min(1, (cues[idx].tEnd ?? totalDur) / totalDur));
+  const c = (tl.cues || [])[Math.max(0, Math.min((tl.cues || []).length - 1, idx))];
+  return c ? c.tEnd / Math.max(0.1, tl.durationSec) : 1;
 }
