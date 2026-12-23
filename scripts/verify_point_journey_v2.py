@@ -310,14 +310,32 @@ def main():
                 qz_after = page.evaluate("() => ({ open: document.getElementById('quiz-modal').classList.contains('open'), inert: Boolean(document.getElementById('app').inert), activeId: document.activeElement ? document.activeElement.id : '' })")
                 assert not qz_after["open"] and not qz_after["inert"] and qz_after["activeId"] == "btn-quiz", f"[{browser_name}] quiz Escape focus restore fail: {qz_after}"
 
-                # 8. Seamless Tour mode (speech monotonic clock)
+                # 8. Seamless Tour mode (V5.1 14-cue unified hero story arc)
                 page.evaluate("() => { window.__sim.goTo(0, 0); window.__sim.toggleTour(true); }")
                 wait_frames(page, 2)
-                t0 = page.evaluate("() => window.__film.E.beatIdx")
                 for _ in range(10):
-                    page.evaluate("() => window.__film.tick(0.6)")
-                t1 = page.evaluate("() => ({ beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime })")
-                assert t1["beat"] >= t0 and t1["tourTime"] >= 5.0, f"[{browser_name}] Tour monotonic clock stalled: {t0} -> {t1}"
+                    page.evaluate("() => window.__film.tick(0.55)")
+                wait_frames(page, 4)
+                t_s0 = page.evaluate("() => ({ beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR })")
+                assert t_s0["beat"] == 1 and t_s0["tourTime"] >= 5.0, f"[{browser_name}] Tour s0 cue 1 failed: {t_s0}"
+                assert t_s0["h"] == 3 and t_s0["k"] == 4 and t_s0["r"] == 5, f"[{browser_name}] Tour s0 hero circle mismatch: {t_s0}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_09_tour_hero_s0.png"))
+
+                page.evaluate("() => { window.__film.startScene(1); }")
+                wait_frames(page, 4)
+                t_s1 = page.evaluate("() => ({ x1: window.__film.E.st.x1, y1: window.__film.E.st.y1, x2: window.__film.E.st.x2, y2: window.__film.E.st.y2 })")
+                assert t_s1 == {"x1": 6, "y1": 0, "x2": 0, "y2": 8}, f"[{browser_name}] Tour s1 hero chord mismatch: {t_s1}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_10_tour_hero_s1.png"))
+
+                page.evaluate("() => { window.__film.startScene(2); window.__film.tick(0.6); }")
+                wait_frames(page, 4)
+                t_s2 = page.evaluate("() => ({ mode: window.__film.E.st.mode, ax: window.__film.E.st.locusAx, ay: window.__film.E.st.locusAy, bx: window.__film.E.st.locusBx, by: window.__film.E.st.locusBy })")
+                assert t_s2 == {"mode": "bisector", "ax": 6, "ay": 0, "bx": 0, "by": 8}, f"[{browser_name}] Tour s2 hero bisector mismatch: {t_s2}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_11_tour_hero_s2.png"))
+
                 page.evaluate("() => window.__sim.toggleTour(false)")
                 wait_frames(page, 2)
 

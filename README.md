@@ -21,7 +21,7 @@ Upgraded **V5.0** pure coordinate geometry interactive lab (7-station focus `1A 
 - **Pure-Function SSOT, Bilingual Proof Sheets & Code Protection**:
   - Storage schema **v5** (`uniplus_mathsmap_v5_progress`) migrates `lang` safely from `v4`/`v2` without colliding retired 10-station mastery/quiz indices.
   - **20 MC + 4 Paper 1 long questions** (5 inline SVG figures, bilingual `markingPoints`, vertical proof sheets with stacked `.mfrac`, `.msqrt`, `1M/1A` pills), **12 verified DSE locus cards**, **5 `LOCUS_QUICK_REF` rows**, **16 pure-geometry glossary terms**.
-  - Continuous monotonic `audioMode: 'speech'` guided tour across all 7 stations (`s0 → … → s6 → s0`) with optional Web Speech API narration.
+  - Continuous monotonic `audioMode: 'speech'` **14-cue story-driven guided tour** (7 stations × 2 cues, ~74.5s) linking one hero circle **`O(3, 4), R = 5`** and one **`6–8–10` right `△ A(0, 0), B(6, 0), C(0, 8)`** from start to finish (all extra traps & sub-cases stay in Free Lab scenarios). Dynamic `getContentBounds` framing on `s0`–`s2`.
   - Zero public Share / Embed UI or GitHub/repo/baseline links in shipped web files (`index.html`, `src/*.js`), enforced by `scripts/verify_content_regression.mjs`.
 
 ## Verification Commands
