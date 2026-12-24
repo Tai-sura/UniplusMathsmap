@@ -571,11 +571,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 37.128,
+      "durationSec": 36.456,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 12.76,
+          "tEnd": 12.14,
           "cueLabel": "只加負號陷阱",
           "subtitle": "好多人計垂直都會中伏！以為斜率 [[m₁ = 1/2]]，加個負號變 [[m₂ = −1/2]] 就垂直？唔係呀！乘埋係 [[−0.25 ≠ −1]]，根本唔成 90°！",
           "set": {
@@ -597,8 +597,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 12.76,
-          "tEnd": 23.247,
+          "tStart": 12.14,
+          "tEnd": 22.558,
           "cueLabel": "轉入 90° 鎖定",
           "subtitle": "要上下倒轉再加負號，轉到 [[m₂ = −2]] 先啱！你睇下，一轉到位就鎖實 [[90°]]，因為 [[m₁ × m₂ = −1]]！",
           "set": {
@@ -623,8 +623,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 23.247,
-          "tEnd": 37.128,
+          "tStart": 22.558,
+          "tEnd": 36.456,
           "cueLabel": "垂落最短距離",
           "subtitle": "返去睇主角圓心 [[O(3, 4)]]：由 [[O]] 垂直落去直線 [[3x + 4y = 0]]，垂足剛好落喺 [[F(0, 0)]]，最短距離剛好 [[d = 5]]！",
           "set": {
@@ -1074,11 +1074,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 41.328,
+      "durationSec": 41.208,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 12.504,
+          "tEnd": 13.288,
           "cueLabel": "四心齊集",
           "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線標出重心 [[G]]、三條垂直高線標出垂心 [[H]]——三角形[[四心]]正式齊集！",
           "set": {
@@ -1102,8 +1102,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 12.504,
-          "tEnd": 24.207,
+          "tStart": 13.288,
+          "tEnd": 24.196,
           "cueLabel": "連成歐拉線",
           "subtitle": "最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！",
           "set": {
@@ -1130,8 +1130,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 24.207,
-          "tEnd": 41.328,
+          "tStart": 24.196,
+          "tEnd": 41.208,
           "cueLabel": "鈍角破框反轉",
           "subtitle": "最後睇埋經典考試陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
           "set": {
