@@ -3579,6 +3579,7 @@ export function initApp() {
         E.drag = h.id;
         E.hoverHandle = h.id;
         canvas.style.cursor = 'grabbing';
+        syncSlidersFromState({ highlight: true });
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         draw();
         e.preventDefault();
@@ -3662,7 +3663,7 @@ export function initApp() {
       E.hoverHandle = E.drag;
       canvas.style.cursor = 'grabbing';
       E.sc.drag(E.drag, q.x, q.y, E.st);
-      syncSlidersFromState();
+      syncSlidersFromState({ highlight: true });
       api.explore();
       checkGoal();
       draw();
@@ -3693,7 +3694,7 @@ export function initApp() {
       draw();
     }
   });
-  function syncSlidersFromState() {
+  function syncSlidersFromState({ highlight = false } = {}) {
     if (!controlsEl || !E.st) return;
     const wraps = controlsEl.querySelectorAll('.slider[data-slider-key]');
     wraps.forEach((wrap) => {
@@ -3701,7 +3702,18 @@ export function initApp() {
       const ctrl = wrap._sliderCtrl;
       if (ctrl && key && key in E.st) {
         const num = Number(E.st[key]);
-        if (Number.isFinite(num)) ctrl.set(num, { expand: true });
+        if (Number.isFinite(num)) {
+          const prevVal = Number(ctrl.input.value);
+          const changed = !Number.isFinite(prevVal) || Math.abs(num - prevVal) > 1e-6;
+          ctrl.set(num, { expand: true });
+          if (highlight) {
+            if (changed) wrap.classList.add('slider-drag-sync');
+          } else {
+            wrap.classList.remove('slider-drag-sync');
+          }
+        }
+      } else if (!highlight) {
+        wrap.classList.remove('slider-drag-sync');
       }
     });
   }
