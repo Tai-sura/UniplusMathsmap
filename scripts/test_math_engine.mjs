@@ -2363,17 +2363,18 @@ defineTest('MAT-089', 'V5.0 √3 bisectors, locusMethod aliases & 4 LQ markingPo
   }
 });
 
-// MAT-090: V4.5 TOUR_TIMELINES match audio/manifest.json, cover [0, durationSec] contiguously, clean markup & zero telemetry errors
-defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with contiguous cues & valid telemetry', () => {
+// MAT-090: V5.3 TOUR_TIMELINES define 7 speech-mode stations (22 atomic cues/lang) with contiguous cues & valid telemetry
+defineTest('MAT-090', 'V5.3 TOUR_TIMELINES define 7 speech-mode stations with 22 contiguous atomic cues & valid telemetry', () => {
   const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
   const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
-  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.0 stations');
+  const expectedCounts = { s0: 4, s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3 };
+  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.3 stations');
   for (const sc of SCENES) {
     for (const lang of ['zh', 'en']) {
       const tl = getTourTimeline(sc.id, lang);
       assert.equal(tl.audioMode, 'speech', `${sc.id}:${lang} must use speech mode`);
-      assert.ok(tl.durationSec >= 8, `durationSec too short on ${sc.id}:${lang}`);
-      assert.ok(Array.isArray(tl.cues) && tl.cues.length === 2, `expected exactly 2 story cues on ${sc.id}:${lang}, got ${tl.cues?.length}`);
+      assert.ok(tl.durationSec >= 15, `durationSec too short on ${sc.id}:${lang}`);
+      assert.ok(Array.isArray(tl.cues) && tl.cues.length === expectedCounts[sc.id], `expected exactly ${expectedCounts[sc.id]} story cues on ${sc.id}:${lang}, got ${tl.cues?.length}`);
       assert.equal(tl.cues[0].tStart, 0, `first cue must start at 0 on ${sc.id}:${lang}`);
       approx(tl.cues[tl.cues.length - 1].tEnd, tl.durationSec, 0.01, `last cue must end at durationSec on ${sc.id}:${lang}`);
       const st = sc.init();
@@ -2393,11 +2394,16 @@ defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with co
       }
     }
   }
-  // V5.1 unified hero protagonist continuity: O(3, 4), R=5 × right △ A(0,0), B(6,0), C(0,8)
+  // V5.3 unified hero protagonist continuity: O(0,0),r=5 -> O(3,4),r=5 × right △ A(0,0), B(6,0), C(0,8)
   assert.deepEqual(
-    { h: TOUR_TIMELINES.s0.zh.cues[1].set.circH, k: TOUR_TIMELINES.s0.zh.cues[1].set.circK, r: TOUR_TIMELINES.s0.zh.cues[1].set.circR },
+    { h: TOUR_TIMELINES.s0.zh.cues[2].set.circH, k: TOUR_TIMELINES.s0.zh.cues[2].set.circK, r: TOUR_TIMELINES.s0.zh.cues[2].set.circR },
+    { h: 0, k: 0, r: 5 },
+    's0[2] must expand radius to 5 at origin before shifting'
+  );
+  assert.deepEqual(
+    { h: TOUR_TIMELINES.s0.zh.cues[3].set.circH, k: TOUR_TIMELINES.s0.zh.cues[3].set.circK, r: TOUR_TIMELINES.s0.zh.cues[3].set.circR },
     { h: 3, k: 4, r: 5 },
-    's0 hero circle must be O(3,4), r=5'
+    's0[3] hero circle must be O(3,4), r=5'
   );
   const s1c0 = TOUR_TIMELINES.s1.zh.cues[0].set;
   assert.deepEqual({ x1: s1c0.x1, y1: s1c0.y1, x2: s1c0.x2, y2: s1c0.y2 }, { x1: 6, y1: 0, x2: 0, y2: 8 });
@@ -2407,7 +2413,9 @@ defineTest('MAT-090', 'V5.0 TOUR_TIMELINES define 7 speech-mode stations with co
   const s4c0 = TOUR_TIMELINES.s4.zh.cues[0].set;
   assert.deepEqual({ D: s4c0.D, E: s4c0.E, F: s4c0.F }, { D: -6, E: -8, F: 0 });
   const s5c1 = TOUR_TIMELINES.s5.zh.cues[1].set;
+  const s5c2 = TOUR_TIMELINES.s5.zh.cues[2].set;
   assert.deepEqual({ phase: s5c1.phase, rtB: s5c1.rtB, rtC: s5c1.rtC }, { phase: 'incircle', rtB: 6, rtC: 8 });
+  assert.deepEqual({ phase: s5c2.phase, rtB: s5c2.rtB, rtC: s5c2.rtC }, { phase: 'incircle', rtB: 6, rtC: 8 });
   const s6c0 = TOUR_TIMELINES.s6.zh.cues[0].set;
   assert.deepEqual({ ax: s6c0.ax, ay: s6c0.ay, bx: s6c0.bx, by: s6c0.by, cx: s6c0.cx, cy: s6c0.cy }, { ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8 });
 });
@@ -2494,10 +2502,11 @@ defineTest('MAT-092', 'analyzeRightTriangleCircles computes exact (6,8,10) & (3,
   assert.equal(analyzeRightTriangleCircles(0, 5).valid, false);
 });
 
-// MAT-093: V5.2 Cinematic Storyboard contracts (chapterCard, tween/tweenDur, heroGhost, tutorStage, spotlight)
-defineTest('MAT-093', 'V5.2 Tour Storyboard has bilingual chapterCards, s0/s6 tweens, heroGhost flags, tutorStage & zero CJK in EN', () => {
+// MAT-093: V5.3 Atomic Storyboard contracts (chapterCard, cueLabel, tween+tweenDelay, heroGhost, tutorStage, spotlight)
+defineTest('MAT-093', 'V5.3 Tour Storyboard has 44 bilingual cue entries, cueLabels, delayed tweens, heroGhost flags & zero CJK in EN', () => {
   const cjkRe = /[\u4e00-\u9fff]/;
   const ids = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
+  const expectedCounts = { s0: 4, s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3 };
   for (const id of ids) {
     const zhCard = getTourChapterCard(id, 'zh');
     const enCard = getTourChapterCard(id, 'en');
@@ -2505,10 +2514,14 @@ defineTest('MAT-093', 'V5.2 Tour Storyboard has bilingual chapterCards, s0/s6 tw
     assert.ok(enCard.kicker && enCard.title && enCard.sub, `${id} missing en chapterCard`);
     assert.equal(cjkRe.test(`${enCard.kicker} ${enCard.title} ${enCard.sub}`), false, `${id} EN chapterCard leaked CJK`);
   }
-  assert.equal(TOUR_TIMELINES.s0.zh.cues[1].tween, true);
-  assert.ok(Number.isFinite(TOUR_TIMELINES.s0.zh.cues[1].tweenDur) && TOUR_TIMELINES.s0.zh.cues[1].tweenDur > 0);
-  assert.equal(TOUR_TIMELINES.s6.zh.cues[1].tween, true);
-  assert.ok(Number.isFinite(TOUR_TIMELINES.s6.zh.cues[1].tweenDur) && TOUR_TIMELINES.s6.zh.cues[1].tweenDur > 0);
+  for (const [id, ci] of [['s0', 2], ['s0', 3], ['s3', 1], ['s4', 2], ['s6', 2]]) {
+    for (const lng of ['zh', 'en']) {
+      const cue = TOUR_TIMELINES[id][lng].cues[ci];
+      assert.equal(cue.tween, true, `${id}.${lng}[${ci}] must have tween:true`);
+      assert.ok(Number.isFinite(cue.tweenDur) && cue.tweenDur > 0, `${id}.${lng}[${ci}] invalid tweenDur`);
+      assert.ok(Number.isFinite(cue.tweenDelay) && cue.tweenDelay > 0, `${id}.${lng}[${ci}] invalid tweenDelay`);
+    }
+  }
   for (const [id, ci] of [['s1', 0], ['s2', 0], ['s4', 0], ['s5', 1], ['s6', 0]]) {
     assert.equal(TOUR_TIMELINES[id].zh.cues[ci].heroGhost, true, `${id}[${ci}] missing heroGhost`);
   }
@@ -2517,9 +2530,13 @@ defineTest('MAT-093', 'V5.2 Tour Storyboard has bilingual chapterCards, s0/s6 tw
   for (const id of ids) {
     for (const lng of ['zh', 'en']) {
       const cues = getTourTimeline(id, lng).cues;
-      assert.equal(cues.length, 2, `${id}.${lng} must have 2 cues`);
+      assert.equal(cues.length, expectedCounts[id], `${id}.${lng} must have ${expectedCounts[id]} cues`);
       for (let i = 0; i < cues.length; i++) {
         const c = cues[i];
+        assert.ok(typeof c.cueLabel === 'string' && c.cueLabel.trim().length > 0, `${id}.${lng}[${i}] missing cueLabel`);
+        if (lng === 'en') {
+          assert.equal(cjkRe.test(c.cueLabel), false, `${id}.en[${i}] cueLabel leaked CJK: ${c.cueLabel}`);
+        }
         assert.ok(validStages.has(c.tutorStage), `${id}.${lng}[${i}] invalid tutorStage ${c.tutorStage}`);
         assert.ok(c.spotlight && typeof c.spotlight === 'object', `${id}.${lng}[${i}] missing spotlight`);
         if (c.spotlight.badgeEn) {
@@ -2529,7 +2546,7 @@ defineTest('MAT-093', 'V5.2 Tour Storyboard has bilingual chapterCards, s0/s6 tw
       }
     }
   }
-  assert.equal(totalCueChecks, 28);
+  assert.equal(totalCueChecks, 44);
 });
 
 let passed = 0;

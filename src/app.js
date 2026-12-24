@@ -906,7 +906,8 @@ export function initApp() {
           continue;
         }
         const dur = Number.isFinite(beat.tweenDur) ? beat.tweenDur : Math.max(0.3, Math.min((beat.dur || 3) * 0.6, 2.2));
-        E.tweens.push({ k, a: cur, b: v, t: 0, d: dur });
+        const delay = Number.isFinite(beat.tweenDelay) ? Math.max(0, beat.tweenDelay) : 0;
+        E.tweens.push({ k, a: cur, b: v, t: 0, d: dur, delay });
       } else {
         E.st[k] = v;
       }
@@ -957,7 +958,7 @@ export function initApp() {
     E.drag = null;
     E.t = 0;
     const cueDur = Math.max(0.6, (cue.tEnd || 0) - (cue.tStart || 0));
-    const tweenSpec = cue.tween ? { tween: true, dur: cueDur, tweenDur: cue.tweenDur } : null;
+    const tweenSpec = cue.tween ? { tween: true, dur: cueDur, tweenDur: cue.tweenDur, tweenDelay: cue.tweenDelay } : null;
     if (isStart || applyCumulative) {
       E.st = E.sc.init();
       E.snapshots = [];
@@ -1231,8 +1232,13 @@ export function initApp() {
       for (let i = E.tweens.length - 1; i >= 0; i--) {
         const tw = E.tweens[i];
         tw.t += rawDt * sp;
-        const k = Math.min(1, tw.t / tw.d);
-        const ease = 1 - Math.pow(1 - k, 3);
+        const delay = tw.delay || 0;
+        if (tw.t < delay) {
+          E.st[tw.k] = tw.a;
+          continue;
+        }
+        const k = Math.min(1, (tw.t - delay) / tw.d);
+        const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         E.st[tw.k] = tw.a + (tw.b - tw.a) * ease;
         if (k >= 1) E.tweens.splice(i, 1);
       }
@@ -1284,8 +1290,13 @@ export function initApp() {
       for (let i = E.tweens.length - 1; i >= 0; i--) {
         const tw = E.tweens[i];
         tw.t += rawDt * sp;
-        const k = Math.min(1, tw.t / tw.d);
-        const ease = 1 - Math.pow(1 - k, 3);
+        const delay = tw.delay || 0;
+        if (tw.t < delay) {
+          E.st[tw.k] = tw.a;
+          continue;
+        }
+        const k = Math.min(1, (tw.t - delay) / tw.d);
+        const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         E.st[tw.k] = tw.a + (tw.b - tw.a) * ease;
         if (k >= 1) E.tweens.splice(i, 1);
       }
@@ -1728,8 +1739,8 @@ export function initApp() {
         const seg = document.createElement('button');
         seg.className = 'tseg' + (i < E.beatIdx ? ' done' : i === E.beatIdx ? ' cur' : '');
         const cleanTxt = String(cue.subtitle || '').replace(/\[\[|\]\]/g, '');
-        seg.title = cleanTxt.slice(0, 48);
-        seg.setAttribute('aria-label', `${E.lang === 'en' ? 'Step' : '第'} ${i + 1}`);
+        seg.title = cue.cueLabel ? `${cue.cueLabel} — ${cleanTxt.slice(0, 44)}` : cleanTxt.slice(0, 48);
+        seg.setAttribute('aria-label', cue.cueLabel ? `${i + 1}. ${cue.cueLabel}` : `${E.lang === 'en' ? 'Step' : '第'} ${i + 1}`);
         seg.onclick = () => { if (!E._scrubbing) jumpToBeat(i); };
         seg.append(inner);
         if (i === E.beatIdx) E.curFill = inner;
@@ -1952,9 +1963,11 @@ export function initApp() {
     }
     if (loopBadge) {
       if (inTour) {
+        const curCue = tl.cues[Math.max(0, Math.min(tl.cues.length - 1, E.beatIdx))];
+        const lbl = (curCue && curCue.cueLabel) || '';
         loopBadge.textContent = E.lang === 'en'
-          ? `${tUi('tourLoopPrefix')} · ${E.beatIdx + 1}/${tl.cues.length} · ${pctRound}%`
-          : `${tUi('tourLoopPrefix')} · 第 ${E.beatIdx + 1}/${tl.cues.length} 步 · ${pctRound}%`;
+          ? `${tUi('tourLoopPrefix')} · ${E.beatIdx + 1}/${tl.cues.length}${lbl ? ` · ${lbl}` : ''} · ${pctRound}%`
+          : `${tUi('tourLoopPrefix')} · 第 ${E.beatIdx + 1}/${tl.cues.length} 拍${lbl ? ` · ${lbl}` : ''} · ${pctRound}%`;
       } else {
         loopBadge.textContent = E.lang === 'en'
           ? `${tUi('loopPrefix')} · #${E.loopCount + 1} · ${pctRound}%`

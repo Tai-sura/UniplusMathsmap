@@ -310,7 +310,7 @@ def main():
                 qz_after = page.evaluate("() => ({ open: document.getElementById('quiz-modal').classList.contains('open'), inert: Boolean(document.getElementById('app').inert), activeId: document.activeElement ? document.activeElement.id : '' })")
                 assert not qz_after["open"] and not qz_after["inert"] and qz_after["activeId"] == "btn-quiz", f"[{browser_name}] quiz Escape focus restore fail: {qz_after}"
 
-                # 8. Seamless Tour mode (V5.2 Cinematic Visual Storytelling: cinema stage, tweens, hero ghost, chapter card)
+                # 8. Seamless Tour mode (V5.3 Atomic Visual Storytelling: cinema stage, tweenDelay, chained steps, chapter card)
                 pre_tour_h = page.evaluate("() => document.getElementById('stage').getBoundingClientRect().height")
                 page.evaluate("() => { window.__sim.goTo(0, 0); window.__sim.toggleTour(true); }")
                 wait_frames(page, 4)
@@ -318,28 +318,71 @@ def main():
                 assert enter_state["tourCinema"] is True and enter_state["consoleMode"] == "hidden", f"[{browser_name}] Tour Cinema did not activate: {enter_state}"
                 assert enter_state["stageH"] > pre_tour_h + 40, f"[{browser_name}] Tour Cinema did not grow stage: {pre_tour_h} -> {enter_state['stageH']}"
 
-                # s0 cue 0 -> cue 1 mid-tween check (circH strictly between 0 and 3)
-                t_s0_mid = page.evaluate("""() => {
+                # s0 Beat 0 (0-5s): 2 points connected into PA=3 segment (no circle yet)
+                t_s0_b0 = page.evaluate("""() => {
                     window.__film.startScene(0);
-                    for (let i = 0; i < 11; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 9; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
-                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                    return { beat: window.__film.E.beatIdx, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
                 }""")
-                assert t_s0_mid["beat"] == 1 and 0.1 < t_s0_mid["h"] < 2.95, f"[{browser_name}] s0 cue 1 did not tween smoothly: {t_s0_mid}"
-
-                # Settle s0 cue 1 on Hero Circle O(3,4), r=5
-                t_s0 = page.evaluate("""() => {
-                    window.__film.play();
-                    for (let i = 0; i < 6; i++) window.__film.tick(0.5);
-                    window.__film.pause();
-                    window.__film.draw();
-                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
-                }""")
-                assert t_s0["beat"] == 1 and abs(t_s0["h"] - 3) < 1e-6 and abs(t_s0["k"] - 4) < 1e-6 and abs(t_s0["r"] - 5) < 1e-6, f"[{browser_name}] Tour s0 hero circle mismatch: {t_s0}"
+                assert t_s0_b0["beat"] == 0 and t_s0_b0["h"] == 0 and t_s0_b0["r"] == 3, f"[{browser_name}] s0 Beat 0 mismatch: {t_s0_b0}"
                 wait_frames(page, 3)
                 if browser_name == "chromium":
-                    page.screenshot(path=str(SHOTS_DIR / "v5_09_tour_hero_s0.png"))
+                    page.screenshot(path=str(SHOTS_DIR / "v5_09a_s0_b0_segment.png"))
+
+                # s0 Beat 2 (10.0-14.5s, delay 0.4s, dur 2.2s): concentric expand r: 3->5 at (0,0)
+                t_s0_b2_mid = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 14; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0_b2_mid["beat"] == 2 and t_s0_b2_mid["h"] == 0 and t_s0_b2_mid["k"] == 0 and 3.1 < t_s0_b2_mid["r"] < 4.95, f"[{browser_name}] s0 Beat 2 did not expand smoothly: {t_s0_b2_mid}"
+                wait_frames(page, 3)
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_09b_s0_b2_expand.png"))
+
+                t_s0_b2_end = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 4; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0_b2_end["beat"] == 2 and t_s0_b2_end["h"] == 0 and t_s0_b2_end["k"] == 0 and abs(t_s0_b2_end["r"] - 5) < 1e-6, f"[{browser_name}] s0 Beat 2 did not settle at (0,0,5): {t_s0_b2_end}"
+
+                # s0 Beat 3 (14.5-19.5s, delay 0.85s, dur 2.2s): hold during delay, mid-shift, settle at (3,4,5)
+                t_s0_b3_delay = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 3; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0_b3_delay["beat"] == 3 and t_s0_b3_delay["h"] == 0 and abs(t_s0_b3_delay["r"] - 5) < 1e-6, f"[{browser_name}] s0 Beat 3 did not hold during tweenDelay: {t_s0_b3_delay}"
+
+                t_s0_b3_mid = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 3; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0_b3_mid["beat"] == 3 and 0.1 < t_s0_b3_mid["h"] < 2.95 and abs(t_s0_b3_mid["r"] - 5) < 1e-6, f"[{browser_name}] s0 Beat 3 did not shift smoothly: {t_s0_b3_mid}"
+                wait_frames(page, 3)
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_09c_s0_b3_shift.png"))
+
+                t_s0 = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 4; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0["beat"] == 3 and abs(t_s0["h"] - 3) < 1e-6 and abs(t_s0["k"] - 4) < 1e-6 and abs(t_s0["r"] - 5) < 1e-6, f"[{browser_name}] Tour s0 hero circle mismatch: {t_s0}"
 
                 # Inter-station Chapter Card transition s0 -> s1 (hold paused while inspecting & capturing)
                 cc_show = page.evaluate("""() => {
@@ -360,35 +403,61 @@ def main():
                 }""")
                 assert not cc_hide["vis"] and not cc_hide["cls"] and cc_hide["sceneIdx"] == 1, f"[{browser_name}] Chapter card did not hide on s1 entry: {cc_hide}"
 
-                # s1 cue 0 hero chord + midpoint spotlight screenshot
+                # s1 Beat 1 (5.5-11.0s): midpoint M(3,4) = hero centre O spotlight
                 t_s1 = page.evaluate("""() => {
-                    for (let i = 0; i < 8; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 17; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
-                    return { x1: window.__film.E.st.x1, y1: window.__film.E.st.y1, x2: window.__film.E.st.x2, y2: window.__film.E.st.y2 };
+                    return { beat: window.__film.E.beatIdx, x1: window.__film.E.st.x1, y1: window.__film.E.st.y1, x2: window.__film.E.st.x2, y2: window.__film.E.st.y2 };
                 }""")
-                assert t_s1 == {"x1": 6, "y1": 0, "x2": 0, "y2": 8}, f"[{browser_name}] Tour s1 hero chord mismatch: {t_s1}"
+                assert t_s1 == {"beat": 1, "x1": 6, "y1": 0, "x2": 0, "y2": 8}, f"[{browser_name}] Tour s1 hero chord mismatch: {t_s1}"
                 wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_10_tour_hero_s1.png"))
 
-                # s2 hero bisector + ghost circle screenshot
+                # s2 Beat 1 (5.5-11.5s): hero bisector trace + ghost circle screenshot
                 t_s2 = page.evaluate("""() => {
                     window.__film.startScene(2);
-                    for (let i = 0; i < 7; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 17; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
-                    return { mode: window.__film.E.st.mode, ax: window.__film.E.st.locusAx, ay: window.__film.E.st.locusAy, bx: window.__film.E.st.locusBx, by: window.__film.E.st.locusBy };
+                    return { beat: window.__film.E.beatIdx, mode: window.__film.E.st.mode, ax: window.__film.E.st.locusAx, ay: window.__film.E.st.locusAy, bx: window.__film.E.st.locusBx, by: window.__film.E.st.locusBy };
                 }""")
-                assert t_s2 == {"mode": "bisector", "ax": 6, "ay": 0, "bx": 0, "by": 8}, f"[{browser_name}] Tour s2 hero bisector mismatch: {t_s2}"
+                assert t_s2 == {"beat": 1, "mode": "bisector", "ax": 6, "ay": 0, "bx": 0, "by": 8}, f"[{browser_name}] Tour s2 hero bisector mismatch: {t_s2}"
                 wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_11_tour_hero_s2.png"))
 
-                # s5 cue 1 staged circumcircle + incircle screenshot
+                # s3 Beat 0 trap (-0.5) -> Beat 1 delayed rotation -> locked 90 deg (-2)
+                t_s3_trap = page.evaluate("""() => {
+                    window.__film.startScene(3);
+                    for (let i = 0; i < 4; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, m2: window.__film.E.st.m2 };
+                }""")
+                assert t_s3_trap["beat"] == 0 and abs(t_s3_trap["m2"] - (-0.5)) < 1e-6, f"[{browser_name}] s3 Beat 0 trap mismatch: {t_s3_trap}"
+                t_s3_mid = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 10; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, m2: window.__film.E.st.m2 };
+                }""")
+                assert t_s3_mid["beat"] == 1 and -1.95 < t_s3_mid["m2"] < -0.55, f"[{browser_name}] s3 Beat 1 did not rotate smoothly: {t_s3_mid}"
+                t_s3_lock = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 5; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, m2: window.__film.E.st.m2 };
+                }""")
+                assert t_s3_lock["beat"] == 1 and abs(t_s3_lock["m2"] - (-2)) < 1e-6, f"[{browser_name}] s3 Beat 1 did not lock at -2: {t_s3_lock}"
+
+                # s5 Beat 2 (12.0-18.0s): inflated incircle + 3 perpendicular tangent radii
                 page.evaluate("""() => {
                     window.__film.startScene(5);
-                    for (let i = 0; i < 23; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 35; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
                 }""")
@@ -396,23 +465,31 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_13_tour_s5_incircle.png"))
 
-                # s6 cue 1 smooth obtuse breakout tween check + screenshot
-                t_s6_mid = page.evaluate("""() => {
+                # s6 Beat 2 (12.0-19.0s, delay 0.9s, dur 2.8s): hold during delay -> mid-morph -> settled (-2.5, 5)
+                t_s6_delay = page.evaluate("""() => {
                     window.__film.startScene(6);
-                    for (let i = 0; i < 14; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 25; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
                     return { beat: window.__film.E.beatIdx, cx: window.__film.E.st.cx, cy: window.__film.E.st.cy };
                 }""")
-                assert t_s6_mid["beat"] == 1 and -2.49 < t_s6_mid["cx"] < -0.05, f"[{browser_name}] s6 cue 1 did not tween smoothly: {t_s6_mid}"
+                assert t_s6_delay["beat"] == 2 and abs(t_s6_delay["cx"]) < 1e-6, f"[{browser_name}] s6 Beat 2 did not hold during tweenDelay: {t_s6_delay}"
+                t_s6_mid = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 4; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, cx: window.__film.E.st.cx, cy: window.__film.E.st.cy };
+                }""")
+                assert t_s6_mid["beat"] == 2 and -2.45 < t_s6_mid["cx"] < -0.05, f"[{browser_name}] s6 Beat 2 did not tween smoothly: {t_s6_mid}"
                 t_s6_end = page.evaluate("""() => {
                     window.__film.play();
-                    for (let i = 0; i < 7; i++) window.__film.tick(0.5);
+                    for (let i = 0; i < 5; i++) window.__film.tick(0.5);
                     window.__film.pause();
                     window.__film.draw();
                     return { cx: window.__film.E.st.cx, cy: window.__film.E.st.cy };
                 }""")
-                assert abs(t_s6_end["cx"] - (-2.5)) < 1e-6 and abs(t_s6_end["cy"] - 5) < 1e-6, f"[{browser_name}] s6 cue 1 did not settle at (-2.5, 5): {t_s6_end}"
+                assert abs(t_s6_end["cx"] - (-2.5)) < 1e-6 and abs(t_s6_end["cy"] - 5) < 1e-6, f"[{browser_name}] s6 Beat 2 did not settle at (-2.5, 5): {t_s6_end}"
                 wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_14_tour_s6_obtuse_twist.png"))
