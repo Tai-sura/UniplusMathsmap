@@ -1088,6 +1088,7 @@ export class Plot {
     const c = this.c;
     const rawPx = this.X(x);
     const rawPy = this.Y(y);
+    if (!Number.isFinite(rawPx) || !Number.isFinite(rawPy)) return this;
     const inside =
       rawPx >= this.a.x - 6 && rawPx <= this.a.x + this.a.w + 6 &&
       rawPy >= this.a.y - 6 && rawPy <= this.a.y + this.a.h + 6;

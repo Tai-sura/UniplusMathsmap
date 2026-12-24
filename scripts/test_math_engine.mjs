@@ -2928,6 +2928,101 @@ defineTest('MAT-097', 'analyzeTriangleConstructions computes 3 lines and orienta
   }
 });
 
+// MAT-098: V5.10 zero-flicker drag stability, slope handle sign lock, and S6 near-collinear bounds cap
+defineTest('MAT-098', 'All 6 formerly dynamic Lab plots stay scale-invariant across fixed-pixel drag cycles, slope handle keeps side, and S6 caps near-collinear bounds', () => {
+  const stub = {
+    globalAlpha: 1,
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
+    clip() {}, arc() {}, arcTo() {}, closePath() {}, setLineDash() {}, translate() {}, rotate() {}, scale() {},
+    setTransform() {}, drawImage() {}, createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
+    measureText: (s) => ({ width: String(s || '').length * 7 }),
+  };
+  const byId = (id) => SCENES.find((s) => s.id === id);
+  const presetVals = (sc, pid) => {
+    const pr = sc.scenarios.find((x) => x.id === pid);
+    assert.ok(pr, `Missing preset ${pid} on ${sc.id}`);
+    return { ...sc.init(), ...structuredClone(pr.vals), activePreset: pid };
+  };
+
+  // 1. All 4 S6 presets fit inside static Lab Plot (-5, 10, -6.5, 10.5) with zero clipping
+  const s6 = byId('s6');
+  for (const pid of ['g6-right', 'g6-obtuse', 'g6-equil', 'g6-construct']) {
+    const st = presetVals(s6, pid);
+    s6.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, view: { zoom: 1, panX: 0, panY: 0 } });
+    assert.equal(isContentClipped(s6._p, s6.getContentBounds(st)), false, `S6 preset ${pid} clipped inside static Lab camera`);
+  }
+
+  // 2. S6.getContentBounds includes reasonable obtuse H(21.27,-14.36) but caps near-collinear explosion
+  const userObt = { ...presetVals(s6, 'g6-obtuse'), ax: -8, ay: -6, bx: 12, by: -2, cx: 16, cy: 12, showO: true, showI: true, showG: true, showH: true, lineO: true, lineI: true, lineG: true, lineH: true };
+  const tUser = analyzeTriangleCentres({ x: userObt.ax, y: userObt.ay }, { x: userObt.bx, y: userObt.by }, { x: userObt.cx, y: userObt.cy });
+  assert.equal(tUser.valid, true);
+  const bUser = s6.getContentBounds(userObt);
+  assert.ok(bUser.x1 >= tUser.H.x && bUser.y0 <= tUser.H.y, `S6 user obtuse bounds should include H(${tUser.H.x.toFixed(2)},${tUser.H.y.toFixed(2)}), got ${JSON.stringify(bUser)}`);
+
+  const nearCol = { ...userObt, bx: 4, by: 3.1 };
+  const bNear = s6.getContentBounds(nearCol);
+  assert.ok((bNear.x1 - bNear.x0) < 100 && (bNear.y1 - bNear.y0) < 100, `S6 near-collinear bounds exploded: ${JSON.stringify(bNear)}`);
+
+  // 3. 10 consecutive drag(id, sx, sy) + render() cycles at fixed pixel (sx, sy): 0 camera drift & 0 ping-pong
+  const dragCases = [
+    { sc: byId('s6'), st: presetVals(s6, 'g6-right'), handle: 'B', dx: 180, dy: -60 },
+    { sc: s6, st: userObt, handle: 'B', dx: 90, dy: 40 },
+    { sc: s6, st: nearCol, handle: 'B', dx: 4, dy: -4 },
+    { sc: byId('s0'), st: presetVals(byId('s0'), 'g0-shift'), handle: 'A', dx: 240, dy: -160 },
+    { sc: byId('s0'), st: presetVals(byId('s0'), 'g0-shift'), handle: 'P', dx: 260, dy: -120 },
+    { sc: byId('s1'), st: presetVals(byId('s1'), 'g1-segment'), handle: 'B', dx: 220, dy: -140 },
+    { sc: byId('s2'), st: presetVals(byId('s2'), 'g2-parabola'), handle: 'F', dx: 180, dy: -140 },
+    { sc: byId('s2'), st: presetVals(byId('s2'), 'g2-parabola'), handle: 'L', dx: 0, dy: -90 },
+    { sc: byId('s2'), st: presetVals(byId('s2'), 'g2-circle'), handle: 'R', dx: 180, dy: 0 },
+    { sc: byId('s4'), st: presetVals(byId('s4'), 'g4-standard'), handle: 'O', dx: 180, dy: -120 },
+    { sc: byId('s4'), st: presetVals(byId('s4'), 'g4-standard'), handle: 'R', dx: 160, dy: 0 },
+    { sc: byId('s5'), st: presetVals(byId('s5'), 'g5-incircle'), handle: 'B', dx: 210, dy: 0 },
+    { sc: byId('s5'), st: presetVals(byId('s5'), 'g5-incircle'), handle: 'C', dx: 0, dy: -170 },
+  ];
+  const views = [
+    { zoom: 1, panX: 0, panY: 0 },
+    { zoom: 0.5, panX: 2, panY: -1 },
+  ];
+  for (const view of views) {
+    for (const tc of dragCases) {
+      const st = structuredClone(tc.st);
+      tc.sc.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, view });
+      const h = (tc.sc._handles || []).find((it) => it.id === tc.handle);
+      assert.ok(h, `${tc.sc.id} missing handle ${tc.handle}`);
+      const p0 = { sx: tc.sc._p.sx, sy: tc.sc._p.sy, x0: tc.sc._p.x0, x1: tc.sc._p.x1, y0: tc.sc._p.y0, y1: tc.sc._p.y1 };
+      const sx = h.x + tc.dx;
+      const sy = h.y + tc.dy;
+      let snapAfterFirst = null;
+      for (let i = 0; i < 10; i++) {
+        tc.sc.drag(tc.handle, sx, sy, st);
+        tc.sc.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, view, isUserDraggingMath: true, dragHandle: tc.handle });
+        const pCur = tc.sc._p;
+        assert.ok(Math.abs(pCur.sx - p0.sx) < 1e-12 && Math.abs(pCur.sy - p0.sy) < 1e-12, `${tc.sc.id}/${tc.handle} scale drifted on cycle ${i}: ${p0.sx} -> ${pCur.sx}`);
+        assert.ok(Math.abs(pCur.x0 - p0.x0) < 1e-12 && Math.abs(pCur.x1 - p0.x1) < 1e-12 && Math.abs(pCur.y0 - p0.y0) < 1e-12 && Math.abs(pCur.y1 - p0.y1) < 1e-12, `${tc.sc.id}/${tc.handle} bounds drifted on cycle ${i}`);
+        const curSnap = JSON.stringify(st);
+        if (i === 0) snapAfterFirst = curSnap;
+        else assert.equal(curSnap, snapAfterFirst, `${tc.sc.id}/${tc.handle} ping-pong state oscillation on cycle ${i}`);
+      }
+    }
+  }
+
+  // 4. S3 slope handle M1 keeps positive side across |m| = 2 during active drag
+  const s3 = byId('s3');
+  const st3 = { ...presetVals(s3, 'g3-perp'), m1: 1.5, c1: 0 };
+  s3.render(stub, 1280, 560, st3, 1.0, 'zh', { showInfo: true, tourMode: false });
+  const hInit = s3._handles.find((it) => it.id === 'M1');
+  assert.ok(hInit && hInit.wx > 0, `Expected initial M1 on positive side, got ${JSON.stringify(hInit)}`);
+  for (const mNext of [1.5, 2.0, 2.25, 2.75, 3.5]) {
+    st3.m1 = mNext;
+    s3.render(stub, 1280, 560, st3, 1.0, 'zh', { showInfo: true, tourMode: false, isUserDraggingMath: true, dragHandle: 'M1' });
+    const hDrag = s3._handles.find((it) => it.id === 'M1');
+    assert.ok(hDrag && hDrag.wx > 0, `S3 M1 flipped side at m1=${mNext}: ${JSON.stringify(hDrag)}`);
+  }
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2942,4 +3037,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 97 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 98 ? 0 : 1);

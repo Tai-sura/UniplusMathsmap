@@ -209,6 +209,7 @@ export function initApp() {
     _lastScaleText: '',
     _lastRenderedSub: null,
     view: { zoom: 1, panX: 0, panY: 0 },
+    dragPlot: null,
     panDrag: null,
     activePointers: new Map(),
     pinchState: null,
@@ -924,6 +925,7 @@ export function initApp() {
     E.tweens = [];
     E.goalDone = false;
     E.drag = null;
+    E.dragPlot = null;
     tutor.resetBubble();
     if (j > 0) tutor.requestStage('hop');
     const b = E.sc.beats[j];
@@ -956,6 +958,7 @@ export function initApp() {
     E.goalDone = false;
     E.tweens = [];
     E.drag = null;
+    E.dragPlot = null;
     E.t = 0;
     const cueDur = Math.max(0.6, (cue.tEnd || 0) - (cue.tStart || 0));
     const tweenSpec = cue.tween ? { tween: true, dur: cueDur, tweenDur: cue.tweenDur, tweenDelay: cue.tweenDelay } : null;
@@ -1011,6 +1014,7 @@ export function initApp() {
     E.finished = false;
     E.tweens = [];
     E.drag = null;
+    E.dragPlot = null;
     E.panDrag = null;
     E.pinchState = null;
     E.activePointers.clear();
@@ -1387,8 +1391,9 @@ export function initApp() {
       E._useBeatSubtitle = false;
       E.durOverride = 0;
       if (E.sc) {
-        upgradeMastery(E.mastery, E.sc.id, 'explored');
-        renderLabDock();
+        const prevRank = E.mastery[E.sc.id] || 'unvisited';
+        const nextRank = upgradeMastery(E.mastery, E.sc.id, 'explored');
+        if (nextRank !== prevRank || E.optionsOpen) renderLabDock();
       }
       updateTelemetryBar();
       syncLabSubtitle();
@@ -3473,6 +3478,7 @@ export function initApp() {
     const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
     const p = E.sc._p;
     E.drag = null;
+    E.dragPlot = null;
     E.panDrag = null;
     E.tutorPointer = null;
     E.pinchState = {
@@ -3581,6 +3587,7 @@ export function initApp() {
           }
         }
         E.drag = h.id;
+        E.dragPlot = E.sc._p || null;
         E.hoverHandle = h.id;
         canvas.style.cursor = 'grabbing';
         syncSlidersFromState({ highlight: true });
@@ -3666,7 +3673,13 @@ export function initApp() {
       E.hoverNode = null;
       E.hoverHandle = E.drag;
       canvas.style.cursor = 'grabbing';
-      E.sc.drag(E.drag, q.x, q.y, E.st);
+      const livePlot = E.sc._p;
+      if (E.dragPlot) E.sc._p = E.dragPlot;
+      try {
+        E.sc.drag(E.drag, q.x, q.y, E.st);
+      } finally {
+        E.sc._p = livePlot;
+      }
       syncSlidersFromState({ highlight: true });
       api.explore();
       checkGoal();
@@ -3803,6 +3816,7 @@ export function initApp() {
     }
     if (E.drag) {
       E.drag = null;
+      E.dragPlot = null;
       try { if (e && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       canvas.style.cursor = hasCoordPlot() ? 'grab' : 'default';
       syncSlidersFromState();
@@ -3836,6 +3850,7 @@ export function initApp() {
         loopFrac: E.loopFrac,
         playing: E.playing,
         isUserDraggingMath: Boolean(E.drag),
+        dragHandle: E.drag,
         reducedMotion: reducedMotion(),
         isScrubbing: E._scrubbing,
         view: E.view,
