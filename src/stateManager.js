@@ -142,7 +142,7 @@ const ENUM_ALLOWLIST = {
   mapFilter: ['all', 'F', 'NF'],
 };
 
-const BOOL_ALLOWLIST = ['hvPair', 'snapToLocus', 'hideIntersection', 'showPerp', 'showFullLocus', 'show2019Bisector', 'showAlgProof', 'showAll', 'showO', 'showI', 'showG', 'showH'];
+const BOOL_ALLOWLIST = ['hvPair', 'snapToLocus', 'hideIntersection', 'showPerp', 'showFullLocus', 'show2019Bisector', 'showAlgProof', 'showAll', 'showO', 'showI', 'showG', 'showH', 'lineO', 'lineI', 'lineG', 'lineH'];
 
 export const STORAGE_KEY = 'uniplus_mathsmap_v5_progress';
 const V4_STORAGE_KEY = 'uniplus_mathsmap_v4_progress';

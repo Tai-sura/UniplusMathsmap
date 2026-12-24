@@ -3008,25 +3008,25 @@ const S6_SCENARIOS = [
     id: 'g6-right',
     pedagogy: 'P1',
     label: { zh: '直角 △ (6-8-10)', en: 'Right △ (6-8-10)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, showO: true, showI: true, showG: true, showH: true, lineO: false, lineI: false, lineG: false, lineH: false, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-obtuse',
     pedagogy: 'P3',
     label: { zh: '鈍角 △ (O,H 出界)', en: 'Obtuse △ (O,H Out)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, showO: true, showI: true, showG: true, showH: true, lineO: false, lineI: false, lineG: false, lineH: false, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-equil',
     pedagogy: 'P4',
     label: { zh: '等邊 △ (四心重合)', en: 'Equilateral (Same)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, showO: true, showI: true, showG: true, showH: true, lineO: false, lineI: false, lineG: false, lineH: false, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-construct',
     pedagogy: 'P2',
     label: { zh: '作圖步步睇', en: 'Step Construction' },
-    vals: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, showO: true, showI: false, showG: false, showH: false, constrStep: 4, stepLocked: false, active: 'O', kineticDemo: false },
+    vals: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, showO: true, showI: false, showG: false, showH: false, lineO: true, lineI: false, lineG: false, lineH: false, constrStep: 4, stepLocked: false, active: 'O', kineticDemo: false },
   },
 ];
 
@@ -3040,26 +3040,34 @@ const CENTRE_META = {
 };
 
 function getVisibleCentres(st) {
-  if (!st) return ['O'];
+  if (!st) return [];
   const hasExplicit = CENTRE_KEYS.some((k) => typeof st[`show${k}`] === 'boolean');
-  if (hasExplicit) {
-    const picked = CENTRE_KEYS.filter((k) => Boolean(st[`show${k}`]));
-    if (picked.length > 0) return picked;
-    return [CENTRE_KEYS.includes(st.active) ? st.active : 'O'];
-  }
-  return st.showAll ? [...CENTRE_KEYS] : [CENTRE_KEYS.includes(st.active) ? st.active : 'O'];
+  if (hasExplicit) return CENTRE_KEYS.filter((k) => Boolean(st[`show${k}`]));
+  return st.showAll ? [...CENTRE_KEYS] : (CENTRE_KEYS.includes(st.active) ? [st.active] : []);
 }
 
 function setVisibleCentres(st, keys, focusKey) {
   const validSet = new Set((keys || []).filter((k) => CENTRE_KEYS.includes(k)));
-  if (validSet.size === 0) {
-    const fb = CENTRE_KEYS.includes(focusKey) ? focusKey : (CENTRE_KEYS.includes(st.active) ? st.active : 'O');
-    validSet.add(fb);
-  }
   const next = CENTRE_KEYS.filter((k) => validSet.has(k));
   for (const k of CENTRE_KEYS) st[`show${k}`] = validSet.has(k);
   st.showAll = next.length === 4;
-  st.active = next.includes(focusKey) ? focusKey : (next.includes(st.active) ? st.active : next[0]);
+  st.active = next.includes(focusKey)
+    ? focusKey
+    : (next.includes(st.active) ? st.active : (next[0] || st.active || 'O'));
+  return next;
+}
+
+function getVisibleLines(st) {
+  if (!st) return [];
+  const hasExplicit = CENTRE_KEYS.some((k) => typeof st[`line${k}`] === 'boolean');
+  if (hasExplicit) return CENTRE_KEYS.filter((k) => Boolean(st[`line${k}`]));
+  return st.phase === 'construct' ? getVisibleCentres(st) : [];
+}
+
+function setVisibleLines(st, keys) {
+  const validSet = new Set((keys || []).filter((k) => CENTRE_KEYS.includes(k)));
+  const next = CENTRE_KEYS.filter((k) => validSet.has(k));
+  for (const k of CENTRE_KEYS) st[`line${k}`] = validSet.has(k);
   return next;
 }
 
@@ -3179,6 +3187,10 @@ const S6 = {
       showI: true,
       showG: true,
       showH: true,
+      lineO: false,
+      lineI: false,
+      lineG: false,
+      lineH: false,
       euler: 1,
       constrStep: 4,
       stepLocked: false,
@@ -3199,9 +3211,15 @@ const S6 = {
     const xs = [st.ax, st.bx, st.cx];
     const ys = [st.ay, st.by, st.cy];
     if (t.valid) {
-      xs.push(t.O.x, t.H.x);
-      ys.push(t.O.y, t.H.y);
-      if (getVisibleCentres(st).includes('H')) {
+      const visPts = getVisibleCentres(st);
+      const visLines = getVisibleLines(st);
+      if (visPts.includes('O') || visLines.includes('O')) {
+        xs.push(t.O.x);
+        ys.push(t.O.y);
+      }
+      if (visPts.includes('H') || visLines.includes('H')) {
+        xs.push(t.H.x);
+        ys.push(t.H.y);
         [M.footOfPerpendicular(A, B, C), M.footOfPerpendicular(B, A, C), M.footOfPerpendicular(C, A, B)].forEach((f) => {
           if (f && f.valid) { xs.push(f.x); ys.push(f.y); }
         });
@@ -3217,12 +3235,27 @@ const S6 = {
       : t.triangleType === 'right'
         ? (lang === 'en' ? 'Right △ · O on hyp., H at 90°' : '直角 △ · O 在斜邊中點')
         : (lang === 'en' ? 'Acute △ · All 4 inside' : '銳角 △ · 四心在形內');
-    const visible = getVisibleCentres(st);
-    const cKey = visible.includes(st.active) ? st.active : visible[0];
+    const visiblePts = getVisibleCentres(st);
+    const visibleLines = getVisibleLines(st);
+    if (visiblePts.length === 0 && visibleLines.length === 0) {
+      return [
+        { t: lang === 'en' ? 'All 4 centres hidden (pick Pts/Lines)' : '已隱藏四心（可選 點／線 顯示）', color: PAL.dim, bold: true },
+        { t: typeLbl, color: t.triangleType === 'obtuse' ? PAL.pink : PAL.green },
+        { t: lang === 'en' ? `Area △ABC = ${fmtN(t.area)}` : `△ABC 面積 = ${fmtN(t.area)}`, color: PAL.gold },
+      ];
+    }
+    if (visiblePts.length === 0 && visibleLines.length > 0) {
+      return [
+        { t: lang === 'en' ? `Lines only: ${visibleLines.join('·')}` : `僅顯示對應線：${visibleLines.join('・')}`, color: CENTRE_META[visibleLines[0]].color, bold: true },
+        { t: typeLbl, color: t.triangleType === 'obtuse' ? PAL.pink : PAL.green },
+        { t: lang === 'en' ? 'Toggle Pts to reveal centres' : '點選「點」揭曉四心位置', color: PAL.gold },
+      ];
+    }
+    const cKey = visiblePts.includes(st.active) ? st.active : visiblePts[0];
     const pt = t[cKey];
     const meta = CENTRE_META[cKey];
-    const line1 = visible.length === 2
-      ? `${visible[0]}(${fmtN(t[visible[0]].x)}, ${fmtN(t[visible[0]].y)}) · ${visible[1]}(${fmtN(t[visible[1]].x)}, ${fmtN(t[visible[1]].y)})`
+    const line1 = visiblePts.length === 2
+      ? `${visiblePts[0]}(${fmtN(t[visiblePts[0]].x)}, ${fmtN(t[visiblePts[0]].y)}) · ${visiblePts[1]}(${fmtN(t[visiblePts[1]].x)}, ${fmtN(t[visiblePts[1]].y)})`
       : `${lang === 'en' ? meta.en : meta.zh} = (${fmtN(pt.x)}, ${fmtN(pt.y)})`;
     const CONSTRUCT_RULES = {
       O: { zh: 'O：三邊垂直平分線（⊥＋平分）', en: 'O: 3 perp. bisectors (⊥ & bisect)' },
@@ -3230,14 +3263,21 @@ const S6 = {
       G: { zh: 'G：三中線（平分對邊・2:1）', en: 'G: 3 medians (bisect · 2:1)' },
       H: { zh: 'H：三條高（⊥ 對邊或延長線）', en: 'H: 3 altitudes (⊥ opposite sides)' },
     };
-    const eulerShown = !t.isEquilateral && t.eulerLineValid && visible.filter((k) => k !== 'I').length >= 2;
+    const eulerShown = !t.isEquilateral && t.eulerLineValid && visiblePts.filter((k) => k !== 'I').length >= 2;
     let line3;
-    if (st.phase === 'construct' && visible.length === 1) {
-      line3 = lang === 'en' ? CONSTRUCT_RULES[cKey].en : CONSTRUCT_RULES[cKey].zh;
-    } else if (visible.length >= 2 && visible.length <= 3) {
+    let line3Color = PAL.gold;
+    if (visibleLines.length === 0) {
+      line3 = eulerShown
+        ? (lang === 'en' ? 'Euler O–G–H · Points only' : '歐拉線 O–G–H · 僅顯示位置')
+        : (lang === 'en' ? 'Points only (lines hidden)' : '僅顯示四心位置（無對應線）');
+    } else if (st.phase === 'construct' && visibleLines.length === 1) {
+      const lk = visibleLines[0];
+      line3 = lang === 'en' ? CONSTRUCT_RULES[lk].en : CONSTRUCT_RULES[lk].zh;
+      line3Color = CENTRE_META[lk].color;
+    } else if (visiblePts.length <= 3) {
       line3 = lang === 'en'
-        ? `Shown: ${visible.join('·')}${eulerShown ? ' (Euler 1:2)' : ''}`
-        : `顯示：${visible.join('・')}${eulerShown ? '（歐拉線 1:2）' : ''}`;
+        ? `Shown: ${visiblePts.join('·')}${eulerShown ? ' (Euler 1:2)' : ''}`
+        : `顯示：${visiblePts.join('・')}${eulerShown ? '（歐拉線 1:2）' : ''}`;
     } else {
       line3 = (!t.isEquilateral && t.eulerLineValid)
         ? (lang === 'en' ? 'Euler line: O–G–H (1:2)' : '歐拉線：O–G–H（1:2）')
@@ -3246,7 +3286,7 @@ const S6 = {
     return [
       { t: line1, color: meta.color, bold: true },
       { t: typeLbl, color: t.triangleType === 'obtuse' ? PAL.pink : PAL.green },
-      { t: line3, color: st.phase === 'construct' && visible.length === 1 ? meta.color : PAL.gold },
+      { t: line3, color: line3Color },
     ];
   },
   getOptions(st, lang, api) {
@@ -3263,7 +3303,23 @@ const S6 = {
         checked: getVisibleCentres(st).length === 4,
         onToggle: () => {
           const vis = getVisibleCentres(st);
-          setVisibleCentres(st, vis.length === 4 ? [vis.includes(st.active) ? st.active : 'O'] : CENTRE_KEYS, st.active);
+          if (vis.length === 4) {
+            setVisibleCentres(st, [], st.active);
+            setVisibleLines(st, []);
+          } else {
+            const hadLines = getVisibleLines(st).length > 0;
+            setVisibleCentres(st, CENTRE_KEYS, st.active);
+            if (hadLines) setVisibleLines(st, CENTRE_KEYS);
+          }
+          api.refresh();
+        },
+      },
+      {
+        id: 'opt-all-lines',
+        label: lang === 'en' ? 'Show all 4 construction lines' : '顯示全部四心對應線',
+        checked: getVisibleLines(st).length === 4,
+        onToggle: () => {
+          setVisibleLines(st, getVisibleLines(st).length === 4 ? [] : CENTRE_KEYS);
           api.refresh();
         },
       },
@@ -3272,13 +3328,17 @@ const S6 = {
   buildLabControls(api) {
     const st = api.st;
     const lang = api.lang;
-    const visible = getVisibleCentres(st);
-    const activeKey = visible.includes(st.active) ? st.active : visible[0];
+    const visiblePts = getVisibleCentres(st);
+    const visibleLines = getVisibleLines(st);
+    const activeKey = visiblePts.includes(st.active)
+      ? st.active
+      : (visibleLines.includes(st.active) ? st.active : (visiblePts[0] || visibleLines[0] || null));
     const inConstruct = st.phase === 'construct';
-    const cBtns = CENTRE_KEYS.map((k) => {
+
+    const ptBtns = CENTRE_KEYS.map((k) => {
       const m = CENTRE_META[k];
-      const isOn = visible.includes(k);
-      const isPrimary = isOn && activeKey === k && visible.length > 1;
+      const isOn = visiblePts.includes(k);
+      const isPrimary = isOn && activeKey === k && visiblePts.length > 1;
       return el('button', {
         type: 'button',
         cls: `seg centre-btn centre-${k}` + (isOn ? ' on' : '') + (isPrimary ? ' primary' : ''),
@@ -3286,16 +3346,15 @@ const S6 = {
         'aria-pressed': isOn ? 'true' : 'false',
         'aria-label': lang === 'en' ? m.en : m.zh,
         onclick: () => {
-          const cur = getVisibleCentres(st);
-          if (cur.includes(k)) {
-            if (cur.length > 1) {
-              const next = cur.filter((x) => x !== k);
-              setVisibleCentres(st, next, st.active === k ? next[0] : st.active);
-            } else {
-              st.active = k;
-            }
+          const curPts = getVisibleCentres(st);
+          const curLines = getVisibleLines(st);
+          if (curPts.includes(k)) {
+            const nextPts = curPts.filter((x) => x !== k);
+            setVisibleCentres(st, nextPts, st.active === k ? (nextPts[0] || st.active) : st.active);
+            st[`line${k}`] = false;
           } else {
-            setVisibleCentres(st, [...cur, k], k);
+            setVisibleCentres(st, [...curPts, k], k);
+            if (curLines.length > 0) st[`line${k}`] = true;
           }
           api.explore();
           api.refresh();
@@ -3306,37 +3365,105 @@ const S6 = {
       inConstruct ? el('span', { cls: 'c-name', text: lang === 'en' ? m.shortEn : m.shortZh }) : null,
       );
     });
-    const allOn = visible.length === 4;
-    const allBtn = el('button', {
+    const allPtsOn = visiblePts.length === 4;
+    const allPtsBtn = el('button', {
       type: 'button',
-      cls: 'seg centre-btn centre-all' + (allOn ? ' on' : ''),
+      cls: 'seg centre-btn centre-all' + (allPtsOn ? ' on' : ''),
       'data-centre': 'ALL',
-      'aria-pressed': allOn ? 'true' : 'false',
+      'aria-pressed': allPtsOn ? 'true' : 'false',
       'aria-label': lang === 'en' ? 'Toggle all four centres' : '切換顯示全部四心',
       text: lang === 'en' ? 'All' : '全',
       onclick: () => {
-        const cur = getVisibleCentres(st);
-        setVisibleCentres(st, cur.length === 4 ? [cur.includes(st.active) ? st.active : 'O'] : CENTRE_KEYS, st.active);
+        const curPts = getVisibleCentres(st);
+        const curLines = getVisibleLines(st);
+        if (curPts.length === 4) {
+          setVisibleCentres(st, [], st.active);
+          setVisibleLines(st, []);
+        } else {
+          setVisibleCentres(st, CENTRE_KEYS, st.active);
+          if (curLines.length > 0) setVisibleLines(st, CENTRE_KEYS);
+        }
         api.explore();
         api.refresh();
       },
     });
-    const cSeg = el('div', {
+    const ptsGroup = el('div', {
       cls: 'seg-group centre-seg-group',
       role: 'group',
-      'aria-label': lang === 'en' ? 'Triangle centres' : '顯示四心選擇',
-    }, [...cBtns, allBtn]);
+      'aria-label': lang === 'en' ? 'Triangle centre points' : '顯示四心位置',
+    }, [el('span', { cls: 'centre-grp-lbl', text: lang === 'en' ? 'Pts' : '點' }), ...ptBtns, allPtsBtn]);
+
+    const lineBtns = CENTRE_KEYS.map((k) => {
+      const m = CENTRE_META[k];
+      const isOn = visibleLines.includes(k);
+      return el('button', {
+        type: 'button',
+        cls: `seg centre-btn centre-${k}` + (isOn ? ' on' : ''),
+        'data-centre-line': k,
+        'aria-pressed': isOn ? 'true' : 'false',
+        'aria-label': lang === 'en' ? `${m.en} lines` : `${m.zh} 對應線`,
+        onclick: () => {
+          const curLines = getVisibleLines(st);
+          const curPts = getVisibleCentres(st);
+          if (curLines.includes(k)) {
+            setVisibleLines(st, curLines.filter((x) => x !== k));
+          } else {
+            setVisibleLines(st, [...curLines, k]);
+            if (curPts.length === 0 || curPts.includes(k)) st.active = k;
+          }
+          api.explore();
+          api.refresh();
+        },
+      },
+      el('span', { cls: 'c-line', 'aria-hidden': 'true' }),
+      el('span', { cls: 'c-code', text: k }),
+      );
+    });
+    const allLinesOn = visibleLines.length === 4;
+    const allLinesBtn = el('button', {
+      type: 'button',
+      cls: 'seg centre-btn centre-all' + (allLinesOn ? ' on' : ''),
+      'data-centre-line': 'ALL',
+      'aria-pressed': allLinesOn ? 'true' : 'false',
+      'aria-label': lang === 'en' ? 'Toggle all construction lines' : '切換顯示全部對應線',
+      text: lang === 'en' ? 'All' : '全',
+      onclick: () => {
+        const curLines = getVisibleLines(st);
+        setVisibleLines(st, curLines.length === 4 ? [] : CENTRE_KEYS);
+        api.explore();
+        api.refresh();
+      },
+    });
+    const linesGroup = el('div', {
+      cls: 'seg-group centre-seg-group',
+      role: 'group',
+      'aria-label': lang === 'en' ? 'Construction lines' : '對應作圖線顯示',
+    }, [el('span', { cls: 'centre-grp-lbl', text: lang === 'en' ? 'Lines' : '線' }), ...lineBtns, allLinesBtn]);
+
+    const cSeg = el('div', { cls: 'centre-dual-wrap' }, ptsGroup, linesGroup);
 
     if (inConstruct) {
       const getSteps = (k) => (S8_CONSTRUCT_STEPS[k] && (S8_CONSTRUCT_STEPS[k][lang] || S8_CONSTRUCT_STEPS[k].zh)) || [];
       const curStep = Math.max(1, Math.min(7, Math.round(st.constrStep || 1)));
       const caption = el('div', { cls: 'mini construct-caption' });
       const syncCaption = (stepVal) => {
-        const curVis = getVisibleCentres(st);
-        const ak = curVis.includes(st.active) ? st.active : curVis[0];
+        const curPts = getVisibleCentres(st);
+        const curLines = getVisibleLines(st);
+        const activeList = curLines.length ? curLines : curPts;
+        if (activeList.length === 0) {
+          caption.textContent = lang === 'en'
+            ? 'No centre selected — toggle Pts or Lines above'
+            : '未選擇四心 — 請點選上方「點」或「線」按鈕顯示';
+          caption.style.borderLeftColor = 'rgba(255,210,150,.35)';
+          S6._stepsArr = [];
+          return;
+        }
+        const ak = activeList.includes(st.active) ? st.active : activeList[0];
         const arr = getSteps(ak);
         const idx = Math.max(1, Math.min(arr.length || 7, Math.round(stepVal || 1)));
-        const prefix = curVis.length > 1 ? `[${curVis.join('・')}] ` : '';
+        const prefix = activeList.length > 1
+          ? `[${activeList.join('・')}] `
+          : (curLines.length === 0 ? (lang === 'en' ? '(Points only) ' : '(僅顯示位置) ') : '');
         caption.textContent = prefix + (arr[idx - 1] || '');
         caption.style.borderLeftColor = CENTRE_META[ak].color;
         S6._stepsArr = arr;
@@ -3616,47 +3743,30 @@ const S6 = {
           });
         }
       } else {
-        const visible = getVisibleCentres(st);
-        const act = visible.includes(st.active) ? st.active : visible[0];
+        const visiblePts = getVisibleCentres(st);
+        const visibleLines = getVisibleLines(st);
+        const act = visiblePts.includes(st.active)
+          ? st.active
+          : (visibleLines.includes(st.active) ? st.active : (visiblePts[0] || visibleLines[0] || null));
         const inConstruct = st.phase === 'construct';
         const step = inConstruct ? Math.max(1, Math.min(7, Math.round(st.constrStep || 4))) : 7;
 
-        if (inConstruct) {
-          const drawOrder = [...visible.filter((k) => k !== act), act];
-          drawOrder.forEach((k) => {
+        if (visibleLines.length > 0) {
+          const lineOrder = [...visibleLines.filter((k) => k !== act), ...(visibleLines.includes(act) ? [act] : [])];
+          const baseAlpha = visibleLines.length === 1 ? 1.0 : (visibleLines.length === 2 ? 0.84 : 0.72);
+          lineOrder.forEach((k) => {
             drawCentreConstruction(p, c, A, B, C, t, geom, k, step, {
-              alpha: k === act ? 1.0 : 0.78,
-              showSubLabels: visible.length === 1,
-              inConstruct: true,
+              alpha: k === act ? (visibleLines.length >= 3 ? 0.94 : 1.0) : baseAlpha,
+              showSubLabels: visibleLines.length === 1,
+              inConstruct,
             });
-          });
-        } else if (visible.length <= 2) {
-          const drawOrder = [...visible.filter((k) => k !== act), act];
-          drawOrder.forEach((k) => {
-            drawCentreConstruction(p, c, A, B, C, t, geom, k, 7, {
-              alpha: k === act ? 1.0 : 0.84,
-              showSubLabels: visible.length === 1,
-              inConstruct: false,
-            });
-          });
-        } else {
-          if (visible.includes('O') && act !== 'O') {
-            p.arc(t.O.x, t.O.y, t.R, PAL.gold, { w: 1.5, dash: [6, 5], alpha: 0.28, glow: 0 });
-          }
-          if (visible.includes('I') && act !== 'I') {
-            p.arc(t.I.x, t.I.y, t.r, PAL.green, { w: 1.5, dash: [5, 4], alpha: 0.28, glow: 0 });
-          }
-          drawCentreConstruction(p, c, A, B, C, t, geom, act, 7, {
-            alpha: 1.0,
-            showSubLabels: false,
-            inConstruct: false,
           });
         }
 
-        const eulerCount = visible.filter((k) => k === 'O' || k === 'G' || k === 'H').length;
+        const eulerPtCount = visiblePts.filter((k) => k === 'O' || k === 'G' || k === 'H').length;
         const showEuler = st.euler && !t.isEquilateral && t.eulerLineValid && (
-          (!inConstruct && eulerCount >= 2) ||
-          (inConstruct && step >= 7 && (visible.includes('H') || eulerCount >= 2))
+          (!inConstruct && eulerPtCount >= 2) ||
+          (inConstruct && step >= 7 && (eulerPtCount >= 2 || (visiblePts.includes('H') && visibleLines.includes('H'))))
         );
         if (showEuler) {
           const lE = M.lineGeneralFromPoints(t.O, t.H);
@@ -3665,21 +3775,23 @@ const S6 = {
           }
         }
 
-        const dotOrder = [...visible.filter((k) => k !== act), act];
-        dotOrder.forEach((k) => {
-          if (inConstruct && step < 5) return;
-          const pt = t[k];
-          const m = CENTRE_META[k];
-          const isAct = k === act;
-          p.dot(pt.x, pt.y, m.color, isAct ? 7.2 : 5.8, {
-            label: k,
-            dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
-            dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
-            align: 'center',
-            size: isAct ? 13 : 11.5,
-            bold: true,
+        if (visiblePts.length > 0) {
+          const dotOrder = [...visiblePts.filter((k) => k !== act), ...(visiblePts.includes(act) ? [act] : [])];
+          dotOrder.forEach((k) => {
+            if (inConstruct && visibleLines.includes(k) && step < 5) return;
+            const pt = t[k];
+            const m = CENTRE_META[k];
+            const isAct = k === act;
+            p.dot(pt.x, pt.y, m.color, isAct ? 7.2 : 5.8, {
+              label: k,
+              dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
+              dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
+              align: 'center',
+              size: isAct ? 13 : 11.5,
+              bold: true,
+            });
           });
-        });
+        }
       }
     }
 

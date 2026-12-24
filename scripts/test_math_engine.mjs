@@ -2896,6 +2896,36 @@ defineTest('MAT-097', 'analyzeTriangleConstructions computes 3 lines and orienta
   // 5. Collinear vertices: invalid
   const col = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 5, y: 5 });
   assert.equal(col.valid, false);
+
+  // 6. V5.9 S6 zero-centre, points-only, lines-only, and all-4-pts+all-4-lines render/telemetry safety
+  const s6 = SCENES.find((s) => s.id === 's6');
+  const stub = {
+    globalAlpha: 1,
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
+    clip() {}, arc() {}, arcTo() {}, closePath() {}, setLineDash() {}, translate() {}, rotate() {}, scale() {},
+    setTransform() {}, drawImage() {}, createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
+    measureText: (s) => ({ width: String(s || '').length * 7 }),
+  };
+  const modePatches = [
+    { name: 'zero', showO: false, showI: false, showG: false, showH: false, lineO: false, lineI: false, lineG: false, lineH: false, showAll: false },
+    { name: 'pts-only', showO: true, showI: true, showG: true, showH: true, lineO: false, lineI: false, lineG: false, lineH: false, showAll: true },
+    { name: 'lines-only', showO: false, showI: false, showG: false, showH: false, lineO: true, lineI: false, lineG: false, lineH: false, showAll: false },
+    { name: 'all-pts-all-lines', showO: true, showI: true, showG: true, showH: true, lineO: true, lineI: true, lineG: true, lineH: true, showAll: true },
+  ];
+  for (const patch of modePatches) {
+    const st = { ...s6.init(), ...patch };
+    s6.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.25 });
+    const teleZh = s6.getTelemetry(st, 'zh');
+    const teleEn = s6.getTelemetry(st, 'en');
+    assert.equal(teleZh.length, 3, `S6 ${patch.name} zh telemetry length`);
+    assert.equal(teleEn.length, 3, `S6 ${patch.name} en telemetry length`);
+    for (const ln of [...teleZh, ...teleEn]) {
+      assert.ok(ln.t && !ln.t.includes('NaN') && !ln.t.includes('undefined'), `S6 ${patch.name} bad telemetry: ${ln.t}`);
+    }
+  }
 });
 
 let passed = 0;
