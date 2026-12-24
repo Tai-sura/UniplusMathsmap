@@ -2045,6 +2045,145 @@ export function footOfPerpendicular(P, A, B) {
   return { valid: true, x, y, t, dist, onSegment };
 }
 
+function _norm2D(dx, dy) {
+  const len = Math.hypot(dx, dy);
+  return len > 1e-12 ? { x: dx / len, y: dy / len } : null;
+}
+
+export function analyzeTriangleConstructions(A, B, C) {
+  const t = analyzeTriangleCentres(A, B, C);
+  if (!t.valid) return { valid: false, reason: t.reason };
+
+  const mAB = { x: cleanZero((A.x + B.x) / 2), y: cleanZero((A.y + B.y) / 2) };
+  const mBC = { x: cleanZero((B.x + C.x) / 2), y: cleanZero((B.y + C.y) / 2) };
+  const mAC = { x: cleanZero((A.x + C.x) / 2), y: cleanZero((A.y + C.y) / 2) };
+
+  const extBack = Math.max(0.85, t.R * 0.24);
+  const extFwd = Math.max(1.05, t.R * 0.28);
+
+  const perpBisectors = [
+    { key: 'AB', label: 'M₁', ticks: 1, P: A, Q: B, opp: C, M: mAB },
+    { key: 'BC', label: 'M₂', ticks: 2, P: B, Q: C, opp: A, M: mBC },
+    { key: 'AC', label: 'M₃', ticks: 3, P: A, Q: C, opp: B, M: mAC },
+  ].map((s) => {
+    const uSide = _norm2D(s.Q.x - s.P.x, s.Q.y - s.P.y) || { x: 1, y: 0 };
+    const dMO = Math.hypot(t.O.x - s.M.x, t.O.y - s.M.y);
+    let uPerp;
+    if (dMO > 1e-6) {
+      uPerp = { x: (t.O.x - s.M.x) / dMO, y: (t.O.y - s.M.y) / dMO };
+    } else {
+      let nx = -uSide.y;
+      let ny = uSide.x;
+      if ((s.opp.x - s.M.x) * nx + (s.opp.y - s.M.y) * ny < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      uPerp = { x: nx, y: ny };
+    }
+    const segStart = {
+      x: cleanZero(s.M.x - uPerp.x * extBack),
+      y: cleanZero(s.M.y - uPerp.y * extBack),
+    };
+    const segEnd = {
+      x: cleanZero(s.M.x + uPerp.x * (dMO + extFwd)),
+      y: cleanZero(s.M.y + uPerp.y * (dMO + extFwd)),
+    };
+    return { ...s, uSide, uPerp, dMO, segStart, segEnd };
+  });
+
+  const { a: la, b: lb, c: lc } = t.sides;
+  const angleBisectors = [
+    {
+      key: 'A',
+      vertex: A,
+      U: B,
+      W: C,
+      foot: {
+        x: cleanZero((lb * B.x + lc * C.x) / (lb + lc)),
+        y: cleanZero((lb * B.y + lc * C.y) / (lb + lc)),
+      },
+      rings: 1,
+      tick: 1,
+    },
+    {
+      key: 'B',
+      vertex: B,
+      U: A,
+      W: C,
+      foot: {
+        x: cleanZero((la * A.x + lc * C.x) / (la + lc)),
+        y: cleanZero((la * A.y + lc * C.y) / (la + lc)),
+      },
+      rings: 2,
+      tick: 1,
+    },
+    {
+      key: 'C',
+      vertex: C,
+      U: A,
+      W: B,
+      foot: {
+        x: cleanZero((la * A.x + lb * B.x) / (la + lb)),
+        y: cleanZero((la * A.y + lb * B.y) / (la + lb)),
+      },
+      rings: 3,
+      tick: 1,
+    },
+  ].map((b) => {
+    const V = b.vertex;
+    const angU = Math.atan2(b.U.y - V.y, b.U.x - V.x);
+    const angI = Math.atan2(t.I.y - V.y, t.I.x - V.x);
+    const angW = Math.atan2(b.W.y - V.y, b.W.x - V.x);
+    const lenU = Math.hypot(b.U.x - V.x, b.U.y - V.y);
+    const lenW = Math.hypot(b.W.x - V.x, b.W.y - V.y);
+    const arcR = Math.min(0.82, 0.27 * Math.min(lenU, lenW));
+    return { ...b, angU, angI, angW, arcR };
+  });
+
+  const incircleFeet = [
+    { key: 'AB', P: A, Q: B, mid: mAB },
+    { key: 'BC', P: B, Q: C, mid: mBC },
+    { key: 'AC', P: A, Q: C, mid: mAC },
+  ].map((s) => {
+    const foot = footOfPerpendicular(t.I, s.P, s.Q);
+    const uSide = _norm2D(s.mid.x - foot.x, s.mid.y - foot.y) || _norm2D(s.Q.x - s.P.x, s.Q.y - s.P.y) || { x: 1, y: 0 };
+    const uRad = _norm2D(t.I.x - foot.x, t.I.y - foot.y) || { x: -uSide.y, y: uSide.x };
+    return { key: s.key, P: s.P, Q: s.Q, foot, uSide, uRad };
+  });
+
+  const medians = [
+    { key: 'A', vertex: A, oppMid: mBC, oppP: B, oppQ: C, label: 'M₁', ticks: 1 },
+    { key: 'B', vertex: B, oppMid: mAC, oppP: A, oppQ: C, label: 'M₂', ticks: 2 },
+    { key: 'C', vertex: C, oppMid: mAB, oppP: A, oppQ: B, label: 'M₃', ticks: 3 },
+  ];
+
+  const altitudes = [
+    { key: 'A', label: 'D', vertex: A, oppP: B, oppQ: C, oppMid: mBC },
+    { key: 'B', label: 'E', vertex: B, oppP: A, oppQ: C, oppMid: mAC },
+    { key: 'C', label: 'F', vertex: C, oppP: A, oppQ: B, oppMid: mAB },
+  ].map((al) => {
+    const foot = footOfPerpendicular(al.vertex, al.oppP, al.oppQ);
+    const dP = Math.hypot(foot.x - al.oppP.x, foot.y - al.oppP.y);
+    const dQ = Math.hypot(foot.x - al.oppQ.x, foot.y - al.oppQ.y);
+    const nearVertex = dP <= dQ ? al.oppP : al.oppQ;
+    const uAlt = _norm2D(al.vertex.x - foot.x, al.vertex.y - foot.y) || { x: 0, y: 1 };
+    const uSide = _norm2D(al.oppMid.x - foot.x, al.oppMid.y - foot.y) || _norm2D(al.oppQ.x - al.oppP.x, al.oppQ.y - al.oppP.y) || { x: 1, y: 0 };
+    const extHNeeded = Math.hypot(t.H.x - foot.x, t.H.y - foot.y) > 1e-4 && (!foot.onSegment || t.outside.H);
+    return { key: al.key, label: al.label, vertex: al.vertex, oppP: al.oppP, oppQ: al.oppQ, foot, nearVertex, uAlt, uSide, extHNeeded };
+  });
+
+  return {
+    valid: true,
+    t,
+    midpoints: { mAB, mBC, mAC },
+    perpBisectors,
+    angleBisectors,
+    incircleFeet,
+    medians,
+    altitudes,
+  };
+}
+
 /* ============================================================================
  * 10. Equal-Aspect Geometric Plot Guard (MAT-029)
  * ============================================================================ */

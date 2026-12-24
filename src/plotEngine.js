@@ -1158,13 +1158,15 @@ export class Plot {
     const dx = px2 - px1;
     const dy = py2 - py1;
     const len = Math.hypot(dx, dy);
-    if (len < 16) return this;
+    if (len < 12) return this;
     const ux = dx / len;
     const uy = dy / len;
     const nx = -uy;
     const ny = ux;
     const markLen = opt.len || 9;
-    const ts = count === 1 ? [0.5] : count === 2 ? [0.44, 0.56] : [0.38, 0.5, 0.62];
+    const gap = Math.min(opt.gap || 5, len * 0.14);
+    const dt = gap / len;
+    const ts = count === 1 ? [0.5] : count === 2 ? [0.5 - dt * 0.5, 0.5 + dt * 0.5] : [0.5 - dt, 0.5, 0.5 + dt];
     const c = this.c;
     c.save();
     c.beginPath();
@@ -1568,9 +1570,16 @@ export class Plot {
     const rPx = opt.rawRadius ? rWorld * this.sx : Math.max(13, Math.min(34, rWorld * this.sx));
     const cx = this.X(vx);
     const cy = this.Y(vy);
-    const cStart = -ang1;
-    const cEnd = -(ang1 + delta);
-    const ccw = delta > 0;
+    const inset = opt.inset > 0 ? Math.min(opt.inset, Math.abs(delta) * 0.22) : 0;
+    const sign = delta >= 0 ? 1 : -1;
+    const a1 = ang1 + sign * inset;
+    const aDelta = delta - sign * inset * 2;
+    const cStart = -a1;
+    const cEnd = -(a1 + aDelta);
+    const ccw = aDelta > 0;
+    const rings = Math.max(1, Math.min(3, Math.round(opt.rings || 1)));
+    const ringGap = opt.ringGap || 3.6;
+    const rOuterArc = rPx + (rings - 1) * ringGap;
     const c = this.c;
     c.save();
     c.beginPath();
@@ -1579,24 +1588,46 @@ export class Plot {
     if (opt.fill) {
       c.beginPath();
       c.moveTo(cx, cy);
-      c.arc(cx, cy, rPx, cStart, cEnd, ccw);
+      c.arc(cx, cy, rOuterArc, cStart, cEnd, ccw);
       c.closePath();
       c.fillStyle = opt.fill;
       c.fill();
     }
-    c.beginPath();
-    c.arc(cx, cy, rPx, cStart, cEnd, ccw);
     c.strokeStyle = color;
     c.lineWidth = opt.w || 2;
     c.lineCap = 'round';
     if (opt.dash) c.setLineDash(opt.dash);
     if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
-    c.stroke();
+    for (let i = 0; i < rings; i++) {
+      const rr = rPx + i * ringGap;
+      c.beginPath();
+      c.arc(cx, cy, rr, cStart, cEnd, ccw);
+      c.stroke();
+    }
+    const tickN = opt.tick ? Math.max(0, Math.min(3, Math.round(opt.tick))) : 0;
+    if (tickN > 0) {
+      const aMid = a1 + aDelta / 2;
+      const step = Math.min(0.09, Math.abs(aDelta) * 0.25);
+      const offsets = tickN === 1 ? [0] : tickN === 2 ? [-step * 0.5, step * 0.5] : [-step, 0, step];
+      const rIn = Math.max(4, rPx - 4);
+      const rOut = rOuterArc + 4;
+      c.setLineDash([]);
+      c.lineWidth = Math.max(1.5, (opt.w || 2) * 0.9);
+      c.beginPath();
+      for (const off of offsets) {
+        const ang = aMid + off;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        c.moveTo(cx + ca * rIn, cy - sa * rIn);
+        c.lineTo(cx + ca * rOut, cy - sa * rOut);
+      }
+      c.stroke();
+    }
     c.restore();
     if (opt.label) {
-      const angMid = ang1 + delta / 2;
-      const lx = cx + Math.cos(angMid) * (rPx + 16);
-      const ly = cy - Math.sin(angMid) * (rPx + 16);
+      const angMid = a1 + aDelta / 2;
+      const lx = cx + Math.cos(angMid) * (rOuterArc + 16);
+      const ly = cy - Math.sin(angMid) * (rOuterArc + 16);
       const ar = txt(c, opt.label, lx, ly, {
         size: opt.size || 11.5,
         color,

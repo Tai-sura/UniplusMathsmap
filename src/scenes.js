@@ -3008,34 +3008,155 @@ const S6_SCENARIOS = [
     id: 'g6-right',
     pedagogy: 'P1',
     label: { zh: '直角 △ (6-8-10)', en: 'Right △ (6-8-10)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8, showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-obtuse',
     pedagogy: 'P3',
     label: { zh: '鈍角 △ (O,H 出界)', en: 'Obtuse △ (O,H Out)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: -2.5, cy: 5, showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-equil',
     pedagogy: 'P4',
     label: { zh: '等邊 △ (四心重合)', en: 'Equilateral (Same)' },
-    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, euler: 1, kineticDemo: false },
+    vals: { phase: 'free', ax: 0, ay: 0, bx: 6, by: 0, cx: 3, cy: 3 * Math.sqrt(3), showAll: true, showO: true, showI: true, showG: true, showH: true, euler: 1, kineticDemo: false },
   },
   {
     id: 'g6-construct',
     pedagogy: 'P2',
     label: { zh: '作圖步步睇', en: 'Step Construction' },
-    vals: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, constrStep: 4, active: 'O', kineticDemo: false },
+    vals: { phase: 'construct', ax: 0, ay: 0, bx: 6, by: 0, cx: 2, cy: 6.5, showAll: false, showO: true, showI: false, showG: false, showH: false, constrStep: 4, stepLocked: false, active: 'O', kineticDemo: false },
   },
 ];
 
+const CENTRE_KEYS = ['O', 'I', 'G', 'H'];
+
 const CENTRE_META = {
-  O: { color: PAL.gold, zh: '外心 O', en: 'Circumcentre O' },
-  I: { color: PAL.green, zh: '內心 I', en: 'Incentre I' },
-  G: { color: PAL.cyan, zh: '重心 G', en: 'Centroid G' },
-  H: { color: PAL.pink, zh: '垂心 H', en: 'Orthocentre H' },
+  O: { color: PAL.gold, zh: '外心 O', en: 'Circumcentre O', shortZh: '外心', shortEn: 'Circ' },
+  I: { color: PAL.green, zh: '內心 I', en: 'Incentre I', shortZh: '內心', shortEn: 'In' },
+  G: { color: PAL.cyan, zh: '重心 G', en: 'Centroid G', shortZh: '重心', shortEn: 'Cent' },
+  H: { color: PAL.pink, zh: '垂心 H', en: 'Orthocentre H', shortZh: '垂心', shortEn: 'Orth' },
 };
+
+function getVisibleCentres(st) {
+  if (!st) return ['O'];
+  const hasExplicit = CENTRE_KEYS.some((k) => typeof st[`show${k}`] === 'boolean');
+  if (hasExplicit) {
+    const picked = CENTRE_KEYS.filter((k) => Boolean(st[`show${k}`]));
+    if (picked.length > 0) return picked;
+    return [CENTRE_KEYS.includes(st.active) ? st.active : 'O'];
+  }
+  return st.showAll ? [...CENTRE_KEYS] : [CENTRE_KEYS.includes(st.active) ? st.active : 'O'];
+}
+
+function setVisibleCentres(st, keys, focusKey) {
+  const validSet = new Set((keys || []).filter((k) => CENTRE_KEYS.includes(k)));
+  if (validSet.size === 0) {
+    const fb = CENTRE_KEYS.includes(focusKey) ? focusKey : (CENTRE_KEYS.includes(st.active) ? st.active : 'O');
+    validSet.add(fb);
+  }
+  const next = CENTRE_KEYS.filter((k) => validSet.has(k));
+  for (const k of CENTRE_KEYS) st[`show${k}`] = validSet.has(k);
+  st.showAll = next.length === 4;
+  st.active = next.includes(focusKey) ? focusKey : (next.includes(st.active) ? st.active : next[0]);
+  return next;
+}
+
+function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
+  if (!geom || !geom.valid || step < 2) return;
+  const alpha = opts.alpha == null ? 1 : Math.max(0, Math.min(1, opts.alpha));
+  const showSubLabels = Boolean(opts.showSubLabels);
+  const inConstruct = Boolean(opts.inConstruct);
+  const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+  c.save();
+  c.globalAlpha = prevA * alpha;
+
+  if (k === 'O') {
+    const col = PAL.gold;
+    const lineCol = alpha < 0.99 ? 'rgba(255,213,138,.48)' : 'rgba(255,213,138,.62)';
+    geom.perpBisectors.forEach((pb, i) => {
+      if (step < 2 + i) return;
+      const mid = pb.M;
+      p.seg(pb.segStart.x, pb.segStart.y, pb.segEnd.x, pb.segEnd.y, lineCol, { w: 1.6, dash: [5, 3] });
+      p.tick(pb.P.x, pb.P.y, mid.x, mid.y, pb.ticks, col, { len: 8, w: 1.8 });
+      p.tick(mid.x, mid.y, pb.Q.x, pb.Q.y, pb.ticks, col, { len: 8, w: 1.8 });
+      p.rightAngle(mid.x, mid.y, pb.uSide, pb.uPerp, col, 0.34);
+      p.dot(mid.x, mid.y, col, 3.6, showSubLabels ? { label: pb.label, dx: 7, dy: -9, align: 'left', size: 10.5, bold: true } : {});
+    });
+    if (step >= 6) {
+      [A, B, C].forEach((V) => {
+        p.seg(t.O.x, t.O.y, V.x, V.y, 'rgba(255,213,138,.64)', { w: 1.5, dash: [3, 3] });
+        if (showSubLabels) p.tick(t.O.x, t.O.y, V.x, V.y, 1, col, { len: 7, w: 1.6 });
+      });
+    }
+    if (step >= 7) {
+      p.arc(t.O.x, t.O.y, t.R, col, { w: 2.1, dash: [6, 5], glow: 8 });
+    }
+  } else if (k === 'I') {
+    const col = PAL.green;
+    const lineCol = alpha < 0.99 ? 'rgba(140,226,176,.48)' : 'rgba(140,226,176,.62)';
+    geom.angleBisectors.forEach((ab, i) => {
+      if (step < 2 + i) return;
+      p.seg(ab.vertex.x, ab.vertex.y, ab.foot.x, ab.foot.y, lineCol, { w: 1.6, dash: [5, 3] });
+      p.angleArc(ab.vertex.x, ab.vertex.y, ab.angU, ab.angI, ab.arcR, col, { w: 1.5, inset: 0.035, rings: ab.rings, ringGap: 3.2, tick: ab.tick });
+      p.angleArc(ab.vertex.x, ab.vertex.y, ab.angI, ab.angW, ab.arcR, col, { w: 1.5, inset: 0.035, rings: ab.rings, ringGap: 3.2, tick: ab.tick });
+    });
+    if (step >= 6) {
+      geom.incircleFeet.forEach((ft) => {
+        if (!ft.foot || !ft.foot.valid) return;
+        p.seg(t.I.x, t.I.y, ft.foot.x, ft.foot.y, 'rgba(140,226,176,.74)', { w: 1.5, dash: [3, 3] });
+        p.rightAngle(ft.foot.x, ft.foot.y, ft.uRad, ft.uSide, col, 0.30);
+        p.dot(ft.foot.x, ft.foot.y, col, 3.4);
+        if (showSubLabels) p.tick(t.I.x, t.I.y, ft.foot.x, ft.foot.y, 1, col, { len: 6.5, w: 1.5 });
+      });
+    }
+    if (step >= 7) {
+      p.arc(t.I.x, t.I.y, t.r, col, { w: 2.1, dash: [5, 4], glow: 8 });
+    }
+  } else if (k === 'G') {
+    const col = PAL.cyan;
+    const lineCol = alpha < 0.99 ? 'rgba(155,238,255,.48)' : 'rgba(155,238,255,.64)';
+    geom.medians.forEach((md, i) => {
+      if (step < 2 + i) return;
+      p.seg(md.vertex.x, md.vertex.y, md.oppMid.x, md.oppMid.y, lineCol, { w: 1.65, dash: [5, 3] });
+      p.tick(md.oppP.x, md.oppP.y, md.oppMid.x, md.oppMid.y, md.ticks, col, { len: 8, w: 1.8 });
+      p.tick(md.oppMid.x, md.oppMid.y, md.oppQ.x, md.oppQ.y, md.ticks, col, { len: 8, w: 1.8 });
+      p.dot(md.oppMid.x, md.oppMid.y, col, 3.6, showSubLabels ? { label: md.label, dx: 7, dy: -9, align: 'left', size: 10.5, bold: true } : {});
+    });
+    if (step >= 6) {
+      const m0 = geom.medians[0].oppMid;
+      p.seg(A.x, A.y, t.G.x, t.G.y, col, { w: 2.8, glow: 6 });
+      p.seg(t.G.x, t.G.y, m0.x, m0.y, 'rgba(155,238,255,.78)', { w: 1.8, dash: [3, 3] });
+      if (showSubLabels) {
+        p.label('2:1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dx: -10, dy: -11, size: 10.5, color: col, align: 'center', pill: true });
+      }
+    }
+  } else if (k === 'H') {
+    const col = PAL.pink;
+    const lineCol = alpha < 0.99 ? 'rgba(255,156,134,.48)' : 'rgba(255,156,134,.66)';
+    geom.altitudes.forEach((al, i) => {
+      if (step < 2 + i || !al.foot || !al.foot.valid) return;
+      if (!al.foot.onSegment) {
+        p.seg(al.nearVertex.x, al.nearVertex.y, al.foot.x, al.foot.y, 'rgba(255,156,134,.42)', { w: 1.4, dash: [3, 4] });
+      }
+      p.seg(al.vertex.x, al.vertex.y, al.foot.x, al.foot.y, lineCol, { w: 1.65, dash: [5, 3] });
+      if (step >= 5 && al.extHNeeded) {
+        const dFoot = Math.hypot(t.H.x - al.foot.x, t.H.y - al.foot.y);
+        const dVert = Math.hypot(t.H.x - al.vertex.x, t.H.y - al.vertex.y);
+        const fromPt = dFoot <= dVert ? al.foot : al.vertex;
+        p.seg(fromPt.x, fromPt.y, t.H.x, t.H.y, 'rgba(255,156,134,.5)', { w: 1.4, dash: [3, 3] });
+      }
+      p.rightAngle(al.foot.x, al.foot.y, al.uAlt, al.uSide, col, 0.34);
+      p.dot(al.foot.x, al.foot.y, col, 3.6, showSubLabels ? { label: al.label, dx: 7, dy: -9, align: 'left', size: 10.5, bold: true } : {});
+    });
+    if (step >= 6 && inConstruct && p.isInside(t.H.x, t.H.y, 12)) {
+      p.arc(t.H.x, t.H.y, 11 / Math.max(1e-6, p.sx), col, { w: 1.5, dash: [3, 3], alpha: 0.72, glow: 0 });
+    }
+  }
+
+  c.restore();
+}
 
 const S6 = {
   id: 's6',
@@ -3054,8 +3175,13 @@ const S6 = {
       ax: 0, ay: 0, bx: 6, by: 0, cx: 0, cy: 8,
       active: 'O',
       showAll: true,
+      showO: true,
+      showI: true,
+      showG: true,
+      showH: true,
       euler: 1,
       constrStep: 4,
+      stepLocked: false,
       kineticDemo: false,
       activePreset: 'g6-right',
       mood: 'idle',
@@ -3066,12 +3192,20 @@ const S6 = {
   ],
   ints: {},
   getContentBounds(st) {
-    const t = M.analyzeTriangleCentres({ x: st.ax, y: st.ay }, { x: st.bx, y: st.by }, { x: st.cx, y: st.cy });
+    const A = { x: st.ax, y: st.ay };
+    const B = { x: st.bx, y: st.by };
+    const C = { x: st.cx, y: st.cy };
+    const t = M.analyzeTriangleCentres(A, B, C);
     const xs = [st.ax, st.bx, st.cx];
     const ys = [st.ay, st.by, st.cy];
     if (t.valid) {
       xs.push(t.O.x, t.H.x);
       ys.push(t.O.y, t.H.y);
+      if (getVisibleCentres(st).includes('H')) {
+        [M.footOfPerpendicular(A, B, C), M.footOfPerpendicular(B, A, C), M.footOfPerpendicular(C, A, B)].forEach((f) => {
+          if (f && f.valid) { xs.push(f.x); ys.push(f.y); }
+        });
+      }
     }
     return { x0: Math.min(...xs) - 2, x1: Math.max(...xs) + 2, y0: Math.min(...ys) - 2, y1: Math.max(...ys) + 2 };
   },
@@ -3083,13 +3217,36 @@ const S6 = {
       : t.triangleType === 'right'
         ? (lang === 'en' ? 'Right △ · O on hyp., H at 90°' : '直角 △ · O 在斜邊中點')
         : (lang === 'en' ? 'Acute △ · All 4 inside' : '銳角 △ · 四心在形內');
-    const cKey = st.active || 'O';
+    const visible = getVisibleCentres(st);
+    const cKey = visible.includes(st.active) ? st.active : visible[0];
     const pt = t[cKey];
     const meta = CENTRE_META[cKey];
+    const line1 = visible.length === 2
+      ? `${visible[0]}(${fmtN(t[visible[0]].x)}, ${fmtN(t[visible[0]].y)}) · ${visible[1]}(${fmtN(t[visible[1]].x)}, ${fmtN(t[visible[1]].y)})`
+      : `${lang === 'en' ? meta.en : meta.zh} = (${fmtN(pt.x)}, ${fmtN(pt.y)})`;
+    const CONSTRUCT_RULES = {
+      O: { zh: 'O：三邊垂直平分線（⊥＋平分）', en: 'O: 3 perp. bisectors (⊥ & bisect)' },
+      I: { zh: 'I：三角平分線（三半徑 r ⊥ 各邊）', en: 'I: 3 angle bisectors (3 r ⊥ sides)' },
+      G: { zh: 'G：三中線（平分對邊・2:1）', en: 'G: 3 medians (bisect · 2:1)' },
+      H: { zh: 'H：三條高（⊥ 對邊或延長線）', en: 'H: 3 altitudes (⊥ opposite sides)' },
+    };
+    const eulerShown = !t.isEquilateral && t.eulerLineValid && visible.filter((k) => k !== 'I').length >= 2;
+    let line3;
+    if (st.phase === 'construct' && visible.length === 1) {
+      line3 = lang === 'en' ? CONSTRUCT_RULES[cKey].en : CONSTRUCT_RULES[cKey].zh;
+    } else if (visible.length >= 2 && visible.length <= 3) {
+      line3 = lang === 'en'
+        ? `Shown: ${visible.join('·')}${eulerShown ? ' (Euler 1:2)' : ''}`
+        : `顯示：${visible.join('・')}${eulerShown ? '（歐拉線 1:2）' : ''}`;
+    } else {
+      line3 = (!t.isEquilateral && t.eulerLineValid)
+        ? (lang === 'en' ? 'Euler line: O–G–H (1:2)' : '歐拉線：O–G–H（1:2）')
+        : (lang === 'en' ? 'Equilateral: O = I = G = H' : '等邊：四心重合（歐拉線不唯一）');
+    }
     return [
-      { t: `${lang === 'en' ? meta.en : meta.zh} = (${fmtN(pt.x)}, ${fmtN(pt.y)})`, color: meta.color, bold: true },
+      { t: line1, color: meta.color, bold: true },
       { t: typeLbl, color: t.triangleType === 'obtuse' ? PAL.pink : PAL.green },
-      { t: (!t.isEquilateral && t.eulerLineValid) ? (lang === 'en' ? 'Euler line: O–G–H (1:2)' : '歐拉線：O–G–H（1:2）') : (lang === 'en' ? 'Equilateral: O = I = G = H' : '等邊：四心重合（歐拉線不唯一）'), color: PAL.gold },
+      { t: line3, color: st.phase === 'construct' && visible.length === 1 ? meta.color : PAL.gold },
     ];
   },
   getOptions(st, lang, api) {
@@ -3103,34 +3260,110 @@ const S6 = {
       {
         id: 'opt-all-centres',
         label: lang === 'en' ? 'Show all 4 centres' : '同時顯示四心',
-        checked: Boolean(st.showAll),
-        onToggle: () => { st.showAll = !st.showAll; api.refresh(); },
+        checked: getVisibleCentres(st).length === 4,
+        onToggle: () => {
+          const vis = getVisibleCentres(st);
+          setVisibleCentres(st, vis.length === 4 ? [vis.includes(st.active) ? st.active : 'O'] : CENTRE_KEYS, st.active);
+          api.refresh();
+        },
       },
     ];
   },
   buildLabControls(api) {
     const st = api.st;
     const lang = api.lang;
-    const cSeg = el('div', { cls: 'seg-group' }, ['O', 'I', 'G', 'H'].map((k) =>
-      el('button', {
-        cls: 'seg' + (st.active === k ? ' on' : ''),
-        text: k,
-        onclick: () => { st.active = k; api.explore(); api.refresh(); },
-      })
-    ));
-    if (st.phase === 'construct') {
-      const stepsArr = (S8_CONSTRUCT_STEPS[st.active] && (S8_CONSTRUCT_STEPS[st.active][lang] || S8_CONSTRUCT_STEPS[st.active].zh)) || [];
-      const curStep = Math.max(1, Math.min(stepsArr.length || 7, st.constrStep || 1));
+    const visible = getVisibleCentres(st);
+    const activeKey = visible.includes(st.active) ? st.active : visible[0];
+    const inConstruct = st.phase === 'construct';
+    const cBtns = CENTRE_KEYS.map((k) => {
+      const m = CENTRE_META[k];
+      const isOn = visible.includes(k);
+      const isPrimary = isOn && activeKey === k && visible.length > 1;
+      return el('button', {
+        type: 'button',
+        cls: `seg centre-btn centre-${k}` + (isOn ? ' on' : '') + (isPrimary ? ' primary' : ''),
+        'data-centre': k,
+        'aria-pressed': isOn ? 'true' : 'false',
+        'aria-label': lang === 'en' ? m.en : m.zh,
+        onclick: () => {
+          const cur = getVisibleCentres(st);
+          if (cur.includes(k)) {
+            if (cur.length > 1) {
+              const next = cur.filter((x) => x !== k);
+              setVisibleCentres(st, next, st.active === k ? next[0] : st.active);
+            } else {
+              st.active = k;
+            }
+          } else {
+            setVisibleCentres(st, [...cur, k], k);
+          }
+          api.explore();
+          api.refresh();
+        },
+      },
+      el('span', { cls: 'c-dot', 'aria-hidden': 'true' }),
+      el('span', { cls: 'c-code', text: k }),
+      inConstruct ? el('span', { cls: 'c-name', text: lang === 'en' ? m.shortEn : m.shortZh }) : null,
+      );
+    });
+    const allOn = visible.length === 4;
+    const allBtn = el('button', {
+      type: 'button',
+      cls: 'seg centre-btn centre-all' + (allOn ? ' on' : ''),
+      'data-centre': 'ALL',
+      'aria-pressed': allOn ? 'true' : 'false',
+      'aria-label': lang === 'en' ? 'Toggle all four centres' : '切換顯示全部四心',
+      text: lang === 'en' ? 'All' : '全',
+      onclick: () => {
+        const cur = getVisibleCentres(st);
+        setVisibleCentres(st, cur.length === 4 ? [cur.includes(st.active) ? st.active : 'O'] : CENTRE_KEYS, st.active);
+        api.explore();
+        api.refresh();
+      },
+    });
+    const cSeg = el('div', {
+      cls: 'seg-group centre-seg-group',
+      role: 'group',
+      'aria-label': lang === 'en' ? 'Triangle centres' : '顯示四心選擇',
+    }, [...cBtns, allBtn]);
+
+    if (inConstruct) {
+      const getSteps = (k) => (S8_CONSTRUCT_STEPS[k] && (S8_CONSTRUCT_STEPS[k][lang] || S8_CONSTRUCT_STEPS[k].zh)) || [];
+      const curStep = Math.max(1, Math.min(7, Math.round(st.constrStep || 1)));
+      const caption = el('div', { cls: 'mini construct-caption' });
+      const syncCaption = (stepVal) => {
+        const curVis = getVisibleCentres(st);
+        const ak = curVis.includes(st.active) ? st.active : curVis[0];
+        const arr = getSteps(ak);
+        const idx = Math.max(1, Math.min(arr.length || 7, Math.round(stepVal || 1)));
+        const prefix = curVis.length > 1 ? `[${curVis.join('・')}] ` : '';
+        caption.textContent = prefix + (arr[idx - 1] || '');
+        caption.style.borderLeftColor = CENTRE_META[ak].color;
+        S6._stepsArr = arr;
+      };
       const sStep = sliderCtrl({
         key: 'constrStep',
         label: lang === 'en' ? 'Step' : '作圖步驟',
         min: 1, max: 7, step: 1, value: curStep,
         fmt: (v) => `${Math.round(v)}/7`,
-        onInput: (v) => { st.constrStep = Math.round(v); api.explore(); api.refresh(); },
+        onInput: (v) => {
+          const next = Math.round(v);
+          st.constrStep = next;
+          st.stepLocked = true;
+          syncCaption(next);
+          api.explore();
+        },
       });
-      const caption = el('div', { cls: 'mini', text: stepsArr[curStep - 1] || '' });
+      S6._stepSlider = sStep;
+      S6._stepLbl = caption;
+      S6._syncStepCaption = syncCaption;
+      syncCaption(curStep);
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, cSeg, sStep.wrap), caption);
     }
+    S6._stepSlider = null;
+    S6._stepLbl = null;
+    S6._stepsArr = null;
+    S6._syncStepCaption = null;
     const sAx = sliderCtrl({ key: 'ax', label: 'A.x', min: -4, max: 8, step: 0.5, value: st.ax ?? 0, hardMin: -8, hardMax: 12, onInput: (v) => { st.ax = v; api.explore(); } });
     const sAy = sliderCtrl({ key: 'ay', label: 'A.y', min: -4, max: 8, step: 0.5, value: st.ay ?? 0, hardMin: -6, hardMax: 12, onInput: (v) => { st.ay = v; api.explore(); } });
     const sBx = sliderCtrl({ key: 'bx', label: 'B.x', min: -4, max: 12, step: 0.5, value: st.bx, hardMin: -8, hardMax: 16, onInput: (v) => { st.bx = v; api.explore(); } });
@@ -3147,7 +3380,8 @@ const S6 = {
     const A = { x: st.ax, y: st.ay };
     const B = { x: st.bx, y: st.by };
     const C = { x: st.cx, y: st.cy };
-    const t = M.analyzeTriangleCentres(A, B, C);
+    const geom = M.analyzeTriangleConstructions(A, B, C);
+    const t = geom.valid ? geom.t : M.analyzeTriangleCentres(A, B, C);
     const bounds = S6.getContentBounds(st);
     const s6Cam = inTour
       ? (cueIdx >= 2
@@ -3201,38 +3435,45 @@ const S6 = {
             c.restore();
           }
         }
-        const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
-        const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
-        const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
-        const fA = M.footOfPerpendicular(A, B, C);
-        const fB = M.footOfPerpendicular(B, A, C);
 
         const steps = [
           {
             k: 'O', alwaysDot: true, l0: 0.06, l1: 0.18, d0: 0.0, d1: 0.0, s0: 0.06, s1: 0.22,
-            segs: [[mAB, t.O], [mAC, t.O]], col: PAL.gold,
-            dx: 14, dy: -14,
+            segs: geom.perpBisectors.map((pb) => [pb.M, pb.segEnd]),
+            marks: () => geom.perpBisectors.forEach((pb) => {
+              const mid = pb.M;
+              p.rightAngle(mid.x, mid.y, pb.uSide, pb.uPerp, PAL.gold, 0.30);
+              p.tick(pb.P.x, pb.P.y, mid.x, mid.y, pb.ticks, PAL.gold, { len: 7, w: 1.5 });
+              p.tick(mid.x, mid.y, pb.Q.x, pb.Q.y, pb.ticks, PAL.gold, { len: 7, w: 1.5 });
+            }),
+            col: PAL.gold, dx: 14, dy: -14,
           },
           {
             k: 'I', alwaysDot: true, l0: 0.22, l1: 0.34, d0: 0.0, d1: 0.0, s0: 0.22, s1: 0.38,
-            segs: [[A, t.I], [B, t.I]], col: PAL.green,
-            dx: -14, dy: 14,
+            segs: geom.angleBisectors.map((ab) => [ab.vertex, ab.foot]),
+            marks: () => geom.angleBisectors.forEach((ab) => {
+              p.angleArc(ab.vertex.x, ab.vertex.y, ab.angU, ab.angI, ab.arcR, PAL.green, { w: 1.3, inset: 0.035, rings: ab.rings, ringGap: 3.0, tick: ab.tick });
+              p.angleArc(ab.vertex.x, ab.vertex.y, ab.angI, ab.angW, ab.arcR, PAL.green, { w: 1.3, inset: 0.035, rings: ab.rings, ringGap: 3.0, tick: ab.tick });
+            }),
+            col: PAL.green, dx: -14, dy: 14,
           },
           {
             k: 'G', alwaysDot: false, l0: 0.38, l1: 0.56, d0: 0.54, d1: 0.66, s0: 0.52, s1: 0.66,
-            segs: [[A, mBC], [B, mAC]], col: PAL.cyan,
-            dx: 12, dy: 14,
+            segs: geom.medians.map((md) => [md.vertex, md.oppMid]),
+            marks: () => geom.medians.forEach((md) => {
+              p.tick(md.oppP.x, md.oppP.y, md.oppMid.x, md.oppMid.y, md.ticks, PAL.cyan, { len: 7, w: 1.5 });
+              p.tick(md.oppMid.x, md.oppMid.y, md.oppQ.x, md.oppQ.y, md.ticks, PAL.cyan, { len: 7, w: 1.5 });
+            }),
+            col: PAL.cyan, dx: 12, dy: 14,
           },
           {
             k: 'H', alwaysDot: false, l0: 0.66, l1: 0.84, d0: 0.82, d1: 0.94, s0: 0.80, s1: 0.94,
-            segs: [
-              ...(fA && fA.valid ? [[A, fA]] : []),
-              ...(fB && fB.valid ? [[B, fB]] : []),
-              [A, t.H],
-              [B, t.H],
-            ],
-            col: PAL.pink,
-            dx: 12, dy: -10,
+            segs: geom.altitudes.filter((al) => al.foot && al.foot.valid).map((al) => [al.vertex, al.foot]),
+            marks: () => geom.altitudes.forEach((al) => {
+              if (!al.foot || !al.foot.valid) return;
+              p.rightAngle(al.foot.x, al.foot.y, al.uAlt, al.uSide, PAL.pink, 0.30);
+            }),
+            col: PAL.pink, dx: 12, dy: -10,
           },
         ];
         steps.forEach((sp) => {
@@ -3246,6 +3487,7 @@ const S6 = {
             sp.segs.forEach(([u, v]) => {
               p.progSeg(u.x, u.y, v.x, v.y, lineP, sp.col, { w: isSpot ? 2.1 : 1.5, dash: [4, 3], tip: isSpot && lineP < 0.98 });
             });
+            if (lineP > 0.65 && sp.marks) sp.marks();
             c.restore();
           }
           if (dotP > 0.02) {
@@ -3299,7 +3541,7 @@ const S6 = {
             }
           }
         }
-        ['O', 'I', 'G', 'H'].forEach((k) => {
+        CENTRE_KEYS.forEach((k) => {
           const pt = t[k];
           const m = CENTRE_META[k];
           const isAct = k === 'G' || k === 'O' || k === 'H';
@@ -3342,7 +3584,7 @@ const S6 = {
             reducedMotion: api.reducedMotion,
           });
         }
-        ['O', 'I', 'G', 'H'].forEach((k) => {
+        CENTRE_KEYS.forEach((k) => {
           const pt = t[k];
           const m = CENTRE_META[k];
           const isOut = t.triangleType === 'obtuse' && (k === 'O' || k === 'H');
@@ -3374,48 +3616,69 @@ const S6 = {
           });
         }
       } else {
-        const act = st.active || 'O';
-        const step = st.phase === 'construct' ? (st.constrStep || 4) : 7;
-        if (act === 'O' && step >= 2) {
-          if (step >= 5) p.arc(t.O.x, t.O.y, t.R, PAL.gold, { w: 2.1, dash: [6, 5], glow: 8 });
-          const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
-          const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
-          p.seg(mAB.x, mAB.y, t.O.x, t.O.y, 'rgba(255,213,138,.5)', { w: 1.5, dash: [4, 3] });
-          if (step >= 3) p.seg(mAC.x, mAC.y, t.O.x, t.O.y, 'rgba(255,213,138,.5)', { w: 1.5, dash: [4, 3] });
-        } else if (act === 'I' && step >= 2) {
-          if (step >= 5) p.arc(t.I.x, t.I.y, t.r, PAL.green, { w: 2.1, dash: [5, 4], glow: 8 });
-          p.seg(A.x, A.y, t.I.x, t.I.y, 'rgba(126,232,166,.5)', { w: 1.5, dash: [4, 3] });
-          if (step >= 3) p.seg(B.x, B.y, t.I.x, t.I.y, 'rgba(126,232,166,.5)', { w: 1.5, dash: [4, 3] });
-        } else if (act === 'G' && step >= 2) {
-          const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
-          const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
-          p.seg(A.x, A.y, mBC.x, mBC.y, 'rgba(130,196,255,.55)', { w: 1.6, dash: [4, 3] });
-          if (step >= 3) p.seg(B.x, B.y, mAC.x, mAC.y, 'rgba(130,196,255,.55)', { w: 1.6, dash: [4, 3] });
-        } else if (act === 'H' && step >= 2) {
-          const fA = M.footOfPerpendicular(A, B, C);
-          const fB = M.footOfPerpendicular(B, A, C);
-          if (fA && fA.valid) p.seg(A.x, A.y, fA.x, fA.y, 'rgba(255,156,134,.55)', { w: 1.5, dash: [4, 3] });
-          p.seg(A.x, A.y, t.H.x, t.H.y, 'rgba(255,156,134,.45)', { w: 1.4, dash: [3, 3] });
-          if (step >= 3) {
-            if (fB && fB.valid) p.seg(B.x, B.y, fB.x, fB.y, 'rgba(255,156,134,.55)', { w: 1.5, dash: [4, 3] });
-            p.seg(B.x, B.y, t.H.x, t.H.y, 'rgba(255,156,134,.45)', { w: 1.4, dash: [3, 3] });
+        const visible = getVisibleCentres(st);
+        const act = visible.includes(st.active) ? st.active : visible[0];
+        const inConstruct = st.phase === 'construct';
+        const step = inConstruct ? Math.max(1, Math.min(7, Math.round(st.constrStep || 4))) : 7;
+
+        if (inConstruct) {
+          const drawOrder = [...visible.filter((k) => k !== act), act];
+          drawOrder.forEach((k) => {
+            drawCentreConstruction(p, c, A, B, C, t, geom, k, step, {
+              alpha: k === act ? 1.0 : 0.78,
+              showSubLabels: visible.length === 1,
+              inConstruct: true,
+            });
+          });
+        } else if (visible.length <= 2) {
+          const drawOrder = [...visible.filter((k) => k !== act), act];
+          drawOrder.forEach((k) => {
+            drawCentreConstruction(p, c, A, B, C, t, geom, k, 7, {
+              alpha: k === act ? 1.0 : 0.84,
+              showSubLabels: visible.length === 1,
+              inConstruct: false,
+            });
+          });
+        } else {
+          if (visible.includes('O') && act !== 'O') {
+            p.arc(t.O.x, t.O.y, t.R, PAL.gold, { w: 1.5, dash: [6, 5], alpha: 0.28, glow: 0 });
           }
+          if (visible.includes('I') && act !== 'I') {
+            p.arc(t.I.x, t.I.y, t.r, PAL.green, { w: 1.5, dash: [5, 4], alpha: 0.28, glow: 0 });
+          }
+          drawCentreConstruction(p, c, A, B, C, t, geom, act, 7, {
+            alpha: 1.0,
+            showSubLabels: false,
+            inConstruct: false,
+          });
         }
 
-        if (st.euler && !t.isEquilateral && t.eulerLineValid && st.phase !== 'construct') {
+        const eulerCount = visible.filter((k) => k === 'O' || k === 'G' || k === 'H').length;
+        const showEuler = st.euler && !t.isEquilateral && t.eulerLineValid && (
+          (!inConstruct && eulerCount >= 2) ||
+          (inConstruct && step >= 7 && (visible.includes('H') || eulerCount >= 2))
+        );
+        if (showEuler) {
           const lE = M.lineGeneralFromPoints(t.O, t.H);
           if (lE.valid) {
             p.generalLine(lE.A, lE.B, lE.C, 'rgba(255,213,138,.78)', { w: 2.2, dash: [7, 5], glow: 6 });
           }
         }
 
-        const keysToShow = st.showAll ? ['O', 'I', 'G', 'H'] : [act];
-        keysToShow.forEach((k) => {
-          if (st.phase === 'construct' && k === act && step < 4) return;
+        const dotOrder = [...visible.filter((k) => k !== act), act];
+        dotOrder.forEach((k) => {
+          if (inConstruct && step < 5) return;
           const pt = t[k];
           const m = CENTRE_META[k];
           const isAct = k === act;
-          p.dot(pt.x, pt.y, m.color, isAct ? 7.2 : 5.4, { label: k, dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12), dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14), align: 'center', size: isAct ? 13 : 11, bold: true });
+          p.dot(pt.x, pt.y, m.color, isAct ? 7.2 : 5.8, {
+            label: k,
+            dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
+            dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
+            align: 'center',
+            size: isAct ? 13 : 11.5,
+            bold: true,
+          });
         });
       }
     }

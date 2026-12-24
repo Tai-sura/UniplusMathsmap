@@ -2826,6 +2826,78 @@ defineTest('MAT-096', 'Every scenario across all 7 stations provides working sc.
   assert.ok(slidersChecked >= 150, `Expected >= 150 slider sync checks, got ${slidersChecked}`);
 });
 
+// MAT-097: analyzeTriangleConstructions (all 3 perp bisectors, angle bisectors, incircle feet, medians, altitudes)
+defineTest('MAT-097', 'analyzeTriangleConstructions computes 3 lines and orientation vectors across scalene, right, obtuse, equilateral, and collinear triangles', () => {
+  const { analyzeTriangleConstructions } = MathEngineNS;
+  const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const dot = (u, v) => u.x * v.x + u.y * v.y;
+
+  // 1. Scalene acute triangle A(0,0), B(6,0), C(2,6.5)
+  const sc = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 2, y: 6.5 });
+  assert.equal(sc.valid, true);
+  assert.equal(sc.perpBisectors.length, 3);
+  assert.equal(sc.angleBisectors.length, 3);
+  assert.equal(sc.incircleFeet.length, 3);
+  assert.equal(sc.medians.length, 3);
+  assert.equal(sc.altitudes.length, 3);
+  for (const pb of sc.perpBisectors) {
+    assert.ok(Math.abs(dot(pb.uSide, pb.uPerp)) < 1e-9, `perpBisector ${pb.key} not perpendicular`);
+    assert.ok(Math.abs(dist(pb.P, pb.M) - dist(pb.M, pb.Q)) < 1e-9, `perpBisector ${pb.key} M not midpoint`);
+    assert.ok(Number.isFinite(pb.segStart.x) && Number.isFinite(pb.segEnd.y));
+  }
+  for (const ab of sc.angleBisectors) {
+    // I must lie on the segment from vertex to foot (collinear & same direction)
+    const vx = ab.foot.x - ab.vertex.x;
+    const vy = ab.foot.y - ab.vertex.y;
+    const ix = sc.t.I.x - ab.vertex.x;
+    const iy = sc.t.I.y - ab.vertex.y;
+    assert.ok(Math.abs(vx * iy - vy * ix) < 1e-7, `angleBisector ${ab.key} misses incentre I`);
+    assert.ok(ab.arcR > 0 && Number.isFinite(ab.angI));
+  }
+  for (const ft of sc.incircleFeet) {
+    assert.equal(ft.foot.valid, true);
+    assert.ok(Math.abs(ft.foot.dist - sc.t.r) < 1e-7, `incircle foot ${ft.key} dist != r`);
+    assert.ok(Math.abs(dot(ft.uRad, ft.uSide)) < 1e-9, `incircle foot ${ft.key} not perpendicular`);
+  }
+  for (const md of sc.medians) {
+    assert.ok(Math.abs(dist(md.oppP, md.oppMid) - dist(md.oppMid, md.oppQ)) < 1e-9);
+    const ag = dist(md.vertex, sc.t.G);
+    const gm = dist(sc.t.G, md.oppMid);
+    assert.ok(Math.abs(ag / gm - 2) < 1e-9, `median ${md.key} ratio != 2:1`);
+  }
+  for (const al of sc.altitudes) {
+    assert.equal(al.foot.valid, true);
+    assert.equal(al.foot.onSegment, true);
+    assert.ok(Math.abs(dot(al.uAlt, al.uSide)) < 1e-9, `altitude ${al.key} not perpendicular`);
+  }
+
+  // 2. Right triangle 6-8-10: O coincides with hypotenuse midpoint mBC, uPerp must still be unit length
+  const rt = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 0, y: 8 });
+  assert.equal(rt.valid, true);
+  const pbBC = rt.perpBisectors.find((p) => p.key === 'BC');
+  assert.ok(Math.hypot(rt.t.O.x - pbBC.M.x, rt.t.O.y - pbBC.M.y) < 1e-9, 'Right triangle O should equal mBC');
+  assert.ok(Math.abs(Math.hypot(pbBC.uPerp.x, pbBC.uPerp.y) - 1) < 1e-9, 'uPerp must be unit vector even when dMO === 0');
+  assert.ok(Math.abs(dot(pbBC.uSide, pbBC.uPerp)) < 1e-9);
+
+  // 3. Obtuse triangle C(-2.5, 5): exactly 2 exterior altitude feet & extHNeeded true
+  const obt = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 6, y: 0 }, { x: -2.5, y: 5 });
+  assert.equal(obt.valid, true);
+  assert.equal(obt.t.triangleType, 'obtuse');
+  const offSeg = obt.altitudes.filter((al) => !al.foot.onSegment);
+  assert.equal(offSeg.length, 2, `Expected 2 exterior altitude feet on obtuse triangle, got ${offSeg.length}`);
+  assert.ok(obt.altitudes.every((al) => al.extHNeeded), 'All 3 obtuse altitudes should mark extHNeeded');
+
+  // 4. Equilateral triangle: valid, all 3 constructions finite
+  const eq = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 3, y: 3 * Math.sqrt(3) });
+  assert.equal(eq.valid, true);
+  assert.equal(eq.t.isEquilateral, true);
+  assert.ok(eq.perpBisectors.every((pb) => Number.isFinite(pb.segEnd.x) && Number.isFinite(pb.segEnd.y)));
+
+  // 5. Collinear vertices: invalid
+  const col = analyzeTriangleConstructions({ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 5, y: 5 });
+  assert.equal(col.valid, false);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2840,4 +2912,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 96 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 97 ? 0 : 1);

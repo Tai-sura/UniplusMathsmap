@@ -3520,81 +3520,81 @@ export const S8_CONSTRUCT_STEPS = {
   "O": {
     "zh": [
       "1. 選定 △ABC 三頂點",
-      "2. 找邊 AB 中點 M₁",
-      "3. 作 AB 垂直平分線（⊥＋平分）",
-      "4. 再作 BC 中點 M₂ 及垂直平分線",
-      "5. 兩線交點＝外心 O（到三頂點等距）",
-      "6. 驗證 OA = OB = OC = R",
-      "7. 畫出外接圓！"
+      "2. 作 AB 垂直平分線（中點 M₁・⊥＋平分）",
+      "3. 作 BC 垂直平分線（中點 M₂・⊥＋平分）",
+      "4. 作 AC 垂直平分線（中點 M₃・⊥＋平分）",
+      "5. 三線共點＝外心 O（直角在斜邊中點，鈍角出界）",
+      "6. 連 OA、OB、OC，驗證 OA = OB = OC = R",
+      "7. 以 O 為圓心畫出外接圓！"
     ],
     "en": [
       "1. Triangle △ABC vertices",
-      "2. Find midpoint M₁ of AB",
-      "3. Draw perpendicular bisector of AB",
-      "4. Find midpoint M₂ of BC & perp. bisector",
-      "5. Intersection = Circumcentre O",
-      "6. Verify OA = OB = OC = R",
-      "7. Draw Circumcircle!"
+      "2. Perp. bisector of AB (midpoint M₁ · ⊥ & bisect)",
+      "3. Perp. bisector of BC (midpoint M₂ · ⊥ & bisect)",
+      "4. Perp. bisector of AC (midpoint M₃ · ⊥ & bisect)",
+      "5. Concurrency = Circumcentre O",
+      "6. Connect OA, OB, OC (verify OA = OB = OC = R)",
+      "7. Draw Circumcircle centred at O!"
     ]
   },
   "I": {
     "zh": [
       "1. 選定 △ABC 三頂點",
-      "2. 標出內角 ∠A 與 ∠B",
-      "3. 作 ∠A 角平分線（到 AB, AC 等距）",
-      "4. 作 ∠B 角平分線（到 AB, BC 等距）",
-      "5. 兩線交點＝內心 I",
-      "6. 過 I 向三邊作垂足（半徑 r 相等）",
-      "7. 畫出內切圓（切三邊）！"
+      "2. 作 ∠A 角平分線（兩半角相等）",
+      "3. 作 ∠B 角平分線（兩半角相等）",
+      "4. 作 ∠C 角平分線（兩半角相等）",
+      "5. 三線共點＝內心 I（恆在形內）",
+      "6. 過 I 向三邊作垂足（3 條半徑 r ⊥ 各邊且相等）",
+      "7. 以 I 為圓心畫出內切圓（相切三邊）！"
     ],
     "en": [
       "1. Triangle △ABC vertices",
-      "2. Highlight interior ∠A & ∠B",
-      "3. Draw angle bisector of ∠A",
-      "4. Draw angle bisector of ∠B",
-      "5. Intersection = Incentre I",
-      "6. Drop perpendiculars to 3 sides (equal r)",
-      "7. Draw Incircle (tangent to all sides)!"
+      "2. Angle bisector of ∠A (equal halves)",
+      "3. Angle bisector of ∠B (equal halves)",
+      "4. Angle bisector of ∠C (equal halves)",
+      "5. Concurrency = Incentre I (always inside)",
+      "6. Drop 3 perpendicular radii r ⊥ sides (equal length)",
+      "7. Draw Incircle tangent to all 3 sides!"
     ]
   },
   "G": {
     "zh": [
       "1. 選定 △ABC 三頂點",
-      "2. 找邊 BC 中點 M_{BC}",
-      "3. 連接頂點 A 至 M_{BC}（第一中線）",
-      "4. 找 AC 中點 M_{AC} 並連 B（第二中線）",
-      "5. 兩中線交點＝重心 G",
-      "6. 補第三中線 CM_{AB}，顯示 AG:GM = 2:1",
-      "7. 三等分面積平衡點（恆在形內）！"
+      "2. 找 BC 中點 M₁，連第一中線 AM₁（平分 BC）",
+      "3. 找 AC 中點 M₂，連第二中線 BM₂（平分 AC）",
+      "4. 找 AB 中點 M₃，連第三中線 CM₃（平分 AB）",
+      "5. 三中線共點＝重心 G（恆在形內）",
+      "6. 標示分比 AG : GM₁ = 2 : 1",
+      "7. 鎖定三等分面積的平衡點！"
     ],
     "en": [
       "1. Triangle △ABC vertices",
-      "2. Find midpoint M_{BC} of BC",
-      "3. Draw median from A to M_{BC}",
-      "4. Find midpoint M_{AC} & median from B",
-      "5. Intersection = Centroid G",
-      "6. Add 3rd median CM_{AB} & 2:1 ratio",
-      "7. Equal-area balance point (always inside)!"
+      "2. Midpoint M₁ of BC & 1st median AM₁",
+      "3. Midpoint M₂ of AC & 2nd median BM₂",
+      "4. Midpoint M₃ of AB & 3rd median CM₃",
+      "5. Concurrency = Centroid G (always inside)",
+      "6. Verify ratio AG : GM₁ = 2 : 1",
+      "7. Equal-area balance point locked!"
     ]
   },
   "H": {
     "zh": [
       "1. 選定 △ABC 三頂點",
-      "2. 確定邊 BC 所在直線（鈍角需延長）",
-      "3. 過 A 作 BC 垂線，垂足為 D",
-      "4. 過 B 作 AC 垂線，垂足為 E",
-      "5. 兩高交點＝垂心 H（鈍角出界！）",
-      "6. 補第三高 CF（含鈍角延長線）",
-      "7. 鎖定垂心 H（與 O, G 共線於歐拉線）！"
+      "2. 過 A 作 BC 垂線 AD（⊥ 標記・鈍角需延長底邊）",
+      "3. 過 B 作 AC 垂線 BE（⊥ 標記・鈍角需延長底邊）",
+      "4. 過 C 作 AB 垂線 CF（⊥ 標記・鈍角需延長底邊）",
+      "5. 三高（或其延長線）共點＝垂心 H（鈍角出界！）",
+      "6. 確認高與對應底邊（或延長線）垂直",
+      "7. 鎖定垂心 H（與 O、G 共線於歐拉線）！"
     ],
     "en": [
       "1. Triangle △ABC vertices",
-      "2. Identify base line BC (extend if obtuse)",
-      "3. Drop altitude A ⊥ BC (foot D)",
-      "4. Drop altitude B ⊥ AC (foot E)",
-      "5. Intersection = Orthocentre H",
-      "6. Add 3rd altitude CF (+ obtuse extensions)",
-      "7. Lock Orthocentre H (Euler line with O, G)!"
+      "2. Altitude AD ⊥ BC (extend side if obtuse)",
+      "3. Altitude BE ⊥ AC (extend side if obtuse)",
+      "4. Altitude CF ⊥ AB (extend side if obtuse)",
+      "5. Concurrency = Orthocentre H (outside if obtuse!)",
+      "6. Verify all 3 altitudes meet bases at 90°",
+      "7. Lock Orthocentre H (Euler line with O & G)!"
     ]
   }
 };

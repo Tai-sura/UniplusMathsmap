@@ -159,6 +159,26 @@ export function resolveLabSubtitle(sceneId, st, lang = 'zh', opts = {}) {
   }
   if (sceneId === 's6') {
     const t = M.analyzeTriangleCentres({ x: st.ax, y: st.ay }, { x: st.bx, y: st.by }, { x: st.cx, y: st.cy });
+    if (st.phase === 'construct') {
+      const keys = ['O', 'I', 'G', 'H'];
+      const hasExp = keys.some((k) => typeof st[`show${k}`] === 'boolean');
+      const vis = hasExp
+        ? keys.filter((k) => Boolean(st[`show${k}`]))
+        : (st.showAll ? keys : [st.active || 'O']);
+      const list = vis.length ? vis : [st.active || 'O'];
+      const step = Math.max(1, Math.min(7, Math.round(st.constrStep || 4)));
+      const namesZh = { O: '外心 O（垂平線）', I: '內心 I（角平分線）', G: '重心 G（中線）', H: '垂心 H（高）' };
+      const namesEn = { O: 'Circumcentre O (perp. bis.)', I: 'Incentre I (angle bis.)', G: 'Centroid G (medians)', H: 'Orthocentre H (altitudes)' };
+      const activeK = list.includes(st.active) ? st.active : list[0];
+      if (list.length === 1) {
+        return en
+          ? `Step ${step}/7 · [[${namesEn[activeK]}]] — watch all 3 lines & markers`
+          : `第 ${step}/7 步 · [[${namesZh[activeK]}]] — 睇齊 3 條線同符號`;
+      }
+      return en
+        ? `Step ${step}/7 · Comparing [[${list.join(' · ')}]] — 3 construction lines each`
+        : `第 ${step}/7 步 · 同時比較 [[${list.join('・')}]] — 每組齊畫 3 條線`;
+    }
     if (t.valid && t.triangleType === 'obtuse') {
       return en ? 'Obtuse △: BOTH [[O & H]] exit outside; [[I & G]] stay inside!' : '鈍角 △：外心 [[O]] 同垂心 [[H]] 一齊出界；內心 [[I]] 重心 [[G]] 永在形內！';
     }

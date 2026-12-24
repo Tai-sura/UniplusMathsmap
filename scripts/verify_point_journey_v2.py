@@ -821,6 +821,102 @@ def main():
                 real_drag_ok += 1
                 assert real_drag_ok == 7
 
+                # 8b. V5.8 Four Centres: color-paired buttons, multi-select, 3-line construction step sync + EN zero CJK leak
+                page.evaluate("() => { window.__sim.goTo(6, 0); window.__sim.applyPreset('g6-construct'); }")
+                wait_frames(page, 4)
+                btn_info = page.evaluate("""() => {
+                    const out = {};
+                    ['O', 'I', 'G', 'H', 'ALL'].forEach(k => {
+                        const b = document.querySelector(`[data-centre="${k}"]`);
+                        const dot = b ? b.querySelector('.c-dot') : null;
+                        out[k] = b ? {
+                            pressed: b.getAttribute('aria-pressed'),
+                            on: b.classList.contains('on'),
+                            dotBg: dot ? getComputedStyle(dot).backgroundColor : '',
+                            text: b.textContent.trim(),
+                            aria: b.getAttribute('aria-label') || '',
+                        } : null;
+                    });
+                    return out;
+                }""")
+                assert all(btn_info[k] is not None for k in ('O', 'I', 'G', 'H', 'ALL')), f"[{browser_name}] missing centre buttons: {btn_info}"
+                dot_colors = {btn_info[k]["dotBg"] for k in ('O', 'I', 'G', 'H')}
+                assert len(dot_colors) == 4, f"[{browser_name}] centre button dots not color-distinct: {dot_colors}"
+                assert btn_info["O"]["pressed"] == "true" and btn_info["I"]["pressed"] == "false", f"[{browser_name}] g6-construct initial toggle bad: {btn_info}"
+                # Sole active centre stays ON when clicked
+                page.click('[data-centre="O"]')
+                wait_frames(page, 2)
+                st_o = read_st()
+                assert st_o["showO"] is True and not (st_o["showI"] or st_o["showG"] or st_o["showH"]), f"[{browser_name}] sole centre turned off: {st_o}"
+                # Set constrStep slider to 4 via DOM input event and verify caption + subtitle lock in sync
+                def set_step(n):
+                    page.evaluate("""(val) => {
+                        const inp = document.querySelector('[data-slider-key="constrStep"] input[type="range"]');
+                        inp.value = String(val);
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                    }""", n)
+                    wait_frames(page, 3)
+                set_step(4)
+                cap4 = page.evaluate("() => (document.querySelector('.construct-caption') || {}).textContent || ''")
+                assert cap4.startswith("4. "), f"[{browser_name}] step 4 caption desync: {cap4!r}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v58_s6_construct_O_step4.png"))
+                # Toggle I on, turn O off, set step 6
+                page.click('[data-centre="I"]')
+                wait_frames(page, 2)
+                page.click('[data-centre="O"]')
+                wait_frames(page, 2)
+                set_step(6)
+                st_i = read_st()
+                cap_i = page.evaluate("() => (document.querySelector('.construct-caption') || {}).textContent || ''")
+                assert st_i["showI"] is True and st_i["showO"] is False and cap_i.startswith("6. "), f"[{browser_name}] construct I step 6 bad: st={st_i}, cap={cap_i!r}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v58_s6_construct_I_step6.png"))
+                # Multi-select G + H (turn I off), step 6
+                page.click('[data-centre="G"]')
+                wait_frames(page, 2)
+                page.click('[data-centre="H"]')
+                wait_frames(page, 2)
+                page.click('[data-centre="I"]')
+                wait_frames(page, 2)
+                set_step(6)
+                st_gh = read_st()
+                cap_gh = page.evaluate("() => (document.querySelector('.construct-caption') || {}).textContent || ''")
+                assert st_gh["showG"] is True and st_gh["showH"] is True and st_gh["showI"] is False and st_gh["showAll"] is False, f"[{browser_name}] G+H multi bad: {st_gh}"
+                assert cap_gh.startswith("[G・H] 6. "), f"[{browser_name}] G+H caption bad: {cap_gh!r}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v58_s6_construct_GH_multi_step6.png"))
+                # EN mode zero CJK leak inside s6 construct buttons
+                page.evaluate("() => window.__sim.setLanguage('en')")
+                wait_frames(page, 3)
+                en_s6_cjk = page.evaluate("""() => {
+                    const re = /[\\u4e00-\\u9fff]/;
+                    const bad = [];
+                    document.querySelectorAll('[data-centre], .centre-seg-group, .construct-caption').forEach(el => {
+                        if (re.test(el.textContent || '')) bad.push(el.className + ':' + el.textContent.trim().slice(0, 30));
+                        if (re.test(el.getAttribute('aria-label') || '')) bad.push(el.className + '[aria]:' + el.getAttribute('aria-label'));
+                    });
+                    return bad;
+                }""")
+                assert len(en_s6_cjk) == 0, f"[{browser_name}] EN s6 construct CJK leak: {en_s6_cjk}"
+                page.evaluate("() => window.__sim.setLanguage('zh')")
+                wait_frames(page, 2)
+                # Toggle ALL on
+                page.click('[data-centre="ALL"]')
+                wait_frames(page, 2)
+                assert read_st()["showAll"] is True, f"[{browser_name}] ALL button failed to enable all 4 centres"
+                # Obtuse O + H multi-select comparison
+                page.evaluate("() => window.__sim.applyPreset('g6-obtuse')")
+                wait_frames(page, 3)
+                page.click('[data-centre="I"]')
+                wait_frames(page, 2)
+                page.click('[data-centre="G"]')
+                wait_frames(page, 3)
+                st_oh = read_st()
+                assert st_oh["showO"] is True and st_oh["showH"] is True and not st_oh["showI"] and not st_oh["showG"], f"[{browser_name}] obtuse O+H multi bad: {st_oh}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v58_s6_obtuse_OH_multi.png"))
+
                 # 9. EN mode zero CJK leak (skip #btn-lang label '繁中')
                 page.evaluate("() => { window.__sim.setLanguage('en'); window.__sim.goTo(5, 0); window.__sim.applyPreset('g5-incircle'); }")
                 wait_frames(page, 3)

@@ -1329,8 +1329,10 @@ export function initApp() {
       if (E.st.constrStep !== nextStep) {
         E.st.constrStep = nextStep;
         if (E.sc._stepSlider) E.sc._stepSlider.set(nextStep);
-        if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[nextStep - 1] || '';
+        if (E.sc._syncStepCaption) E.sc._syncStepCaption(nextStep);
+        else if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[nextStep - 1] || '';
         updateTelemetryBar();
+        syncLabSubtitle();
       }
     }
     syncLoopUI();
@@ -2017,8 +2019,10 @@ export function initApp() {
       if (E.st.constrStep !== nextStep) {
         E.st.constrStep = nextStep;
         if (E.sc._stepSlider) E.sc._stepSlider.set(nextStep);
-        if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[nextStep - 1] || '';
+        if (E.sc._syncStepCaption) E.sc._syncStepCaption(nextStep);
+        else if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[nextStep - 1] || '';
         updateTelemetryBar();
+        syncLabSubtitle();
       }
     }
     syncLoopUI();
@@ -4043,7 +4047,9 @@ export function initApp() {
       E.st.stepLocked = false;
       E.st.constrStep = 1;
       if (E.sc._stepSlider) E.sc._stepSlider.set(1);
-      if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[0] || '';
+      if (E.sc._syncStepCaption) E.sc._syncStepCaption(1);
+      else if (E.sc._stepLbl && E.sc._stepsArr) E.sc._stepLbl.textContent = E.sc._stepsArr[0] || '';
+      syncLabSubtitle({ force: true });
     }
     if (E.sc && KINETIC_SCENE_IDS.has(E.sc.id) && E.st) {
       E.st.kineticDemo = true;
