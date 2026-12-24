@@ -230,10 +230,23 @@ function clampVal(v, mn, mx) {
 }
 
 function roundHalf(v) {
-  return Math.round(v * 2) / 2;
+  const r = Math.round(v * 2) / 2;
+  return r === 0 ? 0 : r;
 }
 
-function slopeHandleX(m, cVal, p) {
+function slopeHandleX(m, cVal, p, lockedSign = 0) {
+  if (lockedSign === 1 || lockedSign === -1) {
+    const base = 3 * lockedSign;
+    const inY = (y) => y >= p.y0 + 0.9 && y <= p.y1 - 0.9;
+    if (inY(m * base + cVal)) return base;
+    if (Math.abs(m) > 0.1) {
+      const targetY = clampVal(cVal + m * base, p.y0 + 1.1, p.y1 - 1.1);
+      const sx = (targetY - cVal) / m;
+      const mag = clampVal(Math.abs(sx), 0.75, 4.5);
+      return lockedSign * Math.round(mag * 2) / 2;
+    }
+    return 1.5 * lockedSign;
+  }
   const tryX = Math.abs(m) > 2 ? 1.5 : 3;
   const inY = (y) => y >= p.y0 + 1 && y <= p.y1 - 1;
   if (inY(m * tryX + cVal)) return tryX;
@@ -244,6 +257,16 @@ function slopeHandleX(m, cVal, p) {
     if (Math.abs(sx) >= 1) return Math.round(sx * 2) / 2;
   }
   return tryX;
+}
+
+function resolveSlopeHandleX(sc, handleId, m, cVal, p, api) {
+  sc._dragSlopeSigns = sc._dragSlopeSigns || {};
+  if (api && api.isUserDraggingMath && api.dragHandle === handleId) {
+    return slopeHandleX(m, cVal, p, sc._dragSlopeSigns[handleId] || 1);
+  }
+  const hx = slopeHandleX(m, cVal, p, 0);
+  sc._dragSlopeSigns[handleId] = hx >= 0 ? 1 : -1;
+  return hx;
 }
 
 function isKineticActive(st, api) {
@@ -510,8 +533,7 @@ const S0 = {
       S0._lastKineticPose = null;
     }
 
-    const b0 = S0.getContentBounds(st);
-    const p = new Plot(c, W, H, Math.min(-7, b0.x0), Math.max(7, b0.x1), Math.min(-6, b0.y0), Math.max(6, b0.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    const p = new Plot(c, W, H, -7, 7, -6, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(15, 14);
     p.axes({ label: true });
 
@@ -690,10 +712,9 @@ const S1 = {
     S1._st = st;
     const inTour = Boolean(api && api.tourMode);
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
-    const b1 = S1.getContentBounds(st);
     const p = inTour
       ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
-      : new Plot(c, W, H, Math.min(-6, b1.x0), Math.max(7, b1.x1), Math.min(-5, b1.y0), Math.max(6, b1.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      : new Plot(c, W, H, -6, 7, -5, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(14, 13);
     p.axes({ label: true });
 
@@ -1150,7 +1171,6 @@ const S2 = {
     const inTour = Boolean(api && api.tourMode);
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
     const params = getLocusParams(st);
-    const b2 = S2.getContentBounds(st);
     const s2Cam = inTour
       ? (mode === 'bisector'
         ? HERO_CAM
@@ -1158,10 +1178,10 @@ const S2 = {
           ? lerpCam(HERO_CAM, ORIGIN_CAM, tourReveal(api, 0.0, 0.20))
           : ORIGIN_CAM))
       : null;
-    const x0 = s2Cam ? s2Cam.x0 : Math.min(-6, b2.x0);
-    const x1 = s2Cam ? s2Cam.x1 : Math.max(7, b2.x1);
-    const y0 = s2Cam ? s2Cam.y0 : Math.min(-5, b2.y0);
-    const y1 = s2Cam ? s2Cam.y1 : Math.max(6, b2.y1);
+    const x0 = s2Cam ? s2Cam.x0 : (mode === 'parabola' ? -7.5 : -6);
+    const x1 = s2Cam ? s2Cam.x1 : (mode === 'parabola' ? 9.5 : 7);
+    const y0 = s2Cam ? s2Cam.y0 : -5;
+    const y1 = s2Cam ? s2Cam.y1 : (mode === 'parabola' ? 8 : 6);
     const kinOn = isKineticActive(st, api);
     let drawPx = st.px;
     let drawPy = st.py;
@@ -1529,8 +1549,8 @@ const S2 = {
     let wx = Math.round(p.invX(sx) * 10) / 10;
     let wy = Math.round(p.invY(sy) * 10) / 10;
     if (id === 'A') {
-      st.locusAx = Math.max(-6, Math.min(8, Math.round(wx * 2) / 2));
-      st.locusAy = Math.max(-6, Math.min(8, Math.round(wy * 2) / 2));
+      st.locusAx = Math.max(-6, Math.min(8, roundHalf(wx)));
+      st.locusAy = Math.max(-6, Math.min(8, roundHalf(wy)));
       return;
     }
     if (id === 'R') {
@@ -1539,17 +1559,17 @@ const S2 = {
       return;
     }
     if (id === 'B') {
-      st.locusBx = Math.max(-6, Math.min(8, Math.round(wx * 2) / 2));
-      st.locusBy = Math.max(-6, Math.min(8, Math.round(wy * 2) / 2));
+      st.locusBx = Math.max(-6, Math.min(8, roundHalf(wx)));
+      st.locusBy = Math.max(-6, Math.min(8, roundHalf(wy)));
       return;
     }
     if (id === 'F') {
-      st.locusFocusX = Math.max(-4, Math.min(9, Math.round(wx * 2) / 2));
-      st.locusFocusY = Math.max(-4, Math.min(8, Math.round(wy * 2) / 2));
+      st.locusFocusX = Math.max(-4, Math.min(9, roundHalf(wx)));
+      st.locusFocusY = Math.max(-4, Math.min(8, roundHalf(wy)));
       return;
     }
     if (id === 'L') {
-      st.locusDirK = Math.max(-4, Math.min(6, Math.round(wy * 2) / 2));
+      st.locusDirK = Math.max(-4, Math.min(6, roundHalf(wy)));
       return;
     }
     if (id === 'LREF') {
@@ -1877,7 +1897,7 @@ const S3 = {
       }
       const s3FootHandles = [{ id: 'P', x: st.px, y: st.py, r: 24 }];
       if (!inTour) {
-        const hx1 = slopeHandleX(st.m1, st.c1, p);
+        const hx1 = resolveSlopeHandleX(S3, 'M1', st.m1, st.c1, p, api);
         p.dot(hx1, st.m1 * hx1 + st.c1, PAL.cyan, 5.4);
         s3FootHandles.push({ id: 'M1', x: hx1, y: st.m1 * hx1 + st.c1, r: 24 });
       }
@@ -1957,7 +1977,7 @@ const S3 = {
 
     const s3Handles = [];
     if (!inTour) {
-      const hx1 = slopeHandleX(st.m1, st.c1, p);
+      const hx1 = resolveSlopeHandleX(S3, 'M1', st.m1, st.c1, p, api);
       if (st.phase === 'intersect' || st.phase === 'parallel') {
         p.dot(0, st.c1, PAL.cyan, 5.4);
         s3Handles.push({ id: 'C1', x: 0, y: st.c1, r: 24 });
@@ -1967,7 +1987,7 @@ const S3 = {
       p.dot(0, st.c2, isPerp ? PAL.green : PAL.violet, 5.4);
       s3Handles.push({ id: 'C2', x: 0, y: st.c2, r: 24 });
       if (st.phase === 'intersect' || st.phase === 'perp') {
-        const hx2 = slopeHandleX(m2Draw, st.c2, p);
+        const hx2 = resolveSlopeHandleX(S3, 'M2', m2Draw, st.c2, p, api);
         p.dot(hx2, m2Draw * hx2 + st.c2, isPerp ? PAL.green : PAL.violet, 5.4);
         s3Handles.push({ id: 'M2', x: hx2, y: m2Draw * hx2 + st.c2, r: 24 });
       }
@@ -1990,6 +2010,10 @@ const S3 = {
       st.c2 = clampVal(roundHalf(wy), -8, 8);
     } else if (id === 'M1') {
       if (Math.abs(wx) >= 0.5) {
+        if (Math.abs(wx) >= 0.75) {
+          S3._dragSlopeSigns = S3._dragSlopeSigns || {};
+          S3._dragSlopeSigns.M1 = wx >= 0 ? 1 : -1;
+        }
         const nm = clampVal(Math.round(((wy - st.c1) / wx) * 4) / 4, -6, 6);
         st.m1 = nm;
         if (st.phase === 'parallel') st.m2 = nm;
@@ -1997,6 +2021,10 @@ const S3 = {
     } else if (id === 'M2') {
       st.kineticDemo = false;
       if (Math.abs(wx) >= 0.5) {
+        if (Math.abs(wx) >= 0.75) {
+          S3._dragSlopeSigns = S3._dragSlopeSigns || {};
+          S3._dragSlopeSigns.M2 = wx >= 0 ? 1 : -1;
+        }
         st.m2 = clampVal(Math.round(((wy - st.c2) / wx) * 4) / 4, -8, 8);
       }
     }
@@ -2282,7 +2310,7 @@ const S4 = {
           s4LineHandles.push({ id: 'XV', x: xv, y: 0, r: 24 });
         } else {
           const mVal = st.lineM ?? 1;
-          const lx = slopeHandleX(mVal, bDraw, p);
+          const lx = resolveSlopeHandleX(S4, 'LM', mVal, bDraw, p, api);
           const ly = mVal * lx + bDraw;
           p.dot(0, bDraw, col, 5.6);
           p.dot(lx, ly, col, 5.6);
@@ -2298,8 +2326,7 @@ const S4 = {
       const h = st.circH ?? 3;
       const k = st.circK ?? 4;
       const r = Math.max(0.5, st.circR ?? 5);
-      const b4 = S4.getContentBounds(st);
-      const p = new Plot(c, W, H, Math.min(-4, b4.x0), Math.max(10, b4.x1), Math.min(-3, b4.y0), Math.max(10, b4.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      const p = new Plot(c, W, H, -4, 10, -3, 10.5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
       p.grid(16, 16);
       p.axes({ label: true });
       if (Math.abs(h) > 1e-6 || Math.abs(k) > 1e-6) {
@@ -2418,6 +2445,10 @@ const S4 = {
       } else if (id === 'LB') {
         st.lineB = clampVal(Math.round(wy * 10) / 10, -20, 20);
       } else if (id === 'LM' && Math.abs(wx) >= 0.5) {
+        if (Math.abs(wx) >= 0.75) {
+          S4._dragSlopeSigns = S4._dragSlopeSigns || {};
+          S4._dragSlopeSigns.LM = wx >= 0 ? 1 : -1;
+        }
         st.lineM = clampVal(Math.round(((wy - (st.lineB ?? 0)) / wx) * 4) / 4, -4, 4);
       }
       return;
@@ -2625,7 +2656,7 @@ const S5 = {
       const cc = rt.valid ? rt.c : 8;
       const p = inTour
         ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
-        : new Plot(c, W, H, -3, Math.max(9, b + 3), -2.5, Math.max(9.5, cc + 2), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+        : new Plot(c, W, H, -3, 9.5, -2.5, 10.5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
       p.grid(14, inTour ? 13 : 14);
       p.axes({ label: true });
       if (rt.valid) {
@@ -3211,17 +3242,23 @@ const S6 = {
     const xs = [st.ax, st.bx, st.cx];
     const ys = [st.ay, st.by, st.cy];
     if (t.valid) {
+      const triSpan = Math.max(8, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      const maxReach = Math.max(24, triSpan * 2.2);
+      const pushBounded = (pt) => {
+        if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y) && Math.hypot(pt.x - t.G.x, pt.y - t.G.y) <= maxReach) {
+          xs.push(pt.x);
+          ys.push(pt.y);
+        }
+      };
       const visPts = getVisibleCentres(st);
       const visLines = getVisibleLines(st);
       if (visPts.includes('O') || visLines.includes('O')) {
-        xs.push(t.O.x);
-        ys.push(t.O.y);
+        pushBounded(t.O);
       }
       if (visPts.includes('H') || visLines.includes('H')) {
-        xs.push(t.H.x);
-        ys.push(t.H.y);
+        pushBounded(t.H);
         [M.footOfPerpendicular(A, B, C), M.footOfPerpendicular(B, A, C), M.footOfPerpendicular(C, A, B)].forEach((f) => {
-          if (f && f.valid) { xs.push(f.x); ys.push(f.y); }
+          if (f && f.valid) pushBounded(f);
         });
       }
     }
@@ -3509,7 +3546,6 @@ const S6 = {
     const C = { x: st.cx, y: st.cy };
     const geom = M.analyzeTriangleConstructions(A, B, C);
     const t = geom.valid ? geom.t : M.analyzeTriangleCentres(A, B, C);
-    const bounds = S6.getContentBounds(st);
     const s6Cam = inTour
       ? (cueIdx >= 2
         ? lerpCam(HERO_CAM, OBTUSE_CAM, tourReveal(api, 0.0, 0.16))
@@ -3517,7 +3553,7 @@ const S6 = {
       : null;
     const p = s6Cam
       ? new Plot(c, W, H, s6Cam.x0, s6Cam.x1, s6Cam.y0, s6Cam.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
-      : new Plot(c, W, H, Math.min(-4, bounds.x0), Math.max(9, bounds.x1), Math.min(-3, bounds.y0), Math.max(10, bounds.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      : new Plot(c, W, H, -5, 10, -6.5, 10.5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     if (inTour) {
       if (cueIdx >= 2) p.grid(15, 16);
       else p.grid(14, 13);

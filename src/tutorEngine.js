@@ -1326,7 +1326,6 @@ export class TutorController {
           this.queuedStage = null;
         }
         this.lastCueId = cue.cueId || '';
-        this.facing = screenTarget && screenTarget.x < this.pos.x - 12 ? -1 : 1;
       } else if (curOv.totalArea > 0 && (spot.overlapArea == null ? 0 : spot.overlapArea) < curOv.totalArea) {
         // Live mid-beat collision evasion: relocate immediately when a newly revealed label or point touches Darwin Bird
         const prevPos = { ...this.pos };

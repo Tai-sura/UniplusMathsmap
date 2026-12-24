@@ -930,6 +930,83 @@ def main():
                 st_back = read_st()
                 assert all(st_back[f"show{k}"] for k in ('O', 'I', 'G', 'H')) and not any(st_back[f"line{k}"] for k in ('O', 'I', 'G', 'H')), f"[{browser_name}] Lines ALL OFF failed: {st_back}"
 
+                # 8d. V5.10 Real Mouse Drag Zero-Flicker Audit on S6 obtuse (Option 1: zero camera drift, zero dock wipe, zero facing flip)
+                page.evaluate("() => { window.__sim.goTo(6, 0); window.__sim.applyPreset('g6-obtuse'); }")
+                wait_frames(page, 4)
+                def_obt_fit = page.evaluate("() => document.getElementById('btn-zoom-fit').classList.contains('needs-fit')")
+                assert not def_obt_fit, f"[{browser_name}] V5.10 g6-obtuse at 100% zoom should not trigger needs-fit"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v510_s6_default_obtuse.png"))
+
+                page.evaluate("""() => {
+                    const f = window.__film;
+                    Object.assign(f.E.st, {
+                        ax: -8, ay: -6, bx: 12, by: -2, cx: 16, cy: 12,
+                        showO: true, showI: true, showG: true, showH: true,
+                        lineO: true, lineI: true, lineG: true, lineH: true,
+                        showAll: true, euler: 1,
+                    });
+                    f.E.mastery.s6 = 'explored';
+                    f.api.refresh();
+                    f.draw();
+                }""")
+                wait_frames(page, 3)
+                page.click("#btn-zoom-fit")
+                wait_frames(page, 4)
+                snap0 = page.evaluate("""() => {
+                    const f = window.__film;
+                    const p = f.E.sc._p;
+                    const c = document.getElementById('screen');
+                    const r = c.getBoundingClientRect();
+                    const h = window.__sim.getHandles().find(item => item.id === 'B');
+                    window.__v510PillRef = document.querySelector('#dock-pills-1 .dock-pill');
+                    const tOcc = window.__sim.getTutorOcclusion();
+                    return {
+                        sx: p.sx, x0: p.x0, y0: p.y0,
+                        view: window.__sim.getView(),
+                        facing: tOcc && tOcc.tutor ? tOcc.tutor.facing : null,
+                        bx: r.left + h.x, by: r.top + h.y,
+                    };
+                }""")
+                page.mouse.move(snap0["bx"], snap0["by"])
+                page.mouse.down()
+                wait_frames(page, 2)
+                drag_offsets = [
+                    (18, -8), (32, -16), (32, -16), (32, -16),
+                    (-14, 14), (-38, 22), (-62, 10), (-62, 10),
+                    (-22, -18), (12, -12), (24, -4), (24, -4),
+                ]
+                for idx, (dx, dy) in enumerate(drag_offsets):
+                    page.mouse.move(snap0["bx"] + dx, snap0["by"] + dy)
+                    wait_frames(page, 1)
+                    cur = page.evaluate("""() => {
+                        const f = window.__film;
+                        const p = f.E.sc._p;
+                        const tOcc = window.__sim.getTutorOcclusion();
+                        return {
+                            sx: p.sx, x0: p.x0, y0: p.y0,
+                            view: window.__sim.getView(),
+                            facing: tOcc && tOcc.tutor ? tOcc.tutor.facing : null,
+                            samePill: document.querySelector('#dock-pills-1 .dock-pill') === window.__v510PillRef,
+                        };
+                    }""")
+                    assert abs(cur["sx"] - snap0["sx"]) < 1e-9 and abs(cur["x0"] - snap0["x0"]) < 1e-9 and abs(cur["y0"] - snap0["y0"]) < 1e-9, (
+                        f"[{browser_name}] V5.10 scale/bounds flickered on drag step {idx}: {snap0} vs {cur}"
+                    )
+                    assert abs(cur["view"]["zoom"] - snap0["view"]["zoom"]) < 1e-9 and abs(cur["view"]["panX"] - snap0["view"]["panX"]) < 1e-9 and abs(cur["view"]["panY"] - snap0["view"]["panY"]) < 1e-9, (
+                        f"[{browser_name}] V5.10 view drifted on drag step {idx}: {snap0['view']} vs {cur['view']}"
+                    )
+                    assert cur["samePill"], f"[{browser_name}] V5.10 dock DOM was wiped/rebuilt during drag step {idx}"
+                    assert cur["facing"] == snap0["facing"], f"[{browser_name}] V5.10 Unibird facing flipped during drag step {idx}: {snap0['facing']} -> {cur['facing']}"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v510_s6_obtuse_fit_drag.png"))
+                page.mouse.up()
+                wait_frames(page, 3)
+                after_up = page.evaluate("() => ({ view: window.__sim.getView(), sx: window.__film.E.sc._p.sx })")
+                assert abs(after_up["sx"] - snap0["sx"]) < 1e-9 and abs(after_up["view"]["zoom"] - snap0["view"]["zoom"]) < 1e-9 and abs(after_up["view"]["panX"] - snap0["view"]["panX"]) < 1e-9 and abs(after_up["view"]["panY"] - snap0["view"]["panY"]) < 1e-9, (
+                    f"[{browser_name}] V5.10 Option 1 viewport jumped on pointerup: {snap0} vs {after_up}"
+                )
+
                 # 9. EN mode zero CJK leak (skip #btn-lang label '繁中')
                 page.evaluate("() => { window.__sim.setLanguage('en'); window.__sim.goTo(5, 0); window.__sim.applyPreset('g5-incircle'); }")
                 wait_frames(page, 3)
