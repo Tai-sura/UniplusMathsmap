@@ -44,6 +44,30 @@ export function resolveLabSubtitle(sceneId, st, lang = 'zh', opts = {}) {
   }
   if (sceneId === 's2') {
     const mode = st.mode || 'bisector';
+    if (mode === 'circle') {
+      const ax = st.locusAx ?? 1;
+      const ay = st.locusAy ?? 1;
+      const r = Math.max(0.5, st.locusR ?? 3);
+      const ev = M.evaluateLocus('circle', { x: st.px ?? ax + r, y: st.py ?? ay }, { A: { x: ax, y: ay }, r });
+      const stdPlain = ev.stdEq || `r² = ${fmt(r * r)}`;
+      return en
+        ? `Fixed centre [[A(${fmt(ax)}, ${fmt(ay)})]] & distance [[PA = ${fmt(r)}]] ⇒ circle [[${stdPlain}]]`
+        : `固定圓心 [[A(${fmt(ax)}, ${fmt(ay)})]]、定距 [[PA = ${fmt(r)}]] ⇒ 圓 [[${stdPlain}]]`;
+    }
+    if (mode === 'parabola') {
+      const fx = st.locusFocusX ?? 1;
+      const fy = st.locusFocusY ?? 3;
+      const dk = st.locusDirK ?? -1;
+      const ev = M.evaluateLocus('parabola', { x: st.px ?? 5, y: st.py ?? 3 }, { focus: { x: fx, y: fy }, dirK: dk });
+      if (!ev.valid) {
+        return en
+          ? 'Focus lies on directrix ([[p = 0]]) — separate A.y and y = k to form a parabola!'
+          : '焦點落喺準線上（[[p = 0]]）——拉開 A.y 同 y = k 先可以形成拋物線！';
+      }
+      return en
+        ? `Keeping [[PA = d(P, L)]] traces parabola [[${ev.vertexEq}]] (vertex [[V(${fmt(ev.vertex.x)}, ${fmt(ev.vertex.y)})]], opens ${ev.opens})`
+        : `保持 [[PA = d(P, L)]] ⇒ 拋物線 [[${ev.vertexEq}]]（頂點 [[V(${fmt(ev.vertex.x)}, ${fmt(ev.vertex.y)})]]，${ev.opens === 'up' ? '開口向上' : '開口向下'}）`;
+    }
     if (mode === 'bisector') {
       return en
         ? 'Keeping [[PA = PB]] always traces the perpendicular bisector of AB'
@@ -96,6 +120,16 @@ export function resolveLabSubtitle(sceneId, st, lang = 'zh', opts = {}) {
       : '';
   }
   if (sceneId === 's4') {
+    if (st.phase === 'standard') {
+      const h = st.circH ?? 3;
+      const k = st.circK ?? 4;
+      const r = Math.max(0.5, st.circR ?? 5);
+      const ev = M.evaluateLocus('circle', { x: h + r, y: k }, { A: { x: h, y: k }, r });
+      const stdPlain = ev.stdEq || `r² = ${fmt(r * r)}`;
+      return en
+        ? `Standard form [[${stdPlain}]] gives centre [[(${fmt(h)}, ${fmt(k)})]] and radius [[r = ${fmt(r)}]] directly`
+        : `標準式 [[${stdPlain}]]：一眼讀出圓心 [[(${fmt(h)}, ${fmt(k)})]] 與半徑 [[r = ${fmt(r)}]]`;
+    }
     if (st.phase === 'line') {
       return en
         ? 'Compare centre distance [[d]] vs [[r = 5]] — tangent hits at exactly 1 point (Δ = 0)'
@@ -168,10 +202,29 @@ export function resolveTutorCue(sceneId, st, lang = 'zh', plot = null, extra = {
       : (en ? 'M is the exact midpoint' : 'M 係 AB 中點！');
     base.deepTip = en ? 'Midpoint M = ((x₁+x₂)/2, (y₁+y₂)/2) and slope m = (y₂−y₁)/(x₂−x₁).' : '記住中點係「座標加埋除二」，斜率係「y 差除以 x 差」。';
   } else if (sceneId === 's2') {
-    base.worldTarget = { x: st.px ?? 0, y: st.py ?? 2 };
-    base.shortTip = st.mode === 'angle'
-      ? (en ? 'Always TWO ⊥ bisectors!' : '角平分線必有兩條！')
-      : (en ? 'Use ⚙ to toggle snap!' : '點 ⚙ 可開吸附滑行！');
+    if (st.mode === 'circle') {
+      base.worldTarget = { x: st.locusAx ?? 1, y: st.locusAy ?? 1 };
+      base.shortTip = en ? 'PA = r is a circle, NOT a line!' : 'PA = r 係圓，唔好當垂平線！';
+    } else if (st.mode === 'parabola') {
+      const fx = st.locusFocusX ?? 1;
+      const fy = st.locusFocusY ?? 3;
+      const dk = st.locusDirK ?? -1;
+      const ev = M.evaluateLocus('parabola', { x: st.px ?? 5, y: st.py ?? 3 }, { focus: { x: fx, y: fy }, dirK: dk });
+      base.worldTarget = { x: fx, y: fy };
+      if (!ev.valid) {
+        base.cueId = 's2-parabola-degen';
+        base.mood = 'warn';
+        base.trap = true;
+        base.shortTip = en ? 'Focus cannot sit on L!' : '焦點唔可以疊喺準線上！';
+      } else {
+        base.shortTip = en ? 'Opens toward focus A!' : '拋物線開口向焦點 A！';
+      }
+    } else {
+      base.worldTarget = { x: st.px ?? 0, y: st.py ?? 2 };
+      base.shortTip = st.mode === 'angle'
+        ? (en ? 'Always TWO ⊥ bisectors!' : '角平分線必有兩條！')
+        : (en ? 'Use ⚙ to toggle snap!' : '點 ⚙ 可開吸附滑行！');
+    }
     base.deepTip = resolveLabSubtitle(sceneId, st, lang);
   } else if (sceneId === 's3') {
     const prod = (st.m1 ?? 0.5) * (st.m2 ?? -2);
@@ -188,17 +241,22 @@ export function resolveTutorCue(sceneId, st, lang = 'zh', plot = null, extra = {
       base.shortTip = en ? '90° locked!' : '90° 垂直 ✓';
     }
   } else if (sceneId === 's4') {
-    const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
-    if (st.phase !== 'line' && (st.leadCoeff ?? 1) !== 1) {
-      base.cueId = 's4-lead-trap';
-      base.mood = 'warn';
-      base.trap = true;
-      base.shortTip = en ? 'Divide by k first!' : '先除首項係數 k！';
-      base.deepTip = en ? 'Never read (−D/2, −E/2) before dividing the whole equation by k.' : '切忌未除首項係數 k 就直接讀圓心 (−D/2, −E/2)！';
-    } else if (cir.status === 'no_real_locus') {
-      base.mood = 'warn';
-      base.trap = true;
-      base.shortTip = en ? 'r² < 0 → no real circle' : 'r² < 0 → 無實圓';
+    if (st.phase === 'standard') {
+      base.worldTarget = { x: st.circH ?? 3, y: st.circK ?? 4 };
+      base.shortTip = en ? 'Read (h, k) & r directly!' : '標準式一眼讀 (h, k) 同 r！';
+    } else {
+      const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
+      if (st.phase !== 'line' && (st.leadCoeff ?? 1) !== 1) {
+        base.cueId = 's4-lead-trap';
+        base.mood = 'warn';
+        base.trap = true;
+        base.shortTip = en ? 'Divide by k first!' : '先除首項係數 k！';
+        base.deepTip = en ? 'Never read (−D/2, −E/2) before dividing the whole equation by k.' : '切忌未除首項係數 k 就直接讀圓心 (−D/2, −E/2)！';
+      } else if (cir.status === 'no_real_locus') {
+        base.mood = 'warn';
+        base.trap = true;
+        base.shortTip = en ? 'r² < 0 → no real circle' : 'r² < 0 → 無實圓';
+      }
     }
   } else if (sceneId === 's5') {
     if (st.phase === 'thales') {

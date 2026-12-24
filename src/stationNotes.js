@@ -1401,16 +1401,16 @@ export const LONG_QUESTIONS = [
 export const STATION_NOTES = {
   "s0": {
     "title": {
-      "zh": "第 1 站筆記：點（圓心）與距離公式",
-      "en": "Station 1 Notes: Point, Centre & Distance"
+      "zh": "第 1 站筆記：點、距離公式與圓標準式起點",
+      "en": "Station 1 Notes: Point, Distance Formula & Standard Form"
     },
     "condition": {
-      "zh": "給定圓心 A(h, k) 與半徑 r > 0，動點 P 滿足 PA = r。",
-      "en": "Given centre A(h, k) and radius r > 0, moving point P satisfies PA = r."
+      "zh": "由單點圓心 A(h, k) 與半徑 r > 0 出發，運用距離公式比較 PA 與 r（完整圓軌跡分類見第 3 站 Locus）。",
+      "en": "Start from point A(h, k) and distance r > 0 via the distance formula (full PA = r locus taxonomy lives in Station 3 Locus)."
     },
     "result": {
-      "zh": "軌跡為圓 (x − h)² + (y − k)² = r²。比較 PA 與 r 即知圓內／圓上／圓外。",
-      "en": "Locus is circle (x − h)² + (y − k)² = r². Compare PA vs r for inside/on/outside."
+      "zh": "距離平方即導出標準式 (x − h)² + (y − k)² = r²；比較 PA 與 r 可判斷圓內／圓上／圓外。",
+      "en": "Squaring the distance formula gives standard form (x − h)² + (y − k)² = r²; compare PA vs r for inside/on/outside."
     },
     "formulas": [
       {
@@ -1446,8 +1446,8 @@ export const STATION_NOTES = {
           "en": "2. Square both sides"
         },
         "body": {
-          "zh": "因為 PA 與 r 皆非負，平方後即得圓的標準式。",
-          "en": "Squaring removes the square root directly."
+          "zh": "因為 PA 與 r 皆非負，平方後即得圓的標準式；其餘 6 類軌跡於第 3 站統一比較。",
+          "en": "Squaring removes the square root directly; compare all 6 loci together in Station 3."
         },
         "formula": "(x − h)^{2} + (y − k)^{2} = r^{2}"
       }
@@ -1539,31 +1539,31 @@ export const STATION_NOTES = {
   },
   "s2": {
     "title": {
-      "zh": "第 3 站筆記：4 大核心軌跡 (Locus)",
-      "en": "Station 3 Notes: 4 Core HKDSE Loci"
+      "zh": "第 3 站筆記：6 大 HKDSE 核心軌跡（含圓與拋物線）",
+      "en": "Station 3 Notes: 6 Core HKDSE Loci (incl. Circle & Parabola)"
     },
     "condition": {
-      "zh": "動點 P 滿足幾何等距條件：PA = PB、定距 d、兩平行線等距、或兩相交線等距。",
-      "en": "Moving point P obeys an equidistance condition: PA = PB, fixed d, parallel lines, or intersecting lines."
+      "zh": "動點 P 滿足距離或等距條件：PA = r（圓）、PA = PB（垂平線）、定距 d、兩平行線等距、兩相交線等距、或 PA = d(P, L)（拋物線）。",
+      "en": "Moving point P obeys PA = r (circle), PA = PB (bisector), fixed d, parallel lines, intersecting lines, or PA = d(P, L) (parabola)."
     },
     "result": {
-      "zh": "分別得出垂直平分線、一對平行線、平行中線、或一對互相垂直的角平分線。",
-      "en": "Produces perp. bisector, 2 parallel lines, midline, or a pair of ⊥ angle bisectors."
+      "zh": "分別得出圓、垂直平分線、一對平行線、平行中線、一對互相垂直的角平分線、或拋物線。",
+      "en": "Produces circle, perp. bisector, 2 parallel lines, midline, a pair of ⊥ angle bisectors, or a parabola."
     },
     "formulas": [
       {
         "label": {
-          "zh": "垂平線條件",
-          "en": "Perp. Bisector"
+          "zh": "圓／垂平線條件",
+          "en": "Circle / Bisector"
         },
-        "expr": "PA = PB  ⇔  m · m_{AB} = −1"
+        "expr": "PA = r  |  PA = PB ⇔ m · m_{AB} = −1"
       },
       {
         "label": {
-          "zh": "點線距離",
-          "en": "Point-Line Dist."
+          "zh": "拋物線條件",
+          "en": "Parabola"
         },
-        "expr": "d = \\frac{|Ax_{0} + By_{0} + C|}{\\sqrt{A^{2} + B^{2}}}"
+        "expr": "PA = d(P, L) = |y − k|"
       }
     ],
     "steps": [
@@ -1573,8 +1573,8 @@ export const STATION_NOTES = {
           "en": "1. Classify condition"
         },
         "body": {
-          "zh": "睇清係「兩定點」、「一定線」、「兩平行線」定「兩相交線」。",
-          "en": "Identify 2 pts, 1 line, 2 parallel lines, or 2 intersecting lines."
+          "zh": "睇清係「一定點定距 (圓)」、「兩定點 (垂平線)」、「一定線」、「兩平行線」、「兩相交線」定「一點＋一線 (拋物線)」。",
+          "en": "Distinguish 1 pt (circle), 2 pts (bisector), 1 line, 2 parallel, 2 intersecting, or 1 pt + 1 line (parabola)."
         }
       },
       {
@@ -1583,8 +1583,8 @@ export const STATION_NOTES = {
           "en": "2. Geometry vs Algebra"
         },
         "body": {
-          "zh": "垂直平分線優先用「中點 + 負倒數斜率」，比爆平方快一半！",
-          "en": "Midpoint + negative reciprocal is much faster than expanding PA² = PB²."
+          "zh": "垂直平分線優先用「中點 + 負倒數斜率」；拋物線用兩邊平方消去根號，頂點位於焦點 A 與準線 L 正中間。",
+          "en": "Use midpoint + negative reciprocal for bisectors; square PA = |y − k| for parabolas (vertex midway between A & L)."
         }
       }
     ],
@@ -1598,10 +1598,10 @@ export const STATION_NOTES = {
     },
     "traps": {
       "zh": [
-        "誤將 PA = PB 當作圓。"
+        "誤將 PA = PB（垂平線）當作 PA = r（圓）；或令拋物線焦點 A 落喺準線 L 上（p = 0）。"
       ],
       "en": [
-        "Confusing PA = PB (straight line) with PA = r (circle)."
+        "Confusing PA = PB (line) with PA = r (circle), or placing focus A on directrix L (p = 0)."
       ]
     }
   },
@@ -1675,42 +1675,42 @@ export const STATION_NOTES = {
   },
   "s4": {
     "title": {
-      "zh": "第 5 站筆記：圓方程三態與切線判別式",
-      "en": "Station 5 Notes: Circle Equation & Tangency"
+      "zh": "第 5 站筆記：圓方程標準式、一般式三態與切線判別式",
+      "en": "Station 5 Notes: Standard Form, General Form & Tangency"
     },
     "condition": {
-      "zh": "一般式 k(x² + y²) + Dx + Ey + F = 0 及直線與圓位置關係。",
-      "en": "General form k(x² + y²) + Dx + Ey + F = 0 and line–circle intersection."
+      "zh": "標準式 (x − h)² + (y − k)² = r²、一般式 k(x² + y²) + Dx + Ey + F = 0 及直線與圓位置關係。",
+      "en": "Standard form (x − h)² + (y − k)² = r², general form k(x² + y²) + Dx + Ey + F = 0, and line–circle intersection."
     },
     "result": {
-      "zh": "先除以首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ 符號。",
-      "en": "Divide by k first; classify r² > 0 / = 0 / < 0 and discriminant Δ."
+      "zh": "標準式一眼讀圓心 (h, k) 與半徑 r；一般式先除首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ。",
+      "en": "Standard form reads (h, k) and r directly; general form divides by k first, then checks r² > 0 / = 0 / < 0 and Δ."
     },
     "formulas": [
       {
         "label": {
-          "zh": "圓心與半徑",
-          "en": "Centre & Radius"
+          "zh": "標準圓方程",
+          "en": "Standard Form"
         },
-        "expr": "C = (−\\frac{D}{2}, −\\frac{E}{2}),  r = \\sqrt{\\frac{D^{2}+E^{2}}{4} − F}"
+        "expr": "(x − h)^{2} + (y − k)^{2} = r^{2}"
       },
       {
         "label": {
-          "zh": "相切條件",
-          "en": "Tangency"
+          "zh": "圓心與半徑（先除 k）",
+          "en": "General → Centre & r"
         },
-        "expr": "Δ = 0  ⇔  d(C, L) = r"
+        "expr": "C = (−\\frac{D}{2}, −\\frac{E}{2}),  r = \\sqrt{\\frac{D^{2}+E^{2}}{4} − F}"
       }
     ],
     "steps": [
       {
         "h": {
-          "zh": "1. 清走首項係數 k",
-          "en": "1. Normalize k"
+          "zh": "1. 優先化為標準式",
+          "en": "1. Prefer Standard Form"
         },
         "body": {
-          "zh": "若題目寫 2x² + 2y²，全式先除 2！若 k = 0 則並非圓方程。",
-          "en": "Divide every term by k when k ≠ 1; k = 0 collapses into a line."
+          "zh": "由標準式 (x − h)² + (y − k)² = r² 可直接讀圓心 (h, k) 與半徑 r；若屬一般式 2x² + 2y²，必須先除 2。",
+          "en": "Standard form shows (h, k) and r immediately; for general form like 2x² + 2y², divide every term by k first."
         }
       },
       {
@@ -1719,8 +1719,8 @@ export const STATION_NOTES = {
           "en": "2. Prefer d vs r"
         },
         "body": {
-          "zh": "切線判斷用圓心距離 d = r 比代入消元求 Δ 更快更少錯。",
-          "en": "Checking d = r is faster and less error-prone than expanding Δ."
+          "zh": "切線判斷用圓心距離 d = r（等價於 Δ = 0），比代入消元更快更少錯。",
+          "en": "Checking d = r (equivalent to Δ = 0) is faster and less error-prone than expanding Δ."
         }
       }
     ],
@@ -1889,8 +1889,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Visual Hook"
         },
         "p": {
-          "zh": "給定圓心 A(h, k) 與半徑 r > 0，動點 P 滿足 PA = r。",
-          "en": "Given centre A(h, k) and radius r > 0, moving point P satisfies PA = r."
+          "zh": "由單點圓心 A(h, k) 與半徑 r > 0 出發，運用距離公式比較 PA 與 r（完整圓軌跡分類見第 3 站 Locus）。",
+          "en": "Start from point A(h, k) and distance r > 0 via the distance formula (full PA = r locus taxonomy lives in Station 3 Locus)."
         }
       },
       {
@@ -1900,8 +1900,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Live Manipulation"
         },
         "p": {
-          "zh": "軌跡為圓 (x − h)² + (y − k)² = r²。比較 PA 與 r 即知圓內／圓上／圓外。",
-          "en": "Locus is circle (x − h)² + (y − k)² = r². Compare PA vs r for inside/on/outside."
+          "zh": "距離平方即導出標準式 (x − h)² + (y − k)² = r²；比較 PA 與 r 可判斷圓內／圓上／圓外。",
+          "en": "Squaring the distance formula gives standard form (x − h)² + (y − k)² = r²; compare PA vs r for inside/on/outside."
         }
       },
       {
@@ -1916,7 +1916,7 @@ export const TEACHER_HANDBOOK = {
         }
       }
     ],
-    "board": "第 1 站筆記：點（圓心）與距離公式\n給定圓心 A(h, k) 與半徑 r > 0，動點 P 滿足 PA = r。\n⇒ 軌跡為圓 (x − h)² + (y − k)² = r²。比較 PA 與 r 即知圓內／圓上／圓外。",
+    "board": "第 1 站筆記：點、距離公式與圓標準式起點\n由單點圓心 A(h, k) 與半徑 r > 0 出發，運用距離公式比較 PA 與 r。\n⇒ 距離平方即得標準式 (x − h)² + (y − k)² = r²（完整圓軌跡分類見第 3 站 Locus）。",
     "traps": {
       "zh": [
         "(x + 2)² 的圓心 x 坐標係 −2，唔係 +2。"
@@ -2051,8 +2051,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Visual Hook"
         },
         "p": {
-          "zh": "動點 P 滿足幾何等距條件：PA = PB、定距 d、兩平行線等距、或兩相交線等距。",
-          "en": "Moving point P obeys an equidistance condition: PA = PB, fixed d, parallel lines, or intersecting lines."
+          "zh": "動點 P 滿足距離或等距條件：PA = r（圓）、PA = PB（垂平線）、定距 d、兩平行線等距、兩相交線等距、或 PA = d(P, L)（拋物線）。",
+          "en": "Moving point P obeys PA = r (circle), PA = PB (bisector), fixed d, parallel lines, intersecting lines, or PA = d(P, L) (parabola)."
         }
       },
       {
@@ -2062,8 +2062,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Live Manipulation"
         },
         "p": {
-          "zh": "分別得出垂直平分線、一對平行線、平行中線、或一對互相垂直的角平分線。",
-          "en": "Produces perp. bisector, 2 parallel lines, midline, or a pair of ⊥ angle bisectors."
+          "zh": "分別得出圓、垂直平分線、一對平行線、平行中線、一對互相垂直的角平分線、或拋物線。",
+          "en": "Produces circle, perp. bisector, 2 parallel lines, midline, a pair of ⊥ angle bisectors, or a parabola."
         }
       },
       {
@@ -2078,25 +2078,25 @@ export const TEACHER_HANDBOOK = {
         }
       }
     ],
-    "board": "第 3 站筆記：4 大核心軌跡 (Locus)\n動點 P 滿足幾何等距條件：PA = PB、定距 d、兩平行線等距、或兩相交線等距。\n⇒ 分別得出垂直平分線、一對平行線、平行中線、或一對互相垂直的角平分線。",
+    "board": "第 3 站筆記：6 大 HKDSE 核心軌跡（含圓與拋物線）\n動點 P 滿足：PA = r（圓）、PA = PB（垂平線）、定距 d、平行中線、雙角平分線、或 PA = d(P, L)（拋物線）。\n⇒ 統一比較 6 類幾何軌跡與方程形式。",
     "traps": {
       "zh": [
-        "誤將 PA = PB 當作圓。"
+        "誤將 PA = PB（垂平線）當作 PA = r（圓）；或令拋物線焦點 A 落喺準線 L 上（p = 0）。"
       ],
       "en": [
-        "Confusing PA = PB (straight line) with PA = r (circle)."
+        "Confusing PA = PB (line) with PA = r (circle), or placing focus A on directrix L (p = 0)."
       ]
     },
     "exits": [
       {
         "q": "Q1",
         "body": {
-          "zh": "動點 P 滿足幾何等距條件：PA = PB、定距 d、兩平行線等距、或兩相交線等距。",
-          "en": "Moving point P obeys an equidistance condition: PA = PB, fixed d, parallel lines, or intersecting lines."
+          "zh": "動點 P 滿足 PA = d(P, L)（定點 A 與定線 L 等距）時，軌跡係乜形狀？",
+          "en": "What is the locus when PA = d(P, L) for fixed focus A and directrix L?"
         },
         "ans": {
-          "zh": "分別得出垂直平分線、一對平行線、平行中線、或一對互相垂直的角平分線。",
-          "en": "Produces perp. bisector, 2 parallel lines, midline, or a pair of ⊥ angle bisectors."
+          "zh": "拋物線（頂點位於 A 與 L 正中間，開口向焦點 A）。",
+          "en": "A parabola with vertex midway between A & L, opening toward focus A."
         }
       },
       {
@@ -2106,8 +2106,8 @@ export const TEACHER_HANDBOOK = {
           "en": "What is the most common trap?"
         },
         "ans": {
-          "zh": "誤將 PA = PB 當作圓。",
-          "en": "Confusing PA = PB (straight line) with PA = r (circle)."
+          "zh": "誤將 PA = PB（垂平線）當作 PA = r（圓）。",
+          "en": "Confusing PA = PB (line) with PA = r (circle)."
         }
       },
       {
@@ -2213,8 +2213,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Visual Hook"
         },
         "p": {
-          "zh": "一般式 k(x² + y²) + Dx + Ey + F = 0 及直線與圓位置關係。",
-          "en": "General form k(x² + y²) + Dx + Ey + F = 0 and line–circle intersection."
+          "zh": "先用標準式 (x − h)² + (y − k)² = r² 直讀圓心與半徑，再對照一般式 k(x² + y²) + Dx + Ey + F = 0。",
+          "en": "Start with standard form (x − h)² + (y − k)² = r² to read centre & radius directly, then compare with general form."
         }
       },
       {
@@ -2224,8 +2224,8 @@ export const TEACHER_HANDBOOK = {
           "en": "Live Manipulation"
         },
         "p": {
-          "zh": "先除以首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ 符號。",
-          "en": "Divide by k first; classify r² > 0 / = 0 / < 0 and discriminant Δ."
+          "zh": "拖動標準式圓心 O／半徑 R；一般式先除以首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ。",
+          "en": "Drag standard-form O/R; in general form divide by k first, then classify r² > 0 / = 0 / < 0 and Δ."
         }
       },
       {
@@ -2240,7 +2240,7 @@ export const TEACHER_HANDBOOK = {
         }
       }
     ],
-    "board": "第 5 站筆記：圓方程三態與切線判別式\n一般式 k(x² + y²) + Dx + Ey + F = 0 及直線與圓位置關係。\n⇒ 先除以首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ 符號。",
+    "board": "第 5 站筆記：圓方程標準式、一般式三態與切線判別式\n標準式 (x − h)² + (y − k)² = r² ⇔ 一般式 k(x² + y²) + Dx + Ey + F = 0。\n⇒ 一般式先除首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ。",
     "traps": {
       "zh": [
         "漏除首項係數 k 或誤把 r² < 0 當作「負半徑的圓」。"
@@ -2253,12 +2253,12 @@ export const TEACHER_HANDBOOK = {
       {
         "q": "Q1",
         "body": {
-          "zh": "一般式 k(x² + y²) + Dx + Ey + F = 0 及直線與圓位置關係。",
-          "en": "General form k(x² + y²) + Dx + Ey + F = 0 and line–circle intersection."
+          "zh": "如何最快由標準式讀出圓心與半徑？",
+          "en": "How do you read centre and radius directly from standard form?"
         },
         "ans": {
-          "zh": "先除以首項係數 k，再判別 r² > 0 (實圓)、= 0 (點圓)、< 0 (虛圓) 與 Δ 符號。",
-          "en": "Divide by k first; classify r² > 0 / = 0 / < 0 and discriminant Δ."
+          "zh": "(x − h)² + (y − k)² = r² ⇒ 圓心 (h, k)、半徑 r；一般式必先除 k。",
+          "en": "(x − h)² + (y − k)² = r² gives centre (h, k) & radius r; divide general form by k first."
         }
       },
       {

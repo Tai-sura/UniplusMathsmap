@@ -1274,7 +1274,7 @@ defineTest('MAT-049', 'All 7 V5.0 SCENES satisfy pure-geometry, equal-aspect, un
     assert.equal(sc.isGeometric, true, `${sc.id} must be isGeometric: true`);
     assert.ok(sc.dockTitle?.zh && sc.dockTitle?.en, `${sc.id} missing bilingual dockTitle`);
     assert.ok(Array.isArray(sc.modes) && sc.modes.length === 0, `${sc.id} must use unified scenarios (modes: [])`);
-    assert.ok(Array.isArray(sc.scenarios) && sc.scenarios.length >= 3 && sc.scenarios.length <= 4, `${sc.id} scenarios count out of 3..4`);
+    assert.ok(Array.isArray(sc.scenarios) && sc.scenarios.length >= 3 && sc.scenarios.length <= 6, `${sc.id} scenarios count out of 3..6`);
     assert.deepEqual(sc.presets, sc.scenarios, `${sc.id} presets must alias scenarios`);
     const pIds = new Set(sc.scenarios.map((p) => p.id));
     assert.equal(pIds.size, sc.scenarios.length, `${sc.id} duplicate scenario IDs`);
@@ -1435,28 +1435,32 @@ defineTest('MAT-056', 'QUIZ_BANK q16-q19 verified via SSOT and all 20 items carr
   assert.equal(q19.valid, true);
 });
 
-// MAT-057: LOCUS_QUICK_REF 6-row table, ROUTES R5, and all-verified s6/s7/s8 Exam Index metadata
-defineTest('MAT-057', 'LOCUS_QUICK_REF has 5 core mapped presets (no Parabola) and Exam Index verified', () => {
-  assert.equal(LOCUS_QUICK_REF.length, 5);
+// MAT-057: LOCUS_QUICK_REF 6-row table (all mapped to s2), and all-verified s2/s4/s6 Exam Index metadata
+defineTest('MAT-057', 'LOCUS_QUICK_REF has all 6 HKDSE loci mapped to s2 (incl. g2-circle & g2-parabola) and Exam Index verified', () => {
+  assert.equal(LOCUS_QUICK_REF.length, 6);
   for (const row of LOCUS_QUICK_REF) {
-    assert.ok(row.sceneIdx >= 0 && row.sceneIdx < SCENES.length, `Invalid sceneIdx on ${row.typeNo}`);
+    assert.equal(row.sceneIdx, 2, `Expected LOCUS_QUICK_REF type ${row.typeNo} to map to s2`);
     assert.equal(row.stationIdx, row.sceneIdx, `stationIdx must match sceneIdx on ${row.typeNo}`);
     const ids = new Set(SCENES[row.sceneIdx].scenarios.map((p) => p.id));
     assert.ok(ids.has(row.presetId), `LOCUS_QUICK_REF invalid presetId: ${row.presetId}`);
     assert.ok(row.condZh && row.condEn && row.shapeZh && row.shapeEn && row.trapZh && row.trapEn && row.eq);
   }
+  assert.ok(LOCUS_QUICK_REF.some((r) => r.presetId === 'g2-circle'));
+  assert.ok(LOCUS_QUICK_REF.some((r) => r.presetId === 'g2-parabola'));
   for (const id of ['s2', 's4', 's6']) {
     const slot = PAST_PAPER_SLOTS.find((x) => x.id === id);
     assert.equal(slot?.verifiedStatus, 'verified', `${id} must have verifiedStatus='verified'`);
   }
 });
 
-// MAT-058: V2.8 resolveLabSubtitle & resolveTutorCue cover all new S6/S7/S8 modes and Teacher Mode hiding
-defineTest('MAT-058', 'V5.0 subtitles cover S2 4 core loci, S5 Thales/concyclic/chord/incircle & S6 obtuse/equilateral', () => {
+// MAT-058: V5.5 resolveLabSubtitle covers S2 6 core loci, S5 Thales/concyclic/chord/incircle & S6 obtuse/equilateral
+defineTest('MAT-058', 'V5.5 subtitles cover S2 6 core loci, S5 Thales/concyclic/chord/incircle & S6 obtuse/equilateral', () => {
   const s2 = SCENES[2];
   const s5 = SCENES[5];
   const s6 = SCENES[6];
   const stFor = (sc, pid) => ({ ...sc.init(), ...sc.scenarios.find((p) => p.id === pid).vals, activePreset: pid });
+  assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-circle'), 'zh').includes('PA ='));
+  assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-parabola'), 'en').toLowerCase().includes('parabola'));
   assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-parallel'), 'en').includes('parallel') || resolveLabSubtitle('s2', stFor(s2, 'g2-parallel'), 'en').includes('Parallel'));
   assert.ok(resolveLabSubtitle('s2', stFor(s2, 'g2-angle'), 'zh').includes('角平分線'));
   assert.ok(resolveLabSubtitle('s5', stFor(s5, 'g5-thales'), 'zh').includes('90°'));
@@ -2570,6 +2574,58 @@ defineTest('MAT-093', 'V5.4 Tour Storyboard has 44 bilingual cue entries, cueLab
   assert.equal(totalCueChecks, 44);
 });
 
+// MAT-094: V5.5 Regression — S4 formatGeneralCircle arg order, Standard Form first, S2 circle & parabola loci
+defineTest('MAT-094', 'V5.5 S4 fixes formatGeneralCircle arg order, shows Standard Form first, and S2 supports circle + parabola', () => {
+  const s4 = SCENES[4];
+  const s4Gen = s4.getTelemetry({ ...s4.init(), phase: 'general', D: -6, E: -8, F: 0, leadCoeff: 1 }, 'zh');
+  assert.equal(s4Gen.length, 3);
+  assert.equal(s4Gen[0].t, '(x − 3)^{2} + (y − 4)^{2} = 25');
+  assert.equal(s4Gen[1].t, 'x² + y² − 6x − 8y = 0');
+  assert.equal(s4Gen[1].t.includes('−6x²'), false, 'Reversed formatGeneralCircle args leaked −6x²!');
+  assert.ok(s4Gen[2].t.includes('(3, 4)') && s4Gen[2].t.includes('5'));
+
+  const s4Lead2 = s4.getTelemetry({ ...s4.init(), phase: 'general', D: -8, E: 12, F: -10, leadCoeff: 2 }, 'en');
+  assert.equal(s4Lead2[0].t, '(x − 2)^{2} + (y + 3)^{2} = 18');
+  assert.equal(s4Lead2[1].t, '2x² + 2y² − 8x + 12y − 10 = 0');
+
+  const s4Std = s4.getTelemetry({ ...s4.init(), phase: 'standard', circH: 3, circK: 4, circR: 5 }, 'zh');
+  assert.equal(s4Std.length, 3);
+  assert.equal(s4Std[0].t, '(x − 3)^{2} + (y − 4)^{2} = 25');
+  assert.equal(s4Std[1].t, 'x² + y² − 6x − 8y = 0');
+  assert.ok(s4Std[2].t.includes('(3, 4)') && s4Std[2].t.includes('5'));
+
+  const s4K0 = s4.getTelemetry({ ...s4.init(), phase: 'general', D: -4, E: -6, F: -4, leadCoeff: 0 }, 'zh');
+  assert.ok(s4K0[0].t.includes('k = 0'));
+  assert.equal(s4K0[1].t, '2x + 3y + 2 = 0');
+
+  const s4Pt = s4.getTelemetry({ ...s4.init(), phase: 'general', D: -4, E: -6, F: 13, leadCoeff: 1 }, 'zh');
+  assert.equal(s4Pt[0].t, '(x − 2)^{2} + (y − 3)^{2} = 0');
+  assert.ok(s4Pt[2].t.includes('點圓'));
+
+  const s4Imag = s4.getTelemetry({ ...s4.init(), phase: 'general', D: -4, E: -6, F: 20, leadCoeff: 1 }, 'en');
+  assert.equal(s4Imag[0].t, '(x − 2)^{2} + (y − 3)^{2} = −7');
+  assert.ok(s4Imag[2].t.includes('No real locus'));
+
+  const s2 = SCENES[2];
+  const stOf = (pid, extra = {}) => ({ ...s2.init(), ...s2.scenarios.find((p) => p.id === pid).vals, ...extra });
+  for (const st of [
+    stOf('g2-circle'),
+    stOf('g2-circle', { locusMethod: 'dist' }),
+    stOf('g2-parabola'),
+    stOf('g2-parabola', { locusFocusY: 0, locusDirK: 4 }),
+    stOf('g2-parabola', { locusFocusY: 2, locusDirK: 2 }),
+  ]) {
+    const teleZh = s2.getTelemetry(st, 'zh');
+    const teleEn = s2.getTelemetry(st, 'en');
+    assert.ok(teleZh.length >= 1 && teleZh.length <= 3, `Bad S2 zh telemetry length: ${teleZh.length}`);
+    assert.ok(teleEn.length >= 1 && teleEn.length <= 3, `Bad S2 en telemetry length: ${teleEn.length}`);
+    const b = s2.getContentBounds(st);
+    assert.ok([b.x0, b.x1, b.y0, b.y1].every(Number.isFinite));
+  }
+  const pDegen = s2.getTelemetry(stOf('g2-parabola', { locusFocusY: 2, locusDirK: 2 }), 'en');
+  assert.ok(pDegen[0].t.includes('p = 0'));
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2584,4 +2640,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 93 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 94 ? 0 : 1);

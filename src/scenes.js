@@ -225,26 +225,36 @@ function formatStdCircle(h, k, r) {
   return `${hx} + ${ky} = ${fmtN(r * r)}`;
 }
 
+function formatStdCircleFromR2(h, k, r2) {
+  const ch = M.cleanZero(h);
+  const ck = M.cleanZero(k);
+  const cr2 = M.cleanZero(r2);
+  const hx = ch === 0 ? 'x^{2}' : `(x ${ch > 0 ? '−' : '+'} ${fmtN(Math.abs(ch))})^{2}`;
+  const ky = ck === 0 ? 'y^{2}' : `(y ${ck > 0 ? '−' : '+'} ${fmtN(Math.abs(ck))})^{2}`;
+  const rhs = cr2 < 0 ? `−${fmtN(Math.abs(cr2))}` : fmtN(cr2);
+  return `${hx} + ${ky} = ${rhs}`;
+}
+
 /* ============================================================================
- * 0 (s0) | 點（圓心）— Point, Distance & Circle Centre (PA = r)
+ * 0 (s0) | 點・距離 — Point, Distance Formula & Standard Circle Form Intro
  * ============================================================================ */
 const S0_SCENARIOS = [
   {
     id: 'g0-circle',
     pedagogy: 'P1',
-    label: { zh: '定距畫圓 PA = r', en: 'Fixed Radius PA = r' },
+    label: { zh: '距離公式 PA = r', en: 'Distance PA = r' },
     vals: { phase: 'circle', circH: 0, circK: 0, circR: 3, px: 3, py: 0, kineticDemo: true },
   },
   {
     id: 'g0-shift',
     pedagogy: 'P2',
-    label: { zh: '移動圓心 A(h,k)', en: 'Shift Centre A(h,k)' },
+    label: { zh: '圓心平移 (h, k)', en: 'Shift Centre (h, k)' },
     vals: { phase: 'shift', circH: 2, circK: -1, circR: 4, px: 6, py: -1, kineticDemo: true },
   },
   {
     id: 'g0-check',
     pedagogy: 'P3',
-    label: { zh: '圓內／圓上／圓外', en: 'In / On / Outside' },
+    label: { zh: '點與圓位置判定', en: 'In / On / Outside' },
     vals: { phase: 'check', circH: 1, circK: 2, circR: 3, px: 4.5, py: 4, kineticDemo: false },
   },
 ];
@@ -253,9 +263,9 @@ const S0 = {
   id: 's0',
   level: 'GEOM',
   chapter: { zh: '第 1 站', en: 'Station 1' },
-  short: { zh: '點・圓心', en: 'Point' },
-  dockTitle: { zh: '點・圓心', en: 'Point & Centre' },
-  title: { zh: '點（圓心）：一點定距 PA = r 生出圓', en: 'Point & Centre: Fixed Distance PA = r Traces a Circle' },
+  short: { zh: '點・距離', en: 'Point & Dist.' },
+  dockTitle: { zh: '點・距離', en: 'Point & Dist.' },
+  title: { zh: '點與距離公式：從圓心 A(h, k) 到圓標準式', en: 'Point & Distance Formula: From A(h, k) to Standard Circle Form' },
   isGeometric: true,
   modes: [],
   scenarios: S0_SCENARIOS,
@@ -789,37 +799,51 @@ const S1 = {
 };
 
 /* ============================================================================
- * 2 (s2) | 軌跡（Locus）— Choice 2B: 4 Core HKDSE Loci (NO Parabola, NO Apollonius)
+ * 2 (s2) | 軌跡（Locus）— 6 Core HKDSE Loci (Circle, Bisector, Parallel, Midline, Angle, Parabola)
  * ============================================================================ */
 const S2_SCENARIOS = [
   {
-    id: 'g2-bisector',
+    id: 'g2-circle',
     pedagogy: 'P1',
+    label: { zh: '圓 PA = r', en: 'Circle PA = r' },
+    vals: { mode: 'circle', locusAx: 1, locusAy: 1, locusR: 3, px: 4, py: 1, trail: [], kineticDemo: true },
+  },
+  {
+    id: 'g2-bisector',
+    pedagogy: 'P2',
     label: { zh: 'PA = PB 垂平線', en: 'PA = PB Bisector' },
     vals: { mode: 'bisector', locusAx: -2, locusAy: 0, locusBx: 4, locusBy: 2, px: 1, py: 3, trail: [], kineticDemo: true },
   },
   {
     id: 'g2-parallel',
-    pedagogy: 'P2',
+    pedagogy: 'P3',
     label: { zh: '定距兩平行線', en: '2 Parallel Lines' },
     vals: { mode: 'parallel', locusM: 0, locusRefK: 2, locusD: 2, px: 0, py: 4, trail: [], kineticDemo: true },
   },
   {
     id: 'g2-midline',
-    pedagogy: 'P6',
+    pedagogy: 'P4',
     label: { zh: '兩平行線中線', en: 'Parallel Midline' },
     vals: { mode: 'midline', locusM: 1, locusC1: 4, locusC2: -2, px: 0, py: 1, trail: [], kineticDemo: true },
   },
   {
     id: 'g2-angle',
-    pedagogy: 'P3',
+    pedagogy: 'P5',
     label: { zh: '雙角平分線', en: 'Angle Bisectors' },
     vals: { mode: 'angle', locusOx: 0, locusOy: 0, locusAngleDeg: 60, px: 3, py: 1.73, trail: [], kineticDemo: true },
+  },
+  {
+    id: 'g2-parabola',
+    pedagogy: 'P6',
+    label: { zh: '拋物線 Parabola', en: 'Parabola' },
+    vals: { mode: 'parabola', locusFocusX: 1, locusFocusY: 3, locusDirK: -1, px: 5, py: 3, trail: [], kineticDemo: true },
   },
 ];
 
 function getLocusParams(st) {
   const mode = st.mode || 'bisector';
+  if (mode === 'circle') return { A: { x: st.locusAx ?? 1, y: st.locusAy ?? 1 }, r: Math.max(0.5, st.locusR ?? 3) };
+  if (mode === 'parabola') return { focus: { x: st.locusFocusX ?? 1, y: st.locusFocusY ?? 3 }, dirK: st.locusDirK ?? -1 };
   if (mode === 'bisector') return { A: { x: st.locusAx, y: st.locusAy }, B: { x: st.locusBx, y: st.locusBy } };
   if (mode === 'parallel') return { L: M.lineGeneralFromSlopeIntercept(st.locusM ?? 0, st.locusRefK ?? 2), d: st.locusD ?? 2 };
   if (mode === 'midline') return { L1: M.lineGeneralFromSlopeIntercept(st.locusM ?? 1, st.locusC1 ?? 4), L2: M.lineGeneralFromSlopeIntercept(st.locusM ?? 1, st.locusC2 ?? -2) };
@@ -841,25 +865,27 @@ const S2 = {
   chapter: { zh: '第 3 站', en: 'Station 3' },
   short: { zh: '軌跡 Locus', en: 'Locus' },
   dockTitle: { zh: '軌跡 Locus', en: 'Locus' },
-  title: { zh: '軌跡（Locus）：4 大核心幾何軌跡（拖點發現）', en: 'Locus: 4 Core HKDSE Geometric Loci' },
+  title: { zh: '軌跡（Locus）：6 大 HKDSE 核心軌跡（含圓 PA = r 與拋物線）', en: 'Locus: 6 Core HKDSE Geometric Loci (incl. Circle & Parabola)' },
   isGeometric: true,
   modes: [],
   scenarios: S2_SCENARIOS,
   presets: S2_SCENARIOS,
   init() {
     return {
-      mode: 'bisector',
-      locusAx: -2, locusAy: 0, locusBx: 4, locusBy: 2,
+      mode: 'circle',
+      locusAx: 1, locusAy: 1, locusBx: 4, locusBy: 2,
+      locusR: 3,
       locusM: 0, locusRefK: 2, locusD: 2,
       locusC1: 4, locusC2: -2,
       locusOx: 0, locusOy: 0, locusAngleDeg: 60,
-      px: 1, py: 3,
+      locusFocusX: 1, locusFocusY: 3, locusDirK: -1,
+      px: 4, py: 1,
       showFullLocus: true,
       snapToLocus: false,
       locusMethod: 'geo',
       kineticDemo: true,
       trail: [],
-      activePreset: 'g2-bisector',
+      activePreset: 'g2-circle',
       mood: 'idle',
     };
   },
@@ -868,6 +894,30 @@ const S2 = {
   ],
   ints: {},
   getContentBounds(st) {
+    if (st.mode === 'circle') {
+      const ax = st.locusAx ?? 1;
+      const ay = st.locusAy ?? 1;
+      const r = Math.max(0.5, st.locusR ?? 3);
+      return {
+        x0: Math.min(ax - r - 1.5, (st.px ?? ax) - 1),
+        x1: Math.max(ax + r + 1.5, (st.px ?? ax) + 1),
+        y0: Math.min(ay - r - 1.5, (st.py ?? ay) - 1),
+        y1: Math.max(ay + r + 1.5, (st.py ?? ay) + 1),
+      };
+    }
+    if (st.mode === 'parabola') {
+      const fx = st.locusFocusX ?? 1;
+      const fy = st.locusFocusY ?? 3;
+      const dk = st.locusDirK ?? -1;
+      const span = Math.max(4.5, Math.abs(fy - dk) * 1.4 + 2.5);
+      const vy = (fy + dk) / 2;
+      return {
+        x0: Math.min(fx - span, (st.px ?? fx) - 1.5),
+        x1: Math.max(fx + span, (st.px ?? fx) + 1.5),
+        y0: Math.min(fy, dk, vy, st.py ?? vy) - 2,
+        y1: Math.max(fy, dk, vy, st.py ?? vy) + 3.5,
+      };
+    }
     if (st.mode === 'bisector') {
       return {
         x0: Math.min(-4, st.locusAx - 2, st.locusBx - 2),
@@ -879,10 +929,54 @@ const S2 = {
     return { x0: -6, x1: 6, y0: -5, y1: 6 };
   },
   getTelemetry(st, lang) {
-    const res = M.evaluateLocus(st.mode || 'bisector', { x: st.px, y: st.py }, getLocusParams(st));
+    const mode = st.mode || 'bisector';
+    const res = M.evaluateLocus(mode, { x: st.px, y: st.py }, getLocusParams(st));
     const ok = Boolean(res.onLocus);
     const eqStr = (res.line && res.line.label) || res.eqLabel || res.label || (res.lines && res.lines.map((l) => l.label).join(' & ')) || '';
-    if (st.mode === 'bisector') {
+    if (mode === 'circle') {
+      const ax = st.locusAx ?? 1;
+      const ay = st.locusAy ?? 1;
+      const r = Math.max(0.5, st.locusR ?? 3);
+      const d = Number.isFinite(res.PA) ? res.PA : Math.hypot((st.px ?? ax + r) - ax, (st.py ?? ay) - ay);
+      const diff = d - r;
+      const eq = st.locusMethod === 'dist'
+        ? `√((x − ${fmtN(ax)})^{2} + (y − ${fmtN(ay)})^{2}) = ${fmtN(r)}`
+        : formatStdCircle(ax, ay, r);
+      const status = ok
+        ? (lang === 'en' ? 'On circle ✓' : '圓上 ✓')
+        : diff < 0
+          ? (lang === 'en' ? 'Inside' : '圓內')
+          : (lang === 'en' ? 'Outside' : '圓外');
+      const statusCol = ok ? PAL.green : (diff < 0 ? PAL.blue : PAL.pink);
+      return [
+        { t: `PA = ${fmtN(d)} · r = ${fmtN(r)} ${ok ? '✓' : ''}`, color: ok ? PAL.green : PAL.gold, bold: true },
+        { t: eq, color: PAL.cyan, mono: true },
+        { t: `A(${fmtN(ax)}, ${fmtN(ay)}) · ${status}`, color: statusCol },
+      ];
+    }
+    if (mode === 'parabola') {
+      if (!res.valid) {
+        return [
+          { t: lang === 'en' ? '⚠ Focus lies on directrix (p = 0)' : '⚠ 焦點落在準線上（p = 0）', color: PAL.pink, bold: true },
+          { t: lang === 'en' ? 'Separate focus A.y from directrix y = k' : '請拉開焦點 A.y 與準線 y = k', color: PAL.dim },
+        ];
+      }
+      const fx = res.focus.x;
+      const fy = res.focus.y;
+      const dk = res.dirK;
+      const eq = st.locusMethod === 'dist'
+        ? `√((x − ${fmtN(fx)})^{2} + (y − ${fmtN(fy)})^{2}) = |y − ${fmtN(dk)}|`
+        : String(res.vertexEq || '').replace(/²/g, '^{2}');
+      const opensTxt = res.opens === 'up'
+        ? (lang === 'en' ? 'Opens up' : '開口向上')
+        : (lang === 'en' ? 'Opens down' : '開口向下');
+      return [
+        { t: `PA = ${fmtN(res.PA)} · PN = ${fmtN(res.dL)} ${ok ? '✓' : ''}`, color: ok ? PAL.green : PAL.amber, bold: true },
+        { t: eq, color: PAL.gold, mono: true },
+        { t: `V(${fmtN(res.vertex.x)}, ${fmtN(res.vertex.y)}) · ${opensTxt} · y = ${fmtN(dk)}`, color: PAL.cyan },
+      ];
+    }
+    if (mode === 'bisector') {
       const dA = Math.hypot(st.px - st.locusAx, st.py - st.locusAy);
       const dB = Math.hypot(st.px - st.locusBx, st.py - st.locusBy);
       const extra = st.locusMethod === 'dist'
@@ -894,14 +988,14 @@ const S2 = {
         { t: extra, color: PAL.cyan },
       ];
     }
-    if (st.mode === 'parallel') {
+    if (mode === 'parallel') {
       return [
         { t: lang === 'en' ? `Distance d = ${fmtN(st.locusD)} (2 lines)` : `定距 d = ${fmtN(st.locusD)}（一對平行線）`, color: PAL.gold, bold: true },
         { t: eqStr, color: PAL.violet, mono: true },
         { t: ok ? (lang === 'en' ? 'P is on locus ✓' : 'P 位於軌跡上 ✓') : (lang === 'en' ? 'Drag P onto either line' : '拖動 P 去任意一條平行線'), color: ok ? PAL.green : PAL.dim },
       ];
     }
-    if (st.mode === 'midline') {
+    if (mode === 'midline') {
       return [
         { t: lang === 'en' ? 'Equidistant midline (L₁ ∥ L₂)' : '兩平行線正中間（中線）', color: PAL.gold, bold: true },
         { t: eqStr, color: PAL.green, mono: true },
@@ -955,6 +1049,18 @@ const S2 = {
   buildLabControls(api) {
     const st = api.st;
     const stopK = () => { st.kineticDemo = false; };
+    if (st.mode === 'circle') {
+      const sAx = sliderCtrl({ key: 'locusAx', label: 'A.x', min: -5, max: 6, step: 0.5, value: st.locusAx ?? 1, hardMin: -6, hardMax: 10, onInput: (v) => { st.locusAx = v; api.explore(); } });
+      const sAy = sliderCtrl({ key: 'locusAy', label: 'A.y', min: -5, max: 6, step: 0.5, value: st.locusAy ?? 1, hardMin: -6, hardMax: 10, onInput: (v) => { st.locusAy = v; api.explore(); } });
+      const sR = sliderCtrl({ key: 'locusR', label: 'r', min: 1, max: 6, step: 0.5, value: st.locusR ?? 3, hardMin: 1, hardMax: 6, onInput: (v) => { st.locusR = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sR.wrap));
+    }
+    if (st.mode === 'parabola') {
+      const sFx = sliderCtrl({ key: 'locusFocusX', label: 'A.x', min: -4, max: 7, step: 0.5, value: st.locusFocusX ?? 1, hardMin: -4, hardMax: 9, onInput: (v) => { st.locusFocusX = v; api.explore(); } });
+      const sFy = sliderCtrl({ key: 'locusFocusY', label: 'A.y', min: -4, max: 7, step: 0.5, value: st.locusFocusY ?? 3, hardMin: -4, hardMax: 8, onInput: (v) => { st.locusFocusY = v; api.explore(); } });
+      const sDk = sliderCtrl({ key: 'locusDirK', label: 'L: y=k', min: -4, max: 5, step: 0.5, value: st.locusDirK ?? -1, hardMin: -4, hardMax: 6, onInput: (v) => { st.locusDirK = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sFx.wrap, sFy.wrap, sDk.wrap));
+    }
     if (st.mode === 'bisector') {
       const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
       const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
@@ -999,6 +1105,7 @@ const S2 = {
     const kinOn = isKineticActive(st, api);
     let drawPx = st.px;
     let drawPy = st.py;
+    let pose = null;
     const bisectorSweepU = inTour && mode === 'bisector' && cueIdx === 1 ? tourReveal(api, 0.06, 0.80) : 0;
     const bisectorStartPt = { x: 3 - 5.2 * 0.8, y: 4 - 5.2 * 0.6 };
     if (inTour && mode === 'bisector' && cueIdx === 0) {
@@ -1014,7 +1121,7 @@ const S2 = {
       const uFrac = inTour
         ? (api.reducedMotion ? 0.25 : Math.max(0, Math.min(1, Number(api.tourCueProgress) || 0.25)))
         : (Number.isFinite(api.loopFrac) ? api.loopFrac : 0.25);
-      const pose = M.sampleLocusKineticPose(mode, params, uFrac, { x0, x1, y0, y1 });
+      pose = M.sampleLocusKineticPose(mode, params, uFrac, { x0, x1, y0, y1 });
       if (pose && pose.valid && pose.P) {
         drawPx = pose.P.x;
         drawPy = pose.P.y;
@@ -1050,7 +1157,91 @@ const S2 = {
     const handles = [];
     const showFull = st.showFullLocus !== false;
 
-    if (mode === 'bisector') {
+    if (mode === 'circle') {
+      const ax = params.A.x;
+      const ay = params.A.y;
+      const r = params.r;
+      if (Math.abs(ax) > 1e-6 || Math.abs(ay) > 1e-6) {
+        p.seg(ax, 0, ax, ay, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+        p.seg(0, ay, ax, ay, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+      }
+      if (showFull) {
+        if (kinOn && pose && pose.valid && Number.isFinite(pose.sweepAngle)) {
+          if (pose.sweepAngle >= Math.PI * 2 - 0.04) {
+            p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+          } else {
+            p.arc(ax, ay, r, 'rgba(255,213,138,.28)', { w: 1.8, dash: [6, 5], fill: 'rgba(130,196,255,.04)' });
+            if (pose.sweepAngle > 0.02) {
+              p.arc(ax, ay, r, PAL.gold, { w: 3.0, glow: 13, startAngle: pose.startAngle, sweepAngle: pose.sweepAngle });
+            }
+          }
+        } else {
+          p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+        }
+      }
+      const d = Number.isFinite(res.PA) ? res.PA : Math.hypot(drawPx - ax, drawPy - ay);
+      const armCol = res.onLocus ? PAL.green : (d < r ? PAL.blue : PAL.pink);
+      p.seg(ax, ay, drawPx, drawPy, armCol, { w: 2.5, glow: res.onLocus ? 11 : 6 });
+      const rLen = Math.max(1e-6, d);
+      p.label(`PA = ${fmtN(d)}`, (ax + drawPx) / 2, (ay + drawPy) / 2, {
+        dx: -((drawPy - ay) / rLen) * 18,
+        dy: -((drawPx - ax) / rLen) * 18,
+        align: 'center', size: 11.5, color: armCol, bold: true, pill: true,
+      });
+      p.dot(ax, ay, PAL.gold, 6.5, { label: `A(${fmtN(ax)}, ${fmtN(ay)})`, dx: -8, dy: 18, align: 'center', size: 11.5, bold: true });
+      handles.push({ id: 'A', x: ax, y: ay });
+    } else if (mode === 'parabola') {
+      const fx = params.focus.x;
+      const fy = params.focus.y;
+      const dk = params.dirK;
+      const lxHandle = Math.max(x0 + 1.5, fx - 4.2);
+      p.seg(fx, y0, fx, y1, 'rgba(148,163,184,.32)', { w: 1.3, dash: [5, 6] });
+      p.generalLine(0, 1, -dk, PAL.cyan, { w: 2.2 });
+      p.label(`L: y = ${fmtN(dk)}`, lxHandle, dk, { dx: 0, dy: res.opens === 'down' ? -15 : 16, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
+      if (showFull && res.valid) {
+        if (kinOn && pose && pose.valid && Number.isFinite(pose.revealXMax)) {
+          p.curve((x) => res.a * x * x + res.b * x + res.c, 'rgba(255,213,138,.28)', { xMin: x0, xMax: x1, dash: [6, 5], w: 1.6 });
+          if (pose.revealXMax > pose.xLeft + 1e-4) {
+            p.curve((x) => res.a * x * x + res.b * x + res.c, PAL.gold, { xMin: pose.xLeft, xMax: pose.revealXMax, w: 3.0, glow: 12 });
+          }
+        } else {
+          p.curve((x) => res.a * x * x + res.b * x + res.c, PAL.gold, { xMin: x0, xMax: x1, w: 2.8, glow: 11 });
+        }
+        const vSide = drawPx <= res.vertex.x ? 1 : -1;
+        p.dot(res.vertex.x, res.vertex.y, PAL.cream, 4.4, {
+          label: `V(${fmtN(res.vertex.x)}, ${fmtN(res.vertex.y)})`,
+          dx: vSide * 10,
+          dy: res.opens === 'up' ? 16 : -16,
+          align: vSide > 0 ? 'left' : 'right',
+          size: 11,
+          pill: true,
+        });
+      }
+      if (res.valid) {
+        const footN = { x: drawPx, y: dk };
+        const armColA = res.onLocus ? PAL.green : PAL.amber;
+        const armColN = res.onLocus ? PAL.green : PAL.cyan;
+        p.seg(drawPx, drawPy, fx, fy, armColA, { w: 2.3, glow: res.onLocus ? 10 : 5 });
+        p.seg(drawPx, drawPy, footN.x, footN.y, armColN, { w: 2.2, glow: res.onLocus ? 10 : 5 });
+        p.dot(footN.x, footN.y, armColN, 4.2);
+        if (Math.abs(drawPy - dk) > 0.28) {
+          p.rightAngle(footN.x, footN.y, { x: 1, y: 0 }, { x: 0, y: drawPy >= dk ? 1 : -1 }, armColN, 0.42);
+        }
+        if (res.onLocus) {
+          p.tick(drawPx, drawPy, fx, fy, 1, PAL.gold);
+          p.tick(drawPx, drawPy, footN.x, footN.y, 1, PAL.gold);
+        }
+        p.label(`PA=${fmtN(res.PA)}`, (drawPx + fx) / 2, (drawPy + fy) / 2, {
+          dx: 0, dy: res.opens === 'up' ? -15 : 15, align: 'center', size: 11, color: armColA, pill: true,
+        });
+        p.label(`PN=${fmtN(res.dL)}`, drawPx, (drawPy + dk) / 2, {
+          dx: drawPx < fx - 0.1 ? -32 : 32, dy: 0, align: 'center', size: 11, color: armColN, pill: true,
+        });
+      }
+      p.dot(lxHandle, dk, PAL.cyan, 4.8);
+      p.dot(fx, fy, PAL.gold, 6.5, { label: `A(${fmtN(fx)}, ${fmtN(fy)})`, dx: drawPx >= fx ? -10 : 10, dy: -14, align: drawPx >= fx ? 'right' : 'left', size: 11.5, bold: true });
+      handles.push({ id: 'F', x: fx, y: fy }, { id: 'L', x: lxHandle, y: dk });
+    } else if (mode === 'bisector') {
       const A = params.A;
       const B = params.B;
       if (inTour && cueIdx === 0) {
@@ -1264,24 +1455,46 @@ const S2 = {
       st.locusBy = Math.max(-6, Math.min(8, Math.round(wy * 2) / 2));
       return;
     }
+    if (id === 'F') {
+      st.locusFocusX = Math.max(-4, Math.min(9, Math.round(wx * 2) / 2));
+      st.locusFocusY = Math.max(-4, Math.min(8, Math.round(wy * 2) / 2));
+      return;
+    }
+    if (id === 'L') {
+      st.locusDirK = Math.max(-4, Math.min(6, Math.round(wy * 2) / 2));
+      return;
+    }
     if (id === 'P') {
       st.kineticDemo = false;
       const mode = st.mode || 'bisector';
       const params = getLocusParams(st);
       if (st.snapToLocus) {
         const res = M.evaluateLocus(mode, { x: wx, y: wy }, params);
-        const snapLines = res.lines || (res.line ? [res.line] : []);
-        if (snapLines.length) {
-          let best = { d: Infinity, x: wx, y: wy };
-          for (const ln of snapLines) {
-            const nrm = Math.hypot(ln.A, ln.B) || 1;
-            const sd = (ln.A * wx + ln.B * wy + ln.C) / nrm;
-            if (Math.abs(sd) < best.d) {
-              best = { d: Math.abs(sd), x: wx - (sd * ln.A) / nrm, y: wy - (sd * ln.B) / nrm };
+        if (mode === 'circle') {
+          const ax = params.A.x;
+          const ay = params.A.y;
+          const r = params.r;
+          const ang = Math.atan2(wy - ay, wx - ax);
+          wx = Math.round((ax + r * Math.cos(ang)) * 100) / 100;
+          wy = Math.round((ay + r * Math.sin(ang)) * 100) / 100;
+        } else if (mode === 'parabola' && res.valid) {
+          wx = Math.max(-10, Math.min(12, wx));
+          const pySnap = res.a * wx * wx + res.b * wx + res.c;
+          wy = Math.max(-10, Math.min(12, Math.round(pySnap * 100) / 100));
+        } else {
+          const snapLines = res.lines || (res.line ? [res.line] : []);
+          if (snapLines.length) {
+            let best = { d: Infinity, x: wx, y: wy };
+            for (const ln of snapLines) {
+              const nrm = Math.hypot(ln.A, ln.B) || 1;
+              const sd = (ln.A * wx + ln.B * wy + ln.C) / nrm;
+              if (Math.abs(sd) < best.d) {
+                best = { d: Math.abs(sd), x: wx - (sd * ln.A) / nrm, y: wy - (sd * ln.B) / nrm };
+              }
             }
+            wx = Math.round(best.x * 100) / 100;
+            wy = Math.round(best.y * 100) / 100;
           }
-          wx = Math.round(best.x * 100) / 100;
-          wy = Math.round(best.y * 100) / 100;
         }
       }
       st.px = Math.max(-10, Math.min(12, wx));
@@ -1628,12 +1841,18 @@ const S3 = {
 };
 
 /* ============================================================================
- * 4 (s4) | 圓方程 — General Form 3-State, k(x²+y²) Trap, Line & Vertical Tangency
+ * 4 (s4) | 圓方程 — Standard Form, General Form 3-State, k(x²+y²) Trap & Tangency
  * ============================================================================ */
 const S4_SCENARIOS = [
   {
-    id: 'g4-general',
+    id: 'g4-standard',
     pedagogy: 'P1',
+    label: { zh: '標準式 (h, k, r)', en: 'Standard Form' },
+    vals: { phase: 'standard', circH: 3, circK: 4, circR: 5, D: -6, E: -8, F: 0, leadCoeff: 1, kineticDemo: false },
+  },
+  {
+    id: 'g4-general',
+    pedagogy: 'P2',
     label: { zh: '一般式三態 (實／點／虛)', en: '3-State General Form' },
     vals: { phase: 'general', D: -6, E: -8, F: 0, leadCoeff: 1, kineticDemo: false },
   },
@@ -1645,17 +1864,27 @@ const S4_SCENARIOS = [
   },
   {
     id: 'g4-line',
-    pedagogy: 'P2',
+    pedagogy: 'P4',
     label: { zh: '圓與斜線 Δ', en: 'Circle & Line Δ' },
     vals: { phase: 'line', lineKind: 'slope', lineM: 1, lineB: 3, kineticDemo: true },
   },
   {
     id: 'g4-vert',
-    pedagogy: 'P4',
+    pedagogy: 'P5',
     label: { zh: '垂直切線 x = x₀', en: 'Vertical Tangent x=x₀' },
     vals: { phase: 'line', lineKind: 'vertical', xVert: 5, kineticDemo: false },
   },
 ];
+
+function syncStandardToGeneral(st) {
+  const h = st.circH ?? 3;
+  const k = st.circK ?? 4;
+  const r = Math.max(0.5, st.circR ?? 5);
+  st.leadCoeff = 1;
+  st.D = M.cleanZero(-2 * h);
+  st.E = M.cleanZero(-2 * k);
+  st.F = M.cleanZero(h * h + k * k - r * r);
+}
 
 const S4 = {
   id: 's4',
@@ -1663,27 +1892,34 @@ const S4 = {
   chapter: { zh: '第 5 站', en: 'Station 5' },
   short: { zh: '圓方程', en: 'Circle Eq.' },
   dockTitle: { zh: '圓方程', en: 'Circle Eq.' },
-  title: { zh: '圓方程：一般式三態、先除首項係數與切線 Δ = 0', en: 'Circle Equation: 3-State Radius, Leading Coeff & Tangency' },
+  title: { zh: '圓方程：標準式、一般式三態、首項係數與切線 Δ = 0', en: 'Circle Equation: Standard Form, General Form & Tangency Δ = 0' },
   isGeometric: true,
   modes: [],
   scenarios: S4_SCENARIOS,
   presets: S4_SCENARIOS,
   init() {
     return {
-      phase: 'general',
+      phase: 'standard',
+      circH: 3, circK: 4, circR: 5,
       D: -6, E: -8, F: 0, leadCoeff: 1,
       lineKind: 'slope', lineM: 1, lineB: 3, xVert: 5,
       kineticDemo: false,
-      activePreset: 'g4-general',
+      activePreset: 'g4-standard',
       mood: 'idle',
     };
   },
   beats: [
-    { say: { zh: '一般式配方必睇首項係數 [[k]] 與 [[r² > 0 / = 0 / < 0]] 三種狀態！', en: 'Always divide by leading coeff [[k]] first, then check [[r² > 0 / = 0 / < 0]]!' }, dur: 4, mood: 'idle' },
+    { say: { zh: '先掌握標準式 [[(x − h)² + (y − k)² = r²]]，配方前必睇首項係數 [[k]] 與 [[r²]] 三態！', en: 'Master standard form [[(x − h)² + (y − k)² = r²]] first, then normalize [[k]] and check [[r²]]!' }, dur: 4, mood: 'idle' },
   ],
   ints: {},
   getContentBounds(st) {
     if (st.phase === 'line') return { x0: -7, x1: 7, y0: -7, y1: 7 };
+    if (st.phase === 'standard') {
+      const h = st.circH ?? 3;
+      const k = st.circK ?? 4;
+      const r = Math.max(0.5, st.circR ?? 5);
+      return { x0: h - r - 1.5, x1: h + r + 1.5, y0: k - r - 1.5, y1: k + r + 1.5 };
+    }
     const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff);
     if (cir.status === 'real_circle') {
       return { x0: cir.h - cir.r - 1.5, x1: cir.h + cir.r + 1.5, y0: cir.k - cir.r - 1.5, y1: cir.k + cir.r + 1.5 };
@@ -1708,23 +1944,37 @@ const S4 = {
         { t: st.lineKind === 'vertical' ? `x = ${fmtN(st.xVert ?? 5)}` : M.formatLinearGeneral(L.A, L.B, L.C), color: PAL.violet, mono: true },
       ];
     }
+    if (st.phase === 'standard') {
+      const h = st.circH ?? 3;
+      const k = st.circK ?? 4;
+      const r = Math.max(0.5, st.circR ?? 5);
+      const D = M.cleanZero(-2 * h);
+      const E = M.cleanZero(-2 * k);
+      const F = M.cleanZero(h * h + k * k - r * r);
+      return [
+        { t: formatStdCircle(h, k, r), color: PAL.gold, bold: true, mono: true },
+        { t: M.formatGeneralCircle(1, D, E, F), color: PAL.cyan, mono: true },
+        { t: `${lang === 'en' ? 'Centre' : '圓心'} (${fmtN(h)}, ${fmtN(k)}) · r = ${fmtN(r)}`, color: PAL.green },
+      ];
+    }
     const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
-    const eq = M.formatGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
+    const genEq = M.formatGeneralCircle(st.leadCoeff ?? 1, st.D, st.E, st.F);
     if (cir.reason === 'zero_leading_coefficient' || !cir.valid) {
       return [
         { t: lang === 'en' ? 'k = 0: not a circle!' : 'k = 0：並非圓方程（直線）', color: PAL.pink, bold: true },
-        { t: eq, color: PAL.gold, mono: true },
+        { t: genEq, color: PAL.gold, mono: true },
       ];
     }
+    const r2 = Number.isFinite(cir.rSquared) ? cir.rSquared : cir.q;
     const stTxt = cir.status === 'real_circle'
-      ? `${lang === 'en' ? 'Real circle' : '實圓'} · r = ${fmtN(cir.r)}`
+      ? `${lang === 'en' ? 'Real' : '實圓'} r = ${fmtN(cir.r)}`
       : cir.status === 'point_circle'
-        ? (lang === 'en' ? 'Point circle (r² = 0)' : '點圓（r² = 0）')
-        : (lang === 'en' ? 'No real locus (r² < 0)' : '虛圓／無實軌跡（r² < 0）');
+        ? (lang === 'en' ? 'Point circle (r² = 0)' : '點圓 (r² = 0)')
+        : (lang === 'en' ? 'No real locus (r² < 0)' : '虛圓 (r² < 0)');
     return [
-      { t: eq, color: PAL.gold, bold: true, mono: true },
-      { t: `${lang === 'en' ? 'Centre' : '圓心'} (${fmtN(cir.h)}, ${fmtN(cir.k)})`, color: PAL.cyan },
-      { t: stTxt, color: cir.status === 'real_circle' ? PAL.green : (cir.status === 'point_circle' ? PAL.amber : PAL.pink) },
+      { t: formatStdCircleFromR2(cir.h, cir.k, r2), color: PAL.gold, bold: true, mono: true },
+      { t: genEq, color: PAL.cyan, mono: true },
+      { t: `${lang === 'en' ? 'Centre' : '圓心'} (${fmtN(cir.h)}, ${fmtN(cir.k)}) · ${stTxt}`, color: cir.status === 'real_circle' ? PAL.green : (cir.status === 'point_circle' ? PAL.amber : PAL.pink) },
     ];
   },
   getOptions(st, lang, api) {
@@ -1765,6 +2015,12 @@ const S4 = {
       const sM = sliderCtrl({ key: 'lineM', label: 'm', min: -2, max: 2, step: 0.25, value: st.lineM ?? 1, hardMin: -4, hardMax: 4, onInput: (v) => { stopK(); st.lineM = v; api.explore(); } });
       const sB = sliderCtrl({ key: 'lineB', label: 'b', min: -10, max: 10, step: 0.1, value: st.lineB ?? 3, hardMin: -20, hardMax: 20, onInput: (v) => { stopK(); st.lineB = v; api.explore(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM.wrap, sB.wrap, snapBtn));
+    }
+    if (st.phase === 'standard') {
+      const sH = sliderCtrl({ key: 'circH', label: 'h', min: -5, max: 6, step: 0.5, value: st.circH ?? 3, hardMin: -8, hardMax: 8, onInput: (v) => { st.circH = v; syncStandardToGeneral(st); api.explore(); } });
+      const sK = sliderCtrl({ key: 'circK', label: 'k', min: -5, max: 6, step: 0.5, value: st.circK ?? 4, hardMin: -8, hardMax: 8, onInput: (v) => { st.circK = v; syncStandardToGeneral(st); api.explore(); } });
+      const sR = sliderCtrl({ key: 'circR', label: 'r', min: 1, max: 7, step: 0.5, value: st.circR ?? 5, hardMin: 1, hardMax: 8, onInput: (v) => { st.circR = v; syncStandardToGeneral(st); api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sH.wrap, sK.wrap, sR.wrap));
     }
     const sD = sliderCtrl({ key: 'D', label: 'D', min: -10, max: 6, step: 1, value: st.D, hardMin: -20, hardMax: 20, onInput: (v) => { st.D = v; api.explore(); } });
     const sE = sliderCtrl({ key: 'E', label: 'E', min: -10, max: 12, step: 1, value: st.E, hardMin: -20, hardMax: 20, onInput: (v) => { st.E = v; api.explore(); } });
@@ -1860,6 +2116,31 @@ const S4 = {
       return;
     }
 
+    if (st.phase === 'standard' && !inTour) {
+      const h = st.circH ?? 3;
+      const k = st.circK ?? 4;
+      const r = Math.max(0.5, st.circR ?? 5);
+      const b4 = S4.getContentBounds(st);
+      const p = new Plot(c, W, H, Math.min(-4, b4.x0), Math.max(10, b4.x1), Math.min(-3, b4.y0), Math.max(10, b4.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      p.grid(16, 16);
+      p.axes({ label: true });
+      if (Math.abs(h) > 1e-6 || Math.abs(k) > 1e-6) {
+        p.seg(h, 0, h, k, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+        p.seg(0, k, h, k, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+      }
+      p.arc(h, k, r, PAL.gold, { w: 2.9, glow: 12, fill: 'rgba(255,213,138,.08)' });
+      p.seg(h, k, h + r, k, PAL.cyan, { w: 2.1, dash: [4, 3] });
+      p.label(`r = ${fmtN(r)}`, h + r / 2, k, { dy: -12, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
+      p.dot(h, k, PAL.gold, 6.4, { label: `O(${fmtN(h)}, ${fmtN(k)})`, dx: 0, dy: 18, align: 'center', size: 11.5, bold: true });
+      p.dot(h + r, k, PAL.cyan, 5.8, { label: `R`, dx: 12, dy: -10, size: 11, bold: true });
+      S4._lastPanelRect = panelR(c, W, 62, S4.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
+      attachDrag(S4, [
+        { id: 'O', x: h, y: k, r: 24 },
+        { id: 'R', x: h + r, y: k, r: 24 },
+      ], p);
+      return;
+    }
+
     const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
     const p = inTour
       ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
@@ -1939,7 +2220,21 @@ const S4 = {
     S4._lastPanelRect = panelR(c, W, 62, S4.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
     attachDrag(S4, [], p);
   },
-  drag() {},
+  drag(id, sx, sy, st) {
+    const p = S4._p;
+    if (!p || !st || st.phase !== 'standard') return;
+    const wx = Math.round(p.invX(sx) * 2) / 2;
+    const wy = Math.round(p.invY(sy) * 2) / 2;
+    if (id === 'O') {
+      st.circH = Math.max(-8, Math.min(8, wx));
+      st.circK = Math.max(-8, Math.min(8, wy));
+      syncStandardToGeneral(st);
+    } else if (id === 'R') {
+      const nr = Math.hypot(wx - (st.circH ?? 3), wy - (st.circK ?? 4));
+      st.circR = Math.max(1, Math.min(8, Math.round(nr * 2) / 2));
+      syncStandardToGeneral(st);
+    }
+  },
 };
 
 /* ============================================================================
