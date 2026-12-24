@@ -740,11 +740,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 44.136,
+      "durationSec": 44.16,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 17.776,
+          "tEnd": 17.764,
           "cueLabel": "主角圓實體化",
           "subtitle": "拎啱啱嗰段 [[d = 5]] 做半徑掃一圈，主角圓又返嚟喇！標準式係 [[(x − 3)² + (y − 4)² = 25]]，展開就係 [[x² + y² − 6x − 8y = 0]]。",
           "set": {
@@ -766,8 +766,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 17.776,
-          "tEnd": 32.219,
+          "tStart": 17.764,
+          "tEnd": 32.199,
           "cueLabel": "推近鎖定相切",
           "subtitle": "而家將直線 [[3x + 4y = c]] 由圓外面慢慢推入去。一掂到 [[F(0, 0)]] 就停——圓心距離 [[d = r = 5]]，啱啱好 [[90°]] 相切，[[Δ = 0]]！",
           "set": {
@@ -791,8 +791,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 32.219,
-          "tEnd": 44.136,
+          "tStart": 32.199,
+          "tEnd": 44.16,
           "cueLabel": "切線變直徑",
           "subtitle": "如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 會點呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
           "set": {
@@ -915,11 +915,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 44.04,
+      "durationSec": 42.336,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 17.051,
+          "tEnd": 15.631,
           "cueLabel": "直徑對 90°",
           "subtitle": "將條直徑轉正去 [[B(6, 0)]] 同 [[C(0, 8)]]——記住兩端係空心唔包架！無論 [[P]] 點郁，夾角永遠係 [[90°]]，最後停落 [[A(0, 0)]]！",
           "set": {
@@ -942,8 +942,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 17.051,
-          "tEnd": 31.757,
+          "tStart": 15.631,
+          "tEnd": 30.293,
           "cueLabel": "6-8-10 外接圓",
           "subtitle": "一停落 [[A(0, 0)]]，就砌出經典 [[6–8–10]] 直角三角形！斜邊 [[BC = 10]] 就係主角[[外接圓]]直徑，所以圓心喺 [[O(3, 4)]]、半徑 [[R = 5]]。",
           "set": {
@@ -963,8 +963,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 31.757,
-          "tEnd": 44.04,
+          "tStart": 30.293,
+          "tEnd": 42.336,
           "cueLabel": "三切線出內圓",
           "subtitle": "再望入三角形裡面：標出內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
           "set": {
@@ -1074,11 +1074,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 43.08,
+      "durationSec": 41.328,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 15.052,
+          "tEnd": 12.504,
           "cueLabel": "四心齊集",
           "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線標出重心 [[G]]、三條垂直高線標出垂心 [[H]]——三角形[[四心]]正式齊集！",
           "set": {
@@ -1102,8 +1102,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 15.052,
-          "tEnd": 26.518,
+          "tStart": 12.504,
+          "tEnd": 24.207,
           "cueLabel": "連成歐拉線",
           "subtitle": "最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！",
           "set": {
@@ -1130,8 +1130,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 26.518,
-          "tEnd": 43.08,
+          "tStart": 24.207,
+          "tEnd": 41.328,
           "cueLabel": "鈍角破框反轉",
           "subtitle": "最後睇埋經典考試陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
           "set": {
