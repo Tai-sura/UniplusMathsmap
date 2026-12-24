@@ -26,11 +26,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 40.104,
+      "durationSec": 40.584,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 11.406,
+          "tEnd": 11.491,
           "cueLabel": "兩點連線",
           "subtitle": "我哋由一點 [[A(0, 0)]] 開始，再加多一點 [[P(3, 0)]]，連埋佢哋，距離就係 [[PA = 3]]。",
           "set": {
@@ -50,8 +50,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 11.406,
-          "tEnd": 19.82,
+          "tStart": 11.491,
+          "tEnd": 19.983,
           "cueLabel": "旋轉掃圓",
           "subtitle": "跟住按實圓心 [[A(0, 0)]]，保持 [[PA = 3]] 唔變，逆時針轉足一個圈——一個圓就係咁畫出嚟喇！",
           "set": {
@@ -71,8 +71,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 19.82,
-          "tEnd": 28.903,
+          "tStart": 19.983,
+          "tEnd": 28.993,
           "cueLabel": "放大 r = 5",
           "subtitle": "試下唔郁圓心，淨係將半徑由 [[3]] 拉大到 [[5]]。對比入面個舊虛線圓，成個圓就一齊放大咗！",
           "set": {
@@ -97,10 +97,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 28.903,
-          "tEnd": 40.104,
+          "tStart": 28.993,
+          "tEnd": 40.584,
           "cueLabel": "平移圓心",
-          "subtitle": "最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記實呢隻主角圓，佢會陪我哋行到尾！",
+          "subtitle": "最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記住呢隻主角圓，佢會陪我哋行到尾！",
           "set": {
             "phase": "shift",
             "circH": 3,
@@ -241,13 +241,13 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 36.816,
+      "durationSec": 36.408,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 13.347,
+          "tEnd": 13.073,
           "cueLabel": "圓上取兩點",
-          "subtitle": "承接返啱啱隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。橫行 6、上行 8，連起嚟剛好長 [[10]]。",
+          "subtitle": "接住上一站隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。打橫相隔 6、打直相隔 8，連起嚟剛好長 [[10]]。",
           "set": {
             "phase": "segment",
             "x1": 6,
@@ -264,10 +264,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 13.347,
-          "tEnd": 26.268,
+          "tStart": 13.073,
+          "tEnd": 26.213,
           "cueLabel": "中點撞圓心",
-          "subtitle": "再搵下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！",
+          "subtitle": "而家睇下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！",
           "set": {
             "phase": "segment",
             "x1": 6,
@@ -287,8 +287,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 26.268,
-          "tEnd": 36.816,
+          "tStart": 26.213,
+          "tEnd": 36.408,
           "cueLabel": "延伸成直線",
           "subtitle": "如果將呢條線兩邊無限拉長，佢就變咗一條直線，一般式係 [[4x + 3y − 24 = 0]]，斜率係 [[−4/3]]。",
           "set": {
@@ -740,11 +740,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 43.08,
+      "durationSec": 44.136,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 17.687,
+          "tEnd": 17.776,
           "cueLabel": "主角圓實體化",
           "subtitle": "拎啱啱嗰段 [[d = 5]] 做半徑掃一圈，主角圓又返嚟喇！標準式係 [[(x − 3)² + (y − 4)² = 25]]，展開就係 [[x² + y² − 6x − 8y = 0]]。",
           "set": {
@@ -766,8 +766,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 17.687,
-          "tEnd": 31.433,
+          "tStart": 17.776,
+          "tEnd": 32.219,
           "cueLabel": "推近鎖定相切",
           "subtitle": "而家將直線 [[3x + 4y = c]] 由圓外面慢慢推入去。一掂到 [[F(0, 0)]] 就停——圓心距離 [[d = r = 5]]，啱啱好 [[90°]] 相切，[[Δ = 0]]！",
           "set": {
@@ -791,10 +791,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 31.433,
-          "tEnd": 43.08,
+          "tStart": 32.219,
+          "tEnd": 44.136,
           "cueLabel": "切線變直徑",
-          "subtitle": "如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
+          "subtitle": "如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 會點呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
           "set": {
             "phase": "line",
             "lineKind": "slope",
@@ -915,11 +915,11 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 44.232,
+      "durationSec": 44.04,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 16.906,
+          "tEnd": 17.051,
           "cueLabel": "直徑對 90°",
           "subtitle": "將條直徑轉正去 [[B(6, 0)]] 同 [[C(0, 8)]]——記住兩端係空心唔包架！無論 [[P]] 點郁，夾角永遠係 [[90°]]，最後停落 [[A(0, 0)]]！",
           "set": {
@@ -942,8 +942,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 16.906,
-          "tEnd": 31.618,
+          "tStart": 17.051,
+          "tEnd": 31.757,
           "cueLabel": "6-8-10 外接圓",
           "subtitle": "一停落 [[A(0, 0)]]，就砌出經典 [[6–8–10]] 直角三角形！斜邊 [[BC = 10]] 就係主角[[外接圓]]直徑，所以圓心喺 [[O(3, 4)]]、半徑 [[R = 5]]。",
           "set": {
@@ -963,10 +963,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 31.618,
-          "tEnd": 44.232,
+          "tStart": 31.757,
+          "tEnd": 44.04,
           "cueLabel": "三切線出內圓",
-          "subtitle": "再望入三角形裡面：搵到內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
+          "subtitle": "再望入三角形裡面：標出內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
           "set": {
             "phase": "incircle",
             "rtB": 6,
@@ -987,11 +987,11 @@ export const TOUR_TIMELINES = {
       ]
     },
     "en": {
-      "durationSec": 44.136,
+      "durationSec": 42.384,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 15.011,
+          "tEnd": 15.639,
           "cueLabel": "Diameter 90°",
           "subtitle": "Turn that diameter to [[B(6, 0)]] and [[C(0, 8)]] — remember the hollow endpoints are excluded! As [[P]] glides around, the angle stays [[90°]] all the way to [[A(0, 0)]].",
           "set": {
@@ -1014,8 +1014,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 15.011,
-          "tEnd": 30.442,
+          "tStart": 15.639,
+          "tEnd": 28.993,
           "cueLabel": "6-8-10 Circumcircle",
           "subtitle": "Landing at [[A(0, 0)]] builds the classic [[6–8–10]] right triangle! Hypotenuse [[BC = 10]] is our [[circumcircle]] diameter, giving centre [[O(3, 4)]] and [[R = 5]].",
           "set": {
@@ -1035,10 +1035,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 30.442,
-          "tEnd": 44.136,
+          "tStart": 28.993,
+          "tEnd": 42.384,
           "cueLabel": "3 Tangents → Incircle",
-          "subtitle": "Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[incircle]] of radius [[r = 2]]!",
+          "subtitle": "Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[inscribed circle]] (incircle) of radius [[r = 2]]!",
           "set": {
             "phase": "incircle",
             "rtB": 6,
@@ -1074,13 +1074,13 @@ export const TOUR_TIMELINES = {
       }
     },
     "zh": {
-      "durationSec": 38.16,
+      "durationSec": 43.08,
       "cues": [
         {
           "tStart": 0,
-          "tEnd": 12.21,
+          "tEnd": 15.052,
           "cueLabel": "四心齊集",
-          "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線搵出重心 [[G]]、三條高搵出垂心 [[H]]——三角形[[四心]]正式齊集！",
+          "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線標出重心 [[G]]、三條垂直高線標出垂心 [[H]]——三角形[[四心]]正式齊集！",
           "set": {
             "phase": "free",
             "ax": 0,
@@ -1102,8 +1102,8 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 12.21,
-          "tEnd": 22.923,
+          "tStart": 15.052,
+          "tEnd": 26.518,
           "cueLabel": "連成歐拉線",
           "subtitle": "最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！",
           "set": {
@@ -1130,10 +1130,10 @@ export const TOUR_TIMELINES = {
           }
         },
         {
-          "tStart": 22.923,
-          "tEnd": 38.16,
+          "tStart": 26.518,
+          "tEnd": 43.08,
           "cueLabel": "鈍角破框反轉",
-          "subtitle": "最後睇埋必考陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
+          "subtitle": "最後睇埋經典考試陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
           "set": {
             "phase": "free",
             "ax": 0,

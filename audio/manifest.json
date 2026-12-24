@@ -1,7 +1,7 @@
 {
   "version": "5.11",
   "model": "speech-2.8-hd",
-  "generatedAt": "2026-12-24T09:05:09.183758+00:00",
+  "generatedAt": "2026-12-24T09:48:11.371856+00:00",
   "targetLufs": -20.5,
   "sampleRate": 48000,
   "bitrateKbps": 128,
@@ -33,20 +33,20 @@
       "outFile": "audio/tour_zh/00-s0.mp3",
       "title": "第 1 章：點與圓心",
       "academic": "由一點 A(0,0) 與距離 PA = r 掃描成圓，放大半徑至 5 後平移圓心至 (3,4) 得到主角圓。",
-      "subtitle": "我哋由一點 [[A(0, 0)]] 開始，再加多一點 [[P(3, 0)]]，連埋佢哋，距離就係 [[PA = 3]]。 跟住按實圓心 [[A(0, 0)]]，保持 [[PA = 3]] 唔變，逆時針轉足一個圈——一個圓就係咁畫出嚟喇！ 試下唔郁圓心，淨係將半徑由 [[3]] 拉大到 [[5]]。對比入面個舊虛線圓，成個圓就一齊放大咗！ 最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記實呢隻主角圓，佢會陪我哋行到尾！",
-      "textHash": "7beb405489d91622a5761f5287a984b5c1cc564e17dc18e84eba726d06e44ff5",
+      "subtitle": "我哋由一點 [[A(0, 0)]] 開始，再加多一點 [[P(3, 0)]]，連埋佢哋，距離就係 [[PA = 3]]。 跟住按實圓心 [[A(0, 0)]]，保持 [[PA = 3]] 唔變，逆時針轉足一個圈——一個圓就係咁畫出嚟喇！ 試下唔郁圓心，淨係將半徑由 [[3]] 拉大到 [[5]]。對比入面個舊虛線圓，成個圓就一齊放大咗！ 最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記住呢隻主角圓，佢會陪我哋行到尾！",
+      "textHash": "1b4c9e423a6fd882593969d06c010ec4e69fb4cfda1f9e39a36d050dc7ba0733",
       "voiceId": "Cantonese_ProfessionalHost（F)",
       "speed": 1.02,
       "languageBoost": "Chinese,Yue",
-      "frames": 1671,
+      "frames": 1691,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 40.104,
-      "lufs": -20.49,
-      "peakDbfs": -2.54,
-      "sizeBytes": 641664,
-      "sha256": "8f11cf456e463be32a595ae8876ac59cb2fb691c29202c547a5b9001d90c1a75",
+      "durationSec": 40.584,
+      "lufs": -20.48,
+      "peakDbfs": -2.83,
+      "sizeBytes": 649344,
+      "sha256": "b512e3d124aa78bb1062c3cc8f3f63de42bb7aeed8ac55a0e5d7559de51195a6",
       "cuesTiming": [
         {
           "cueIdx": 0,
@@ -59,7 +59,7 @@
             "P A 等於三"
           ],
           "tStart": 0.0,
-          "tEnd": 11.406
+          "tEnd": 11.491
         },
         {
           "cueIdx": 1,
@@ -71,8 +71,8 @@
             "圓心 A",
             "逆時針"
           ],
-          "tStart": 11.406,
-          "tEnd": 19.82
+          "tStart": 11.491,
+          "tEnd": 19.983
         },
         {
           "cueIdx": 2,
@@ -84,22 +84,23 @@
             "半徑",
             "虛線舊圓"
           ],
-          "tStart": 19.82,
-          "tEnd": 28.903
+          "tStart": 19.983,
+          "tEnd": 28.993
         },
         {
           "cueIdx": 3,
           "cueCode": "1-4",
           "cueLabel": "平移圓心",
-          "subtitle": "最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記實呢隻主角圓，佢會陪我哋行到尾！",
-          "ttsInput": "最後固定半徑係五。將圓心搬去三，四。你睇下，個圓周剛好掂到原點，零，零。記實呢隻主角圓呀，佢會陪我哋行到最尾。",
+          "subtitle": "最後固定半徑 [[r = 5]]，將圓心搬去 [[(3, 4)]]！你睇下，圓周剛好掂到原點 [[(0, 0)]]。記住呢隻主角圓，佢會陪我哋行到尾！",
+          "ttsInput": "最後固定半徑係五。將圓心搬去三，四。你睇下，個圓周剛好掂到原點，零，零。記住呢隻主角圓呀，佢會陪我哋行到最尾。",
           "riskTerms": [
             "圓周",
             "原點",
+            "記住",
             "主角圓"
           ],
-          "tStart": 28.903,
-          "tEnd": 40.104
+          "tStart": 28.993,
+          "tEnd": 40.584
         }
       ]
     },
@@ -186,48 +187,49 @@
       "outFile": "audio/tour_zh/01-s1.mp3",
       "title": "第 2 章：多一點連線",
       "academic": "於主角圓上取 A(6,0) 與 B(0,8)，距離為 10，中點 M(3,4) 恰好重合圓心 O，並延伸成直線一般式 4x + 3y − 24 = 0。",
-      "subtitle": "承接返啱啱隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。橫行 6、上行 8，連起嚟剛好長 [[10]]。 再搵下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！ 如果將呢條線兩邊無限拉長，佢就變咗一條直線，一般式係 [[4x + 3y − 24 = 0]]，斜率係 [[−4/3]]。",
-      "textHash": "51ef52577b83e20bd3e30af7475b40701bfb361afea1162016c1e5300a662bff",
+      "subtitle": "接住上一站隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。打橫相隔 6、打直相隔 8，連起嚟剛好長 [[10]]。 而家睇下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！ 如果將呢條線兩邊無限拉長，佢就變咗一條直線，一般式係 [[4x + 3y − 24 = 0]]，斜率係 [[−4/3]]。",
+      "textHash": "5a3e66dce0c17b580a0b75cb7836a68b709c7576d4c52b119130dab2ab5c25fe",
       "voiceId": "Cantonese_ProfessionalHost（F)",
       "speed": 1.02,
       "languageBoost": "Chinese,Yue",
-      "frames": 1534,
+      "frames": 1517,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 36.816,
-      "lufs": -20.54,
-      "peakDbfs": -2.92,
-      "sizeBytes": 589056,
-      "sha256": "5e93478e62de714d0adb4e5f61f8dea5ca73b8e3ebd4f5ec64fcbf9b183344fa",
+      "durationSec": 36.408,
+      "lufs": -20.46,
+      "peakDbfs": -3.3,
+      "sizeBytes": 582528,
+      "sha256": "8ec4ff19b38764b1df3dd35679f61217a97c1919c5795af9678423aebccf3f98",
       "cuesTiming": [
         {
           "cueIdx": 0,
           "cueCode": "2-1",
           "cueLabel": "圓上取兩點",
-          "subtitle": "承接返啱啱隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。橫行 6、上行 8，連起嚟剛好長 [[10]]。",
-          "ttsInput": "承接返啱啱隻主角圓。我哋喺個圓上面擺兩點。點 A 係六，零，點 B 係零，八。橫行六，上行八。連起嚟呢條線，長度剛好係十。",
+          "subtitle": "接住上一站隻主角圓，我哋喺圓上面擺兩點：[[A(6, 0)]] 同 [[B(0, 8)]]。打橫相隔 6、打直相隔 8，連起嚟剛好長 [[10]]。",
+          "ttsInput": "接住上一站隻主角圓。我哋喺圓上面擺兩點。點 A 係六，零，點 B 係零，八。打橫相隔六，打直相隔八。連起嚟呢條線，長度剛好係十。",
           "riskTerms": [
             "點 A",
             "點 B",
-            "橫行六"
+            "打橫相隔六",
+            "打直相隔八"
           ],
           "tStart": 0.0,
-          "tEnd": 13.347
+          "tEnd": 13.073
         },
         {
           "cueIdx": 1,
           "cueCode": "2-2",
           "cueLabel": "中點撞圓心",
-          "subtitle": "再搵下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！",
-          "ttsInput": "再搵下點 A 同點 B 正中間嘅中點 M，三，四。咦，你有冇發現。佢正正落喺上一站嘅圓心 O 上面。即係話，線段 A B 其實係一條直徑嚟架。",
+          "subtitle": "而家睇下 [[A]] 同 [[B]] 正中間嘅中點 [[M(3, 4)]]——咦？佢正正落喺第 1 站個主角圓心 [[O(3, 4)]] 上面！即係 [[AB]] 其實係直徑！",
+          "ttsInput": "而家睇下點 A 同點 B。正中間嘅中點 M，係三，四。咦，你有冇發現。佢正正落喺上一站嘅圓心 O 上面。即係話，線段 A B 其實係一條直徑嚟架。",
           "riskTerms": [
             "中點 M",
             "圓心 O",
             "直徑"
           ],
-          "tStart": 13.347,
-          "tEnd": 26.268
+          "tStart": 13.073,
+          "tEnd": 26.213
         },
         {
           "cueIdx": 2,
@@ -240,8 +242,8 @@
             "斜率",
             "負三分之四"
           ],
-          "tStart": 26.268,
-          "tEnd": 36.816
+          "tStart": 26.213,
+          "tEnd": 36.408
         }
       ]
     },
@@ -568,20 +570,20 @@
       "outFile": "audio/tour_zh/04-s4.mp3",
       "title": "第 5 章：圓方程與相切",
       "academic": "由標準式 (x−3)² + (y−4)² = 25 展開至一般式 x² + y² − 6x − 8y = 0；比較圓心距 d 與 r 判別相切（Δ = 0）與割線直徑（Δ > 0）。",
-      "subtitle": "拎啱啱嗰段 [[d = 5]] 做半徑掃一圈，主角圓又返嚟喇！標準式係 [[(x − 3)² + (y − 4)² = 25]]，展開就係 [[x² + y² − 6x − 8y = 0]]。 而家將直線 [[3x + 4y = c]] 由圓外面慢慢推入去。一掂到 [[F(0, 0)]] 就停——圓心距離 [[d = r = 5]]，啱啱好 [[90°]] 相切，[[Δ = 0]]！ 如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
-      "textHash": "ccce9f4e11bd2e970c77a76c845ed8bfeddbbdbfd16c553002aedff44edb0cd3",
+      "subtitle": "拎啱啱嗰段 [[d = 5]] 做半徑掃一圈，主角圓又返嚟喇！標準式係 [[(x − 3)² + (y − 4)² = 25]]，展開就係 [[x² + y² − 6x − 8y = 0]]。 而家將直線 [[3x + 4y = c]] 由圓外面慢慢推入去。一掂到 [[F(0, 0)]] 就停——圓心距離 [[d = r = 5]]，啱啱好 [[90°]] 相切，[[Δ = 0]]！ 如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 會點呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
+      "textHash": "407dd1cd9a5786c55526a22d19a4e0de0126a269ac6925135e48290d61265fa2",
       "voiceId": "Cantonese_ProfessionalHost（F)",
       "speed": 1.02,
       "languageBoost": "Chinese,Yue",
-      "frames": 1795,
+      "frames": 1839,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 43.08,
-      "lufs": -20.5,
-      "peakDbfs": -2.63,
-      "sizeBytes": 689280,
-      "sha256": "286c5231155f5fe2c242da30d0604700b7a4e58ed19d3714bd28551e59ddc242",
+      "durationSec": 44.136,
+      "lufs": -20.46,
+      "peakDbfs": -2.35,
+      "sizeBytes": 706176,
+      "sha256": "5cb62cc22a1b05af1007d829f53f934b0689d6c40076ce305b9b584dc53b0354",
       "cuesTiming": [
         {
           "cueIdx": 0,
@@ -594,7 +596,7 @@
             "x 平方加 y 平方"
           ],
           "tStart": 0.0,
-          "tEnd": 17.687
+          "tEnd": 17.776
         },
         {
           "cueIdx": 1,
@@ -606,21 +608,22 @@
             "常數 c",
             "判別式 Delta"
           ],
-          "tStart": 17.687,
-          "tEnd": 31.433
+          "tStart": 17.776,
+          "tEnd": 32.219
         },
         {
           "cueIdx": 2,
           "cueCode": "5-3",
           "cueLabel": "切線變直徑",
-          "subtitle": "如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
-          "ttsInput": "如果唔停，繼續推入去穿過圓心 O 呢。原本一個切點，會即刻拆開變做兩個交點，Delta 大過零。呢條線，就變成隻圓嘅直徑喇。",
+          "subtitle": "如果唔停、繼續推入去穿過圓心 [[O(3, 4)]] 會點呢？一個切點會即刻拆開變兩個交點（[[Δ > 0]]），條線就變成呢隻圓嘅[[直徑]]！",
+          "ttsInput": "如果唔停，繼續推入去，穿過圓心，點 O，會點呢。原本一個切點，會即刻拆開變做兩個交點，Delta 大過零。呢條線，就變成隻圓嘅直徑喇。",
           "riskTerms": [
+            "圓心，點 O",
             "切點",
             "Delta 大過零"
           ],
-          "tStart": 31.433,
-          "tEnd": 43.08
+          "tStart": 32.219,
+          "tEnd": 44.136
         }
       ]
     },
@@ -693,20 +696,20 @@
       "outFile": "audio/tour_zh/05-s5.mp3",
       "title": "第 6 章：直徑出內圓",
       "academic": "直徑 BC 所對圓周角為 90°（不含端點 B, C）；停於 A(0,0) 得 6–8–10 直角三角形外接圓 O(3,4), R=5 及內切圓 I(2,2), r=2。",
-      "subtitle": "將條直徑轉正去 [[B(6, 0)]] 同 [[C(0, 8)]]——記住兩端係空心唔包架！無論 [[P]] 點郁，夾角永遠係 [[90°]]，最後停落 [[A(0, 0)]]！ 一停落 [[A(0, 0)]]，就砌出經典 [[6–8–10]] 直角三角形！斜邊 [[BC = 10]] 就係主角[[外接圓]]直徑，所以圓心喺 [[O(3, 4)]]、半徑 [[R = 5]]。 再望入三角形裡面：搵到內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
-      "textHash": "ce8cf33be332dcd9bf96dfdac886bd3a99144d61d93577990442941ebd978c3f",
+      "subtitle": "將條直徑轉正去 [[B(6, 0)]] 同 [[C(0, 8)]]——記住兩端係空心唔包架！無論 [[P]] 點郁，夾角永遠係 [[90°]]，最後停落 [[A(0, 0)]]！ 一停落 [[A(0, 0)]]，就砌出經典 [[6–8–10]] 直角三角形！斜邊 [[BC = 10]] 就係主角[[外接圓]]直徑，所以圓心喺 [[O(3, 4)]]、半徑 [[R = 5]]。 再望入三角形裡面：標出內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
+      "textHash": "9d41f0bbe974a344bb201f40be866fa15c491fa3ca88974267da7727fda9f59d",
       "voiceId": "Cantonese_ProfessionalHost（F)",
       "speed": 1.02,
       "languageBoost": "Chinese,Yue",
-      "frames": 1843,
+      "frames": 1835,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 44.232,
-      "lufs": -20.51,
-      "peakDbfs": -2.2,
-      "sizeBytes": 707712,
-      "sha256": "97f3576b7f537db829ac62032b41a4d74fb9dc15fdc1287d3381fda3b8d26f7a",
+      "durationSec": 44.04,
+      "lufs": -20.53,
+      "peakDbfs": -2.09,
+      "sizeBytes": 704640,
+      "sha256": "6dc925216a28536820851fa301afc811306301df8c7c608818e68877454eb9fc",
       "cuesTiming": [
         {
           "cueIdx": 0,
@@ -719,7 +722,7 @@
             "空心"
           ],
           "tStart": 0.0,
-          "tEnd": 16.906
+          "tEnd": 17.051
         },
         {
           "cueIdx": 1,
@@ -731,21 +734,21 @@
             "斜邊 B C",
             "外接圓"
           ],
-          "tStart": 16.906,
-          "tEnd": 31.618
+          "tStart": 17.051,
+          "tEnd": 31.757
         },
         {
           "cueIdx": 2,
           "cueCode": "6-3",
           "cueLabel": "三切線出內圓",
-          "subtitle": "再望入三角形裡面：搵到內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
-          "ttsInput": "再望入三角形裡面。搵到內心 I，二，二。向三條邊畫出三條垂直半徑。就可以充起一個內切圓，啱啱好貼齊三條邊，半徑係二。",
+          "subtitle": "再望入三角形裡面：標出內心 [[I(2, 2)]]，向三條邊畫出三條垂直半徑，就可以充起一個貼齊三邊嘅[[內切圓 r = 2]]！",
+          "ttsInput": "再望入三角形裡面。標出內心，I，二，二。向三條邊畫出三條垂直半徑。就可以充起一個內切圓，啱啱好貼齊三條邊，半徑係二。",
           "riskTerms": [
-            "內心 I",
+            "標出內心，I",
             "內切圓"
           ],
-          "tStart": 31.618,
-          "tEnd": 44.232
+          "tStart": 31.757,
+          "tEnd": 44.04
         }
       ]
     },
@@ -757,20 +760,20 @@
       "outFile": "audio/tour_en/05-s5.mp3",
       "title": "Chapter 6: Diameter & Incircle",
       "academic": "Diameter BC subtends 90° excluding endpoints B, C; docking at A(0,0) forms a 6–8–10 right triangle with circumcircle O(3,4), R=5 and incircle I(2,2), r=2.",
-      "subtitle": "Turn that diameter to [[B(6, 0)]] and [[C(0, 8)]] — remember the hollow endpoints are excluded! As [[P]] glides around, the angle stays [[90°]] all the way to [[A(0, 0)]]. Landing at [[A(0, 0)]] builds the classic [[6–8–10]] right triangle! Hypotenuse [[BC = 10]] is our [[circumcircle]] diameter, giving centre [[O(3, 4)]] and [[R = 5]]. Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[incircle]] of radius [[r = 2]]!",
-      "textHash": "05df274f7601de472a6a48bba77f336b25121297b927b4c713773d424791e0d6",
+      "subtitle": "Turn that diameter to [[B(6, 0)]] and [[C(0, 8)]] — remember the hollow endpoints are excluded! As [[P]] glides around, the angle stays [[90°]] all the way to [[A(0, 0)]]. Landing at [[A(0, 0)]] builds the classic [[6–8–10]] right triangle! Hypotenuse [[BC = 10]] is our [[circumcircle]] diameter, giving centre [[O(3, 4)]] and [[R = 5]]. Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[inscribed circle]] (incircle) of radius [[r = 2]]!",
+      "textHash": "26dadb3f36e4fcc363c349d1a4248e094de2881ccdd7eb7ad58645d6cac631c2",
       "voiceId": "English_WiseScholar",
       "speed": 1.0,
       "languageBoost": "English",
-      "frames": 1839,
+      "frames": 1766,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 44.136,
-      "lufs": -20.44,
-      "peakDbfs": -2.24,
-      "sizeBytes": 706176,
-      "sha256": "231c2328fa360a87c15a356c2584d6c47d1bb77aef130af6661dcdef218a45af",
+      "durationSec": 42.384,
+      "lufs": -20.5,
+      "peakDbfs": -2.14,
+      "sizeBytes": 678144,
+      "sha256": "29a962c421a9617e5d666cd7d56752835b957becb75a67b1e1cea33188c2e00d",
       "cuesTiming": [
         {
           "cueIdx": 0,
@@ -782,7 +785,7 @@
             "hollow endpoints"
           ],
           "tStart": 0.0,
-          "tEnd": 15.011
+          "tEnd": 15.639
         },
         {
           "cueIdx": 1,
@@ -793,21 +796,21 @@
           "riskTerms": [
             "circumcircle"
           ],
-          "tStart": 15.011,
-          "tEnd": 30.442
+          "tStart": 15.639,
+          "tEnd": 28.993
         },
         {
           "cueIdx": 2,
           "cueCode": "6-3",
           "cueLabel": "3 Tangents → Incircle",
-          "subtitle": "Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[incircle]] of radius [[r = 2]]!",
-          "ttsInput": "Now look inside the triangle. Spot the incentre I at two, two, drop three perpendicular radii to the sides, and inflate the incircle of radius two, touching all three edges neatly.",
+          "subtitle": "Now look inside the triangle: spot incentre [[I(2, 2)]], drop three perpendicular radii to the sides, and inflate the [[inscribed circle]] (incircle) of radius [[r = 2]]!",
+          "ttsInput": "Now look inside the triangle. Spot the incentre I at two, two, drop three perpendicular radii to the sides, and inflate the inscribed circle of radius two, touching all three edges neatly.",
           "riskTerms": [
             "incentre I",
-            "incircle"
+            "inscribed circle"
           ],
-          "tStart": 30.442,
-          "tEnd": 44.136
+          "tStart": 28.993,
+          "tEnd": 42.384
         }
       ]
     },
@@ -819,61 +822,63 @@
       "outFile": "audio/tour_zh/06-s6.mp3",
       "title": "第 7 章・大結局：四心大匯聚",
       "academic": "外心 O、內心 I、重心 G、垂心 H 匯聚；H–G–O 共線構成 2:1 歐拉線，鈍角三角形時 O 與 H 均位於形外。",
-      "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線搵出重心 [[G]]、三條高搵出垂心 [[H]]——三角形[[四心]]正式齊集！ 最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！ 最後睇埋必考陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
-      "textHash": "78ba4ff3f85ba74b8a02ac4186c3c236859a750e69198d46686afa67d3bf7f51",
+      "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線標出重心 [[G]]、三條垂直高線標出垂心 [[H]]——三角形[[四心]]正式齊集！ 最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！ 最後睇埋經典考試陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
+      "textHash": "5a404b2c947ba19e08d3db4ed04583ebf6894c1f46fcc46c3d30af25985b2d90",
       "voiceId": "Cantonese_ProfessionalHost（F)",
       "speed": 1.02,
       "languageBoost": "Chinese,Yue",
-      "frames": 1590,
+      "frames": 1795,
       "sampleRate": 48000,
       "bitrateKbps": 128,
       "channels": 1,
-      "durationSec": 38.16,
-      "lufs": -20.49,
-      "peakDbfs": -2.16,
-      "sizeBytes": 610560,
-      "sha256": "ea7e846e991a8b78e88748a372c5a50e7ab2b1cc8f76d505f86fa01c31f448cf",
+      "durationSec": 43.08,
+      "lufs": -20.53,
+      "peakDbfs": -1.58,
+      "sizeBytes": 689280,
+      "sha256": "66bb52b4d988e3d91b71802e401d307f10ac2b6ba6d89f862904692fe86b613c",
       "cuesTiming": [
         {
           "cueIdx": 0,
           "cueCode": "7-1",
           "cueLabel": "四心齊集",
-          "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線搵出重心 [[G]]、三條高搵出垂心 [[H]]——三角形[[四心]]正式齊集！",
-          "ttsInput": "嚟到大結局喇。保留上一站嘅外心 O 同內心 I。再畫三條中線搵出重心 G，畫三條高搵出垂心 H。三角形四心，正式齊集。",
+          "subtitle": "嚟到大結局！保留上一站嘅外心 [[O]] 同內心 [[I]]，再畫三條中線標出重心 [[G]]、三條垂直高線標出垂心 [[H]]——三角形[[四心]]正式齊集！",
+          "ttsInput": "嚟到大結局喇。保留上一站嘅外心，O，同內心，I。再畫三條中線，標出重心，G。畫三條垂直高線，標出垂心，H。三角形四心，正式齊集。",
           "riskTerms": [
-            "外心 O",
-            "內心 I",
-            "重心 G",
-            "垂心 H"
+            "外心，O",
+            "內心，I",
+            "標出重心，G",
+            "標出垂心，H"
           ],
           "tStart": 0.0,
-          "tEnd": 12.21
+          "tEnd": 15.052
         },
         {
           "cueIdx": 1,
           "cueCode": "7-2",
           "cueLabel": "連成歐拉線",
           "subtitle": "最神奇嘅係望下 [[H]]、[[G]]、[[O]] 呢三點：佢哋永遠排成一直線，就係比例 [[2 : 1]] 嘅[[歐拉線]]！",
-          "ttsInput": "最神奇嘅係，你望下垂心 H，重心 G，同外心 O 呢三點。佢哋永遠排成一直線。呢條就係比例二比一嘅歐拉線。",
+          "ttsInput": "最神奇嘅係，你望下垂心，H，重心，G，同埋，外心，O，呢三點。佢哋永遠排成一直線。呢條就係比例二比一嘅歐拉線。",
           "riskTerms": [
+            "同埋，外心，O",
             "歐拉線",
             "比例二比一"
           ],
-          "tStart": 12.21,
-          "tEnd": 22.923
+          "tStart": 15.052,
+          "tEnd": 26.518
         },
         {
           "cueIdx": 2,
           "cueCode": "7-3",
           "cueLabel": "鈍角破框反轉",
-          "subtitle": "最後睇埋必考陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
-          "ttsInput": "最後睇埋必考陷阱。將頂點 C 慢慢拉成鈍角。你睇下，外心 O 同垂心 H，齊齊飛咗去三角形外面。但佢哋依然死貼住歐拉線。睇完導覽，你隨時可以自己拖拉三個頂點，慢慢試玩。",
+          "subtitle": "最後睇埋經典考試陷阱！將頂點 [[C]] 拉成鈍角——外心 [[O]] 同垂心 [[H]] 會齊齊飛出三角形外面，但依然死貼歐拉線！睇完就可以自己拖拉頂點試玩喇。",
+          "ttsInput": "最後睇埋經典考試陷阱。將頂點 C 慢慢拉成鈍角。你睇下，外心，O，同垂心，H，齊齊飛咗去三角形外面。但佢哋依然死貼住歐拉線。睇完導覽，你隨時可以自己拖拉三個頂點，慢慢試玩。",
           "riskTerms": [
+            "經典考試陷阱",
             "鈍角",
             "歐拉線"
           ],
-          "tStart": 22.923,
-          "tEnd": 38.16
+          "tStart": 26.518,
+          "tEnd": 43.08
         }
       ]
     },
