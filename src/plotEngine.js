@@ -1334,6 +1334,91 @@ export class Plot {
     return this;
   }
 
+  motionArrow(x1, y1, x2, y2, progress, color = PAL.gold, opt = {}) {
+    const t = opt.reducedMotion ? 1 : Math.max(0, Math.min(1, Number(progress) || 0));
+    if (t <= 1e-4) return this;
+    const ex = x1 + (x2 - x1) * t;
+    const ey = y1 + (y2 - y1) * t;
+    const px1 = this.X(x1);
+    const py1 = this.Y(y1);
+    const px2 = this.X(x2);
+    const py2 = this.Y(y2);
+    const pex = this.X(ex);
+    const pey = this.Y(ey);
+    const sdx = px2 - px1;
+    const sdy = py2 - py1;
+    const sLen = Math.hypot(sdx, sdy);
+    if (sLen < 2) return this;
+    const c = this.c;
+    c.save();
+    c.beginPath();
+    c.rect(this.a.x - 4, this.a.y - 4, this.a.w + 8, this.a.h + 8);
+    c.clip();
+    c.strokeStyle = color;
+    c.lineWidth = opt.w || 2.1;
+    c.lineCap = 'round';
+    c.setLineDash(opt.dash || [5, 4]);
+    c.shadowColor = color;
+    c.shadowBlur = 8;
+    c.beginPath();
+    c.moveTo(px1, py1);
+    c.lineTo(pex, pey);
+    c.stroke();
+    c.setLineDash([]);
+    if (sLen > 8 && t > 0.08) {
+      const ang = Math.atan2(sdy, sdx);
+      const headLen = opt.headLen || 10;
+      const headW = opt.headW || 5.2;
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(pex, pey);
+      c.lineTo(pex - Math.cos(ang) * headLen + Math.sin(ang) * headW, pey - Math.sin(ang) * headLen - Math.cos(ang) * headW);
+      c.lineTo(pex - Math.cos(ang) * headLen - Math.sin(ang) * headW, pey - Math.sin(ang) * headLen + Math.cos(ang) * headW);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    if (opt.label && t >= 0.45) {
+      const mx = (x1 + ex) / 2;
+      const my = (y1 + ey) / 2;
+      txt(c, opt.label, this.X(mx) + (opt.dx == null ? 0 : opt.dx), this.Y(my) + (opt.dy == null ? -14 : opt.dy), {
+        size: opt.size || 11,
+        color,
+        bold: true,
+        align: opt.align || 'center',
+        pill: true,
+        pillBg: 'rgba(10,12,18,.88)',
+        pillBorder: color,
+        clampRect: this.a,
+      });
+    }
+    return this;
+  }
+
+  popDot(wx, wy, progress, color, r = 6.5, opt = {}) {
+    const t = opt.reducedMotion ? 1 : Math.max(0, Math.min(1, Number(progress) || 0));
+    if (t <= 0.01) return this;
+    const s = t >= 1 ? 1 : (1 + 0.35 * Math.sin(t * Math.PI) * (1 - t)) * Math.min(1, t * 1.4);
+    const effOpt = t >= 0.45 ? opt : { ...opt, label: '' };
+    this.dot(wx, wy, color, Math.max(1.5, r * s), effOpt);
+    if (t < 0.95 && !opt.reducedMotion && this.isInside(wx, wy, 24)) {
+      const c = this.c;
+      c.save();
+      const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+      c.globalAlpha = Math.max(0, Math.min(1, prevA * (1 - t) * 0.65));
+      c.beginPath();
+      c.rect(this.a.x - 4, this.a.y - 4, this.a.w + 8, this.a.h + 8);
+      c.clip();
+      c.strokeStyle = color;
+      c.lineWidth = 1.9;
+      c.beginPath();
+      c.arc(this.X(wx), this.Y(wy), r + t * 18, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+    return this;
+  }
+
   isInside(wx, wy, pad = 6) {
     if (!Number.isFinite(wx) || !Number.isFinite(wy)) return false;
     const px = this.X(wx);
