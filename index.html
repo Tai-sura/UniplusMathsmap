@@ -664,8 +664,8 @@ sub { bottom: -0.24em; }
 .goaltext { font-size: 12.5px; color: #ffd98a; font-weight: 600; }
 
 .slider {
-  flex: 1 1 132px;
-  min-width: 118px;
+  flex: 1 1 118px;
+  min-width: 112px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -786,7 +786,15 @@ input[type=range]::-moz-range-track {
   color: #e4f1ff;
   border-color: var(--blue-line);
 }
-/* V5.8 Four Centres Color-Paired Multi-Select Toggle Buttons */
+/* V5.9 Four Centres Color-Paired Dual Multi-Select Groups (Pts + Lines) */
+.centre-dual-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
 .centre-seg-group {
   display: inline-flex;
   align-items: center;
@@ -794,12 +802,20 @@ input[type=range]::-moz-range-track {
   padding: 2px;
   border-radius: 10px;
 }
+.centre-grp-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c8b89d;
+  padding: 0 3px 0 6px;
+  white-space: nowrap;
+  user-select: none;
+}
 .seg.centre-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: 3px;
+  padding: 4px 6px;
   min-height: 30px;
   font-size: 11.5px;
   font-weight: 700;
@@ -813,13 +829,27 @@ input[type=range]::-moz-range-track {
   transition: background .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
 }
 .seg.centre-btn .c-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--cc, var(--gold));
   opacity: 0.72;
   flex: 0 0 auto;
   transition: opacity .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.seg.centre-btn .c-line {
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cc, var(--gold));
+  transform: rotate(-32deg);
+  opacity: 0.72;
+  flex: 0 0 auto;
+  transition: opacity .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.seg.centre-btn.on .c-line {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--cc);
 }
 .seg.centre-btn .c-name {
   font-size: 10.5px;
@@ -833,7 +863,7 @@ input[type=range]::-moz-range-track {
 .seg.centre-btn.centre-all {
   --cc: #e7d6ba;
   border-color: rgba(255, 210, 150, .28);
-  padding: 4px 7px;
+  padding: 4px 6px;
   color: #d4c2a3;
 }
 .seg.centre-btn.centre-O.on {
