@@ -2363,12 +2363,12 @@ defineTest('MAT-089', 'V5.0 √3 bisectors, locusMethod aliases & 4 LQ markingPo
   }
 });
 
-// MAT-090: V5.3 TOUR_TIMELINES define 7 speech-mode stations (22 atomic cues/lang) with contiguous cues & valid telemetry
-defineTest('MAT-090', 'V5.3 TOUR_TIMELINES define 7 speech-mode stations with 22 contiguous atomic cues & valid telemetry', () => {
+// MAT-090: V5.4 TOUR_TIMELINES define 7 speech-mode stations (22 atomic match-cut cues/lang) with contiguous cues & valid telemetry
+defineTest('MAT-090', 'V5.4 TOUR_TIMELINES define 7 speech-mode stations with 22 contiguous match-cut cues & valid telemetry', () => {
   const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
   const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
   const expectedCounts = { s0: 4, s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3 };
-  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.3 stations');
+  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.4 stations');
   for (const sc of SCENES) {
     for (const lang of ['zh', 'en']) {
       const tl = getTourTimeline(sc.id, lang);
@@ -2394,7 +2394,7 @@ defineTest('MAT-090', 'V5.3 TOUR_TIMELINES define 7 speech-mode stations with 22
       }
     }
   }
-  // V5.3 unified hero protagonist continuity: O(0,0),r=5 -> O(3,4),r=5 × right △ A(0,0), B(6,0), C(0,8)
+  // V5.4 unified hero protagonist continuity: O(0,0),r=5 -> O(3,4),r=5 × right △ A(0,0), B(6,0), C(0,8)
   assert.deepEqual(
     { h: TOUR_TIMELINES.s0.zh.cues[2].set.circH, k: TOUR_TIMELINES.s0.zh.cues[2].set.circK, r: TOUR_TIMELINES.s0.zh.cues[2].set.circR },
     { h: 0, k: 0, r: 5 },
@@ -2410,10 +2410,31 @@ defineTest('MAT-090', 'V5.3 TOUR_TIMELINES define 7 speech-mode stations with 22
   assert.equal(Math.hypot(s1c0.x2 - s1c0.x1, s1c0.y2 - s1c0.y1), 10);
   const s2c0 = TOUR_TIMELINES.s2.zh.cues[0].set;
   assert.deepEqual({ mode: s2c0.mode, ax: s2c0.locusAx, ay: s2c0.locusAy, bx: s2c0.locusBx, by: s2c0.locusBy }, { mode: 'bisector', ax: 6, ay: 0, bx: 0, by: 8 });
+  // s3 Match-Cut: origin intersection (0,0) + foot O(3,4) -> 3x+4y=0 at F(0,0), d=5
+  const s3c0 = TOUR_TIMELINES.s3.zh.cues[0].set;
+  const s3c1 = TOUR_TIMELINES.s3.zh.cues[1].set;
+  const s3c2 = TOUR_TIMELINES.s3.zh.cues[2].set;
+  assert.deepEqual({ c1: s3c0.c1, c2: s3c0.c2 }, { c1: 0, c2: 0 });
+  assert.deepEqual({ c1: s3c1.c1, c2: s3c1.c2 }, { c1: 0, c2: 0 });
+  assert.deepEqual({ phase: s3c2.phase, m1: s3c2.m1, c1: s3c2.c1, px: s3c2.px, py: s3c2.py }, { phase: 'foot', m1: -0.75, c1: 0, px: 3, py: 4 });
+  const s3Tele = SCENES[3].getTelemetry({ ...SCENES[3].init(), ...s3c2 }, 'en');
+  assert.ok(s3Tele[0].t.includes('(0, 0)') && s3Tele[1].t.includes('5'), `s3[2] telemetry must report F(0,0) and d=5, got ${JSON.stringify(s3Tele)}`);
+  // s4 Match-Cut: all 3 beats stay on Hero Circle O(3,4), r=5
   const s4c0 = TOUR_TIMELINES.s4.zh.cues[0].set;
+  const s4c1 = TOUR_TIMELINES.s4.zh.cues[1].set;
+  const s4c2 = TOUR_TIMELINES.s4.zh.cues[2].set;
   assert.deepEqual({ D: s4c0.D, E: s4c0.E, F: s4c0.F }, { D: -6, E: -8, F: 0 });
+  assert.deepEqual({ lineCx: s4c1.lineCx, lineCy: s4c1.lineCy, lineCr: s4c1.lineCr, lineM: s4c1.lineM, lineB: s4c1.lineB }, { lineCx: 3, lineCy: 4, lineCr: 5, lineM: -0.75, lineB: 0 });
+  assert.deepEqual({ lineCx: s4c2.lineCx, lineCy: s4c2.lineCy, lineCr: s4c2.lineCr, lineM: s4c2.lineM, lineB: s4c2.lineB }, { lineCx: 3, lineCy: 4, lineCr: 5, lineM: -0.75, lineB: 6.25 });
+  const s4TanTele = SCENES[4].getTelemetry({ ...SCENES[4].init(), ...s4c1 }, 'en');
+  const s4SecTele = SCENES[4].getTelemetry({ ...SCENES[4].init(), ...s4c2 }, 'en');
+  assert.ok(s4TanTele[0].t.includes('Tangent'), `s4[1] must be exact tangent at (0,0), got ${JSON.stringify(s4TanTele)}`);
+  assert.ok(s4SecTele[0].t.includes('Secant') && s4SecTele[1].t.includes('d = 0'), `s4[2] must be diameter through O(3,4), got ${JSON.stringify(s4SecTele)}`);
+  // s5 Match-Cut: Thales diameter B(6,0)-C(0,8) docking at A(0,0)
+  const s5c0 = TOUR_TIMELINES.s5.zh.cues[0].set;
   const s5c1 = TOUR_TIMELINES.s5.zh.cues[1].set;
   const s5c2 = TOUR_TIMELINES.s5.zh.cues[2].set;
+  assert.deepEqual({ phase: s5c0.phase, ax: s5c0.locusAx, ay: s5c0.locusAy, bx: s5c0.locusBx, by: s5c0.locusBy, px: s5c0.px, py: s5c0.py }, { phase: 'thales', ax: 6, ay: 0, bx: 0, by: 8, px: 0, py: 0 });
   assert.deepEqual({ phase: s5c1.phase, rtB: s5c1.rtB, rtC: s5c1.rtC }, { phase: 'incircle', rtB: 6, rtC: 8 });
   assert.deepEqual({ phase: s5c2.phase, rtB: s5c2.rtB, rtC: s5c2.rtC }, { phase: 'incircle', rtB: 6, rtC: 8 });
   const s6c0 = TOUR_TIMELINES.s6.zh.cues[0].set;
@@ -2502,8 +2523,8 @@ defineTest('MAT-092', 'analyzeRightTriangleCircles computes exact (6,8,10) & (3,
   assert.equal(analyzeRightTriangleCircles(0, 5).valid, false);
 });
 
-// MAT-093: V5.3 Atomic Storyboard contracts (chapterCard, cueLabel, tween+tweenDelay, heroGhost, tutorStage, spotlight)
-defineTest('MAT-093', 'V5.3 Tour Storyboard has 44 bilingual cue entries, cueLabels, delayed tweens, heroGhost flags & zero CJK in EN', () => {
+// MAT-093: V5.4 Match-Cut Storyboard contracts (chapterCard, cueLabel, tween+tweenDelay, heroGhost, tutorStage, spotlight)
+defineTest('MAT-093', 'V5.4 Tour Storyboard has 44 bilingual cue entries, cueLabels, delayed tweens, heroGhost flags & zero CJK in EN', () => {
   const cjkRe = /[\u4e00-\u9fff]/;
   const ids = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
   const expectedCounts = { s0: 4, s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3 };
@@ -2522,7 +2543,7 @@ defineTest('MAT-093', 'V5.3 Tour Storyboard has 44 bilingual cue entries, cueLab
       assert.ok(Number.isFinite(cue.tweenDelay) && cue.tweenDelay > 0, `${id}.${lng}[${ci}] invalid tweenDelay`);
     }
   }
-  for (const [id, ci] of [['s1', 0], ['s2', 0], ['s4', 0], ['s5', 1], ['s6', 0]]) {
+  for (const [id, ci] of [['s1', 0], ['s2', 0], ['s3', 2], ['s4', 0], ['s4', 1], ['s4', 2], ['s5', 0], ['s5', 1], ['s6', 0]]) {
     assert.equal(TOUR_TIMELINES[id].zh.cues[ci].heroGhost, true, `${id}[${ci}] missing heroGhost`);
   }
   const validStages = new Set(['fly-in', 'hop', 'pop-in', 'eureka']);

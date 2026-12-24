@@ -39,6 +39,21 @@ function heroGhostLabel(lang) {
   return lang === 'en' ? 'Hero ○ O(3,4), r=5' : '主角圓 O(3,4), r=5';
 }
 
+const S0_ORIGIN_CAM = { x0: -6, x1: 8, y0: -5.5, y1: 7.5 };
+const HERO_CAM = { x0: -4, x1: 10, y0: -3, y1: 10 };
+const ORIGIN_CAM = { x0: -6, x1: 7, y0: -5, y1: 6 };
+const OBTUSE_CAM = { x0: -5, x1: 9.5, y0: -6, y1: 10.5 };
+
+function lerpCam(a, b, t) {
+  const u = Math.max(0, Math.min(1, Number(t) || 0));
+  return {
+    x0: a.x0 + (b.x0 - a.x0) * u,
+    x1: a.x1 + (b.x1 - a.x1) * u,
+    y0: a.y0 + (b.y0 - a.y0) * u,
+    y1: a.y1 + (b.y1 - a.y1) * u,
+  };
+}
+
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   if (attrs) {
@@ -320,8 +335,11 @@ const S0 = {
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
 
     if (inTour) {
-      const p = new Plot(c, W, H, -5, 10, -4, 10, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-      p.grid(15, 14);
+      const cam = cueIdx >= 3
+        ? lerpCam(S0_ORIGIN_CAM, HERO_CAM, Math.max(0, Math.min(1, h / 3)))
+        : S0_ORIGIN_CAM;
+      const p = new Plot(c, W, H, cam.x0, cam.x1, cam.y0, cam.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      p.grid(14, 13);
       p.axes({ label: true });
 
       let dragPx = st.px ?? h + r;
@@ -618,18 +636,41 @@ const S1 = {
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
     const b1 = S1.getContentBounds(st);
     const p = inTour
-      ? new Plot(c, W, H, -4, 10, -3, 10, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
+      ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
       : new Plot(c, W, H, Math.min(-6, b1.x0), Math.max(7, b1.x1), Math.min(-5, b1.y0), Math.max(6, b1.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
     p.grid(14, 13);
     p.axes({ label: true });
 
     if (inTour) {
-      p.heroGhostCircle(3, 4, 5, {
-        alpha: 0.28,
-        markOrigin: true,
-        label: heroGhostLabel(api.lang),
-        clock: api.clock,
-      });
+      if (cueIdx === 0) {
+        const ghostFade = tourReveal(api, 0.04, 0.24);
+        const carryA = 1 - tourReveal(api, 0.02, 0.24);
+        if (ghostFade > 0.02) {
+          p.heroGhostCircle(3, 4, 5, {
+            alpha: 0.28 * ghostFade,
+            markOrigin: true,
+            label: ghostFade >= 0.8 ? heroGhostLabel(api.lang) : '',
+            clock: api.clock,
+          });
+        }
+        if (carryA > 0.02) {
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+          p.arc(3, 4, 5, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+          p.seg(3, 4, 0, 0, PAL.gold, { w: 2.6, glow: 10 });
+          p.dot(3, 4, PAL.gold, 6.5, { label: 'A(3, 4)', dx: -12, dy: -16, align: 'right', size: 12.5, bold: true });
+          p.kineticDot(0, 0, { r: 7.5, label: 'P', dx: 12, dy: -12 });
+          c.restore();
+        }
+      } else {
+        p.heroGhostCircle(3, 4, 5, {
+          alpha: 0.28,
+          markOrigin: true,
+          label: heroGhostLabel(api.lang),
+          clock: api.clock,
+        });
+      }
     }
 
     if (st.phase === 'hv') {
@@ -944,10 +985,17 @@ const S2 = {
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
     const params = getLocusParams(st);
     const b2 = S2.getContentBounds(st);
-    const x0 = inTour && mode === 'bisector' ? -4 : Math.min(-6, b2.x0);
-    const x1 = inTour && mode === 'bisector' ? 10 : Math.max(7, b2.x1);
-    const y0 = inTour && mode === 'bisector' ? -3 : Math.min(-5, b2.y0);
-    const y1 = inTour && mode === 'bisector' ? 10 : Math.max(6, b2.y1);
+    const s2Cam = inTour
+      ? (mode === 'bisector'
+        ? HERO_CAM
+        : (cueIdx === 2
+          ? lerpCam(HERO_CAM, ORIGIN_CAM, tourReveal(api, 0.0, 0.20))
+          : ORIGIN_CAM))
+      : null;
+    const x0 = s2Cam ? s2Cam.x0 : Math.min(-6, b2.x0);
+    const x1 = s2Cam ? s2Cam.x1 : Math.max(7, b2.x1);
+    const y0 = s2Cam ? s2Cam.y0 : Math.min(-5, b2.y0);
+    const y1 = s2Cam ? s2Cam.y1 : Math.max(6, b2.y1);
     const kinOn = isKineticActive(st, api);
     let drawPx = st.px;
     let drawPy = st.py;
@@ -981,7 +1029,11 @@ const S2 = {
     const res = M.evaluateLocus(mode, { x: drawPx, y: drawPy }, params);
     const linesArr = res.lines || (res.line ? [res.line] : []);
     const p = new Plot(c, W, H, x0, x1, y0, y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-    p.grid(14, 13);
+    if (inTour && mode === 'angle') {
+      p.grid(13, 11);
+    } else {
+      p.grid(14, 13);
+    }
     p.axes({ label: true });
 
     if (inTour && mode === 'bisector') {
@@ -1001,6 +1053,20 @@ const S2 = {
     if (mode === 'bisector') {
       const A = params.A;
       const B = params.B;
+      if (inTour && cueIdx === 0) {
+        const carryA = 1 - tourReveal(api, 0.04, 0.30);
+        if (carryA > 0.02) {
+          const prevLine = M.lineGeneralFromPoints(A, B);
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+          if (prevLine && prevLine.valid) {
+            p.generalLine(prevLine.A, prevLine.B, prevLine.C, PAL.cyan, { w: 2.6, glow: 11 });
+          }
+          p.seg(A.x, A.y, B.x, B.y, PAL.gold, { w: 2.9, glow: 11 });
+          c.restore();
+        }
+      }
       p.seg(A.x, A.y, B.x, B.y, 'rgba(255,213,138,.45)', { w: 1.8, dash: [5, 4] });
       const mx = (A.x + B.x) / 2;
       const my = (A.y + B.y) / 2;
@@ -1098,13 +1164,35 @@ const S2 = {
         p.seg(drawPx, drawPy, fx, fy, PAL.amber, { w: 1.8, dash: [4, 3] });
       });
     } else if (mode === 'angle') {
-      p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.7)', { w: 2.0 });
-      p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+      if (inTour && cueIdx === 2) {
+        const carryA = 1 - tourReveal(api, 0.0, 0.16);
+        if (carryA > 0.02) {
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+          p.heroGhostCircle(3, 4, 5, { alpha: 0.24, markOrigin: true });
+          p.seg(6, 0, 0, 8, 'rgba(255,213,138,.45)', { w: 1.8, dash: [5, 4] });
+          p.generalLine(3, -4, 7, PAL.gold, { w: 2.6, glow: 10 });
+          c.restore();
+        }
+        const refA = tourReveal(api, 0.08, 0.22);
+        if (refA > 0.02) {
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * refA));
+          p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+          p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+          c.restore();
+        }
+      } else {
+        p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+        p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+      }
       const ox = st.locusOx ?? 0;
       const oy = st.locusOy ?? 0;
       if (inTour && cueIdx === 2 && res.lines) {
-        const b1P = tourReveal(api, 0.20, 0.50);
-        const b2P = tourReveal(api, 0.50, 0.78);
+        const b1P = tourReveal(api, 0.22, 0.52);
+        const b2P = tourReveal(api, 0.52, 0.80);
         const drawSymBisector = (ln, prog) => {
           if (prog <= 0.01) return;
           if (prog >= 0.96) {
@@ -1348,8 +1436,17 @@ const S3 = {
     S3._st = st;
     const inTour = Boolean(api && api.tourMode);
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
-    const p = new Plot(c, W, H, -6, 7, -5, 6, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-    p.grid(13, 11);
+    const s3Cam = inTour
+      ? (st.phase === 'foot'
+        ? lerpCam(ORIGIN_CAM, HERO_CAM, tourReveal(api, 0.0, 0.24))
+        : ORIGIN_CAM)
+      : ORIGIN_CAM;
+    const p = new Plot(c, W, H, s3Cam.x0, s3Cam.x1, s3Cam.y0, s3Cam.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    if (inTour && st.phase === 'foot') {
+      p.grid(14, 13);
+    } else {
+      p.grid(13, 11);
+    }
     p.axes({ label: true });
 
     let m2Draw = st.phase === 'parallel' ? st.m1 : st.m2;
@@ -1363,34 +1460,85 @@ const S3 = {
     }
 
     const L1 = M.lineGeneralFromSlopeIntercept(st.m1, st.c1);
-    p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 2.7, glow: 11 });
+    if (inTour && cueIdx === 0 && st.phase === 'perp') {
+      const carryA = 1 - tourReveal(api, 0.04, 0.28);
+      if (carryA > 0.02) {
+        const a1 = Math.PI / 6;
+        const a2 = (2 * Math.PI) / 3;
+        c.save();
+        const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+        p.generalLine(-Math.sin(a1), Math.cos(a1), 0, PAL.pink, { w: 2.6, glow: 10 });
+        p.generalLine(-Math.sin(a2), Math.cos(a2), 0, PAL.pink, { w: 2.6, glow: 10 });
+        p.rightAngle(0, 0, { x: Math.cos(a1), y: Math.sin(a1) }, { x: Math.cos(a2), y: Math.sin(a2) }, PAL.green, 0.42);
+        c.restore();
+      }
+      const l1A = tourReveal(api, 0.04, 0.22);
+      if (l1A > 0.02) {
+        c.save();
+        const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, prevA * l1A));
+        p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 2.7, glow: 11 });
+        c.restore();
+      }
+    } else if (inTour && st.phase === 'foot') {
+      const carryA = 1 - tourReveal(api, 0.0, 0.18);
+      if (carryA > 0.02) {
+        const prev1 = M.lineGeneralFromSlopeIntercept(0.5, 0);
+        const prev2 = M.lineGeneralFromSlopeIntercept(-2, 0);
+        c.save();
+        const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+        p.generalLine(prev1.A, prev1.B, prev1.C, PAL.cyan, { w: 2.4, glow: 8 });
+        p.generalLine(prev2.A, prev2.B, prev2.C, PAL.green, { w: 2.4, glow: 8 });
+        p.rightAngle(0, 0, { x: 1, y: 0.5 }, { x: 1, y: -2 }, PAL.green, 0.42);
+        c.restore();
+      }
+      const l1A = tourReveal(api, 0.04, 0.20);
+      if (l1A > 0.02) {
+        c.save();
+        const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, prevA * l1A));
+        p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 2.7, glow: 11 });
+        c.restore();
+      }
+    } else {
+      p.generalLine(L1.A, L1.B, L1.C, PAL.cyan, { w: 2.7, glow: 11 });
+    }
 
     if (st.phase === 'foot') {
       const nrm = Math.hypot(L1.A, L1.B) || 1;
       const sd = (L1.A * st.px + L1.B * st.py + L1.C) / nrm;
       const fx = st.px - (sd * L1.A) / nrm;
       const fy = st.py - (sd * L1.B) / nrm;
-      const pPop = inTour ? tourReveal(api, 0.02, 0.22) : 1;
-      const dropP = inTour ? tourReveal(api, 0.22, 0.65) : 1;
+      const pPop = inTour ? tourReveal(api, 0.14, 0.30) : 1;
+      const dropP = inTour ? tourReveal(api, 0.30, 0.68) : 1;
       if (dropP > 0.02) {
         p.progSeg(st.px, st.py, fx, fy, dropP, PAL.gold, { w: 2.6, glow: 10, tip: inTour });
       }
       if (dropP >= 0.9) {
         p.rightAngle(fx, fy, { x: -L1.B, y: L1.A }, { x: st.px - fx, y: st.py - fy }, PAL.green, 0.42);
-        p.label(`d = ${fmtN(Math.abs(sd))}`, (st.px + fx) / 2, (st.py + fy) / 2, { dx: 12, dy: 0, size: 12, color: PAL.gold, pill: true });
+        p.label(`d = ${fmtN(Math.abs(sd))}`, (st.px + fx) / 2, (st.py + fy) / 2, {
+          dx: inTour ? 22 : 12,
+          dy: inTour ? 8 : 0,
+          size: 12,
+          color: PAL.gold,
+          pill: true,
+        });
         p.dot(fx, fy, PAL.green, 6.2, { label: `F(${fmtN(fx)},${fmtN(fy)})`, dx: 10, dy: 16, size: 11.5, bold: true });
       }
       if (inTour) {
         p.spotlight(fx, fy, {
           color: PAL.gold,
-          intensity: tourReveal(api, 0.64, 0.80),
+          intensity: tourReveal(api, 0.68, 0.84),
           clock: api.clock,
           reducedMotion: api.reducedMotion,
-          badge: tourSpotBadge(api) || (api.lang === 'en' ? 'Foot F · Shortest d' : '垂足 F · 最短 d'),
-          dx: 24,
-          dy: -28,
+          badge: tourSpotBadge(api) || (api.lang === 'en' ? 'Foot F(0,0) · Shortest d = 5' : '垂足 F(0,0) · 最短 d = 5'),
+          dx: -24,
+          dy: -36,
         });
-        p.popDot(st.px, st.py, pPop, PAL.blue, 7.5, { label: 'P', dx: 12, dy: -12, bold: true, reducedMotion: api.reducedMotion });
+        const ptLbl = Math.abs(st.px - 3) < 0.05 && Math.abs(st.py - 4) < 0.05 ? 'O(3, 4)' : 'P';
+        p.popDot(st.px, st.py, pPop, PAL.gold, 7.2, { label: ptLbl, dx: 12, dy: -12, bold: true, reducedMotion: api.reducedMotion });
       } else {
         p.kineticDot(st.px, st.py, { r: 7.5, label: 'P', dx: 12, dy: -12 });
       }
@@ -1544,8 +1692,11 @@ const S4 = {
   },
   getTelemetry(st, lang) {
     if (st.phase === 'line') {
+      const cx = Number.isFinite(st.lineCx) ? st.lineCx : 0;
+      const cy = Number.isFinite(st.lineCy) ? st.lineCy : 0;
+      const cr = Number.isFinite(st.lineCr) ? st.lineCr : 5;
       const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert ?? 5) : M.lineGeneralFromSlopeIntercept(st.lineM ?? 1, st.lineB ?? 3);
-      const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+      const res = M.intersectCircleGeneralLine({ h: cx, k: cy, r: cr }, L);
       const relMap = {
         tangent: lang === 'en' ? 'Tangent (Δ = 0, d = r) ✓' : '相切（Δ = 0，d = r）✓',
         secant: lang === 'en' ? 'Secant (Δ > 0, 2 pts)' : '相交兩點（Δ > 0）',
@@ -1553,7 +1704,7 @@ const S4 = {
       };
       return [
         { t: relMap[res.relation] || '', color: res.relation === 'tangent' ? PAL.green : (res.relation === 'secant' ? PAL.cyan : PAL.pink), bold: true },
-        { t: `d = ${fmtN(res.d)} vs r = 5`, color: PAL.gold, mono: true },
+        { t: `d = ${fmtN(res.d)} vs r = ${fmtN(cr)}`, color: PAL.gold, mono: true },
         { t: st.lineKind === 'vertical' ? `x = ${fmtN(st.xVert ?? 5)}` : M.formatLinearGeneral(L.A, L.B, L.C), color: PAL.violet, mono: true },
       ];
     }
@@ -1633,22 +1784,27 @@ const S4 = {
     const inTour = Boolean(api && api.tourMode);
     const cueIdx = api && Number.isFinite(api.tourCueIdx) ? api.tourCueIdx : 0;
     if (st.phase === 'line') {
-      const p = new Plot(c, W, H, -8, 9, -7, 8, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-      p.grid(16, 14);
+      const cx = Number.isFinite(st.lineCx) ? st.lineCx : 0;
+      const cy = Number.isFinite(st.lineCy) ? st.lineCy : 0;
+      const cr = Number.isFinite(st.lineCr) ? st.lineCr : 5;
+      const cam = inTour ? HERO_CAM : { x0: -8, x1: 9, y0: -7, y1: 8 };
+      const p = new Plot(c, W, H, cam.x0, cam.x1, cam.y0, cam.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      if (inTour) p.grid(14, 13);
+      else p.grid(16, 14);
       p.axes({ label: true });
-      p.arc(0, 0, 5, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
-      p.dot(0, 0, PAL.gold, 5.5, { label: 'O(0,0)', dx: -10, dy: 16, align: 'center', size: 11.5 });
+      p.arc(cx, cy, cr, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
+      p.dot(cx, cy, PAL.gold, 5.5, { label: `O(${fmtN(cx)},${fmtN(cy)})`, dx: -10, dy: 16, align: 'center', size: 11.5 });
 
       let bDraw = st.lineB ?? 3;
-      const tanB = 5 * Math.SQRT2;
+      const tanB = inTour ? 0 : 5 * Math.SQRT2;
       if (inTour && cueIdx === 1 && st.lineKind !== 'vertical') {
         const gP = tourReveal(api, 0.08, 0.54);
-        bDraw = tanB + 2.5 * (1 - gP);
+        bDraw = (st.lineB ?? 0) - 3.0 * (1 - gP);
         S4._lastKineticPose = { valid: true, mode: 'line', lineB: bDraw };
       } else if (inTour && cueIdx === 2 && st.lineKind !== 'vertical') {
         bDraw = st.lineB ?? tanB;
         S4._lastKineticPose = null;
-        const tanL = M.lineGeneralFromSlopeIntercept(st.lineM ?? 1, tanB);
+        const tanL = M.lineGeneralFromSlopeIntercept(st.lineM ?? -0.75, tanB);
         if (tanL && tanL.valid) {
           c.save();
           const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
@@ -1668,23 +1824,23 @@ const S4 = {
       }
 
       const L = st.lineKind === 'vertical' ? M.verticalLine(st.xVert ?? 5) : M.lineGeneralFromSlopeIntercept(st.lineM ?? 1, bDraw);
-      const res = M.intersectCircleGeneralLine({ h: 0, k: 0, r: 5 }, L);
+      const res = M.intersectCircleGeneralLine({ h: cx, k: cy, r: cr }, L);
       const col = res.relation === 'tangent' ? PAL.green : (res.relation === 'secant' ? PAL.gold : PAL.pink);
       p.generalLine(L.A, L.B, L.C, col, { w: 2.6, glow: 10 });
       (res.points || []).forEach((pt, idx) => {
         p.dot(pt.x, pt.y, col, 6.2, { label: `(${fmtN(pt.x)},${fmtN(pt.y)})`, dx: idx === 0 ? 12 : -12, dy: -12, align: idx === 0 ? 'left' : 'right', size: 11 });
         if (res.relation === 'tangent') {
-          p.seg(0, 0, pt.x, pt.y, PAL.green, { w: 2.0, dash: [4, 3] });
-          p.rightAngle(pt.x, pt.y, { x: -pt.x, y: -pt.y }, { x: -L.B, y: L.A }, PAL.green, 0.55);
+          p.seg(cx, cy, pt.x, pt.y, PAL.green, { w: 2.0, dash: [4, 3] });
+          p.rightAngle(pt.x, pt.y, { x: cx - pt.x, y: cy - pt.y }, { x: -L.B, y: L.A }, PAL.green, 0.55);
           if (inTour && cueIdx === 1 && idx === 0) {
             p.spotlight(pt.x, pt.y, {
               color: PAL.green,
               intensity: 1,
               clock: api.clock,
               reducedMotion: api.reducedMotion,
-              badge: tourSpotBadge(api) || (api.lang === 'en' ? 'd = r · 90° Tangent!' : 'd = r · 90° 相切！'),
-              dx: -16,
-              dy: -34,
+              badge: tourSpotBadge(api) || (api.lang === 'en' ? 'd = r = 5 · 90° Tangent!' : 'd = r = 5 · 90° 相切！'),
+              dx: -24,
+              dy: -36,
             });
           }
         } else if (inTour && cueIdx === 2 && res.relation === 'secant' && res.points.length === 2 && idx === 0) {
@@ -1693,9 +1849,9 @@ const S4 = {
             intensity: 1,
             clock: api.clock,
             reducedMotion: api.reducedMotion,
-            badge: tourSpotBadge(api) || (api.lang === 'en' ? 'Δ > 0 · 2 Intersections' : 'Δ > 0 · 2 個交點'),
-            dx: 18,
-            dy: -34,
+            badge: tourSpotBadge(api) || (api.lang === 'en' ? 'Δ > 0 · Secant → Diameter' : 'Δ > 0 · 割線變直徑'),
+            dx: 16,
+            dy: -30,
           });
         }
       });
@@ -1706,17 +1862,37 @@ const S4 = {
 
     const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, st.leadCoeff ?? 1);
     const p = inTour
-      ? new Plot(c, W, H, -4, 10, -3, 10, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
+      ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
       : new Plot(c, W, H, -6, 10, -8, 10, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-    p.grid(16, 16);
+    if (inTour) p.grid(14, 13);
+    else p.grid(16, 16);
     p.axes({ label: true });
     if (cir.status === 'real_circle') {
       if (inTour) {
+        // Match-cut carry-over from s3 Beat 2: cyan line 3x+4y=0, 90° square at F(0,0), and d=5 radius O(3,4)->F(0,0)
+        const carryA = 1 - tourReveal(api, 0.08, 0.36);
+        const radCarryA = 1 - tourReveal(api, 0.72, 0.90);
+        if (carryA > 0.02) {
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
+          p.generalLine(3, 4, 0, PAL.cyan, { w: 2.5, glow: 8 });
+          p.rightAngle(0, 0, { x: -4, y: 3 }, { x: 3, y: 4 }, PAL.green, 0.42);
+          p.dot(0, 0, PAL.green, 5.6, { label: 'F(0,0)', dx: 10, dy: 16, size: 11, bold: true });
+          c.restore();
+        }
+        if (radCarryA > 0.02) {
+          c.save();
+          const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+          c.globalAlpha = Math.max(0, Math.min(1, prevA * radCarryA));
+          p.seg(cir.h, cir.k, 0, 0, PAL.gold, { w: 2.6, glow: 10 });
+          p.label('d = 5', cir.h * 0.5, cir.k * 0.5, { dx: 22, dy: 8, size: 11.5, color: PAL.gold, pill: true });
+          c.restore();
+        }
         p.heroGhostCircle(cir.h, cir.k, cir.r, { alpha: 0.25, markOrigin: Math.abs(cir.h - 3) < 0.1 && Math.abs(cir.k - 4) < 0.1 });
-        const centrePop = tourReveal(api, 0.0, 0.20);
-        const radP = tourReveal(api, 0.20, 0.44);
-        const sweepP = tourReveal(api, 0.44, 0.80);
-        const spotP = tourReveal(api, 0.72, 0.90);
+        const sweepP = tourReveal(api, 0.24, 0.76);
+        const radP = tourReveal(api, 0.58, 0.84);
+        const spotP = tourReveal(api, 0.74, 0.92);
         if (radP > 0.02) {
           p.progSeg(cir.h, cir.k, cir.h + cir.r, cir.k, radP, PAL.cyan, { w: 2.3, dash: [4, 3], tip: true });
         }
@@ -1726,16 +1902,15 @@ const S4 = {
         if (sweepP >= 0.99) {
           p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 2.9, glow: 12, fill: 'rgba(255,213,138,.08)' });
         } else if (sweepP > 0.01) {
-          p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 3.0, glow: 12, startAngle: 0, sweepAngle: Math.PI * 2 * sweepP });
+          p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 3.0, glow: 12, startAngle: Math.atan2(-cir.k, -cir.h), sweepAngle: Math.PI * 2 * sweepP });
         }
-        p.popDot(cir.h, cir.k, centrePop, PAL.gold, 6.2, {
+        p.dot(cir.h, cir.k, PAL.gold, 6.2, {
           label: `(${fmtN(cir.h)}, ${fmtN(cir.k)})`,
           dx: 0,
           dy: 18,
           align: 'center',
           size: 11.5,
           bold: true,
-          reducedMotion: api.reducedMotion,
         });
         if (spotP > 0.02) {
           p.spotlight(cir.h, cir.k, {
@@ -1930,43 +2105,53 @@ const S5 = {
       const rt = M.analyzeRightTriangleCircles(st.rtB ?? 6, st.rtC ?? 8);
       const b = rt.valid ? rt.b : 6;
       const cc = rt.valid ? rt.c : 8;
-      const p = new Plot(c, W, H, -3, Math.max(9, b + 3), -2.5, Math.max(9.5, cc + 2), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-      p.grid(14, 14);
+      const p = inTour
+        ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
+        : new Plot(c, W, H, -3, Math.max(9, b + 3), -2.5, Math.max(9.5, cc + 2), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+      p.grid(14, inTour ? 13 : 14);
       p.axes({ label: true });
       if (rt.valid) {
         const { A, B, C, circumcircle: { O, R }, incircle: { I, r, T_AB, T_AC, T_BC } } = rt;
         if (inTour && cueIdx === 1) {
-          // Beat 1: 6-8-10 right triangle + circumcircle ONLY (no incircle yet)
-          p.heroGhostCircle(O.x, O.y, R, { alpha: 0.22, markOrigin: true });
-          const abP = tourReveal(api, 0.0, 0.12);
-          const acP = tourReveal(api, 0.11, 0.23);
-          const bcP = tourReveal(api, 0.22, 0.34);
-          if (abP > 0.01) p.progSeg(A.x, A.y, B.x, B.y, abP, PAL.cyan, { w: 2.6, tip: true });
-          if (acP > 0.01) p.progSeg(A.x, A.y, C.x, C.y, acP, PAL.cyan, { w: 2.6, tip: true });
-          if (bcP > 0.01) p.progSeg(B.x, B.y, C.x, C.y, bcP, PAL.gold, { w: 3.0, glow: 8, tip: true });
-          if (acP >= 0.90) p.rightAngle(A.x, A.y, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.cyan, 0.5);
-          const sweepC = tourReveal(api, 0.34, 0.76);
-          if (sweepC >= 0.99) {
-            p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.06)' });
-          } else if (sweepC > 0.01) {
-            p.arc(O.x, O.y, R, PAL.gold, { w: 2.9, glow: 12, startAngle: 0, sweepAngle: Math.PI * 2 * sweepC });
+          // Beat 1: Match-cut from Beat 0 — △ABC & gold Hero Circumcircle ALREADY on screen at t=0!
+          p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.06)' });
+          p.seg(A.x, A.y, B.x, B.y, PAL.cyan, { w: 2.5 });
+          p.seg(A.x, A.y, C.x, C.y, PAL.cyan, { w: 2.5 });
+          p.seg(B.x, B.y, C.x, C.y, PAL.gold, { w: 2.9, glow: 8 });
+          p.rightAngle(A.x, A.y, { x: 1, y: 0 }, { x: 0, y: 1 }, PAL.green, 0.48);
+          const hollowA = 1 - tourReveal(api, 0.0, 0.22);
+          if (hollowA > 0.02) {
+            c.save();
+            const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+            c.globalAlpha = Math.max(0, Math.min(1, prevA * hollowA));
+            p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: '' });
+            p.kineticDot(C.x, C.y, { hollow: true, r: 7.5, label: '' });
+            c.restore();
           }
-          if (sweepC >= 0.50) {
-            p.popDot(O.x, O.y, tourReveal(api, 0.55, 0.72), PAL.gold, 6.2, {
-              label: `O(${fmtN(O.x)},${fmtN(O.y)})`,
-              dx: 12,
-              dy: -12,
-              size: 11.5,
-              bold: true,
-              reducedMotion: api.reducedMotion,
-            });
+          const radP = tourReveal(api, 0.18, 0.48);
+          if (radP > 0.02) {
+            p.progSeg(O.x, O.y, B.x, B.y, radP, PAL.gold, { w: 2.3, dash: [4, 3], tip: true });
+          }
+          if (radP >= 0.85) {
+            p.label(`R = ${fmtN(R)}`, (O.x + B.x) * 0.5, (O.y + B.y) * 0.5, { dx: 22, dy: -4, size: 11.5, color: PAL.gold, bold: true, pill: true });
+          }
+          p.popDot(O.x, O.y, tourReveal(api, 0.12, 0.32), PAL.gold, 6.2, {
+            label: `O(${fmtN(O.x)},${fmtN(O.y)})`,
+            dx: 12,
+            dy: -12,
+            size: 11.5,
+            bold: true,
+            reducedMotion: api.reducedMotion,
+          });
+          const spO = tourReveal(api, 0.38, 0.62);
+          if (spO > 0.02) {
             p.spotlight(O.x, O.y, {
               color: PAL.gold,
-              intensity: tourReveal(api, 0.56, 0.76),
+              intensity: spO,
               clock: api.clock,
               reducedMotion: api.reducedMotion,
               badge: tourSpotBadge(api) || (api.lang === 'en' ? 'Hero Circumcircle R=5' : '主角外接圓 O(3,4), R=5'),
-              dx: 12,
+              dx: 14,
               dy: -34,
             });
           }
@@ -2149,29 +2334,51 @@ const S5 = {
     } else {
       S5._lastKineticPose = null;
     }
-    const p = new Plot(c, W, H, -6, 6, -5, 5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-    p.grid(12, 10);
+    const p = inTour
+      ? new Plot(c, W, H, HERO_CAM.x0, HERO_CAM.x1, HERO_CAM.y0, HERO_CAM.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
+      : new Plot(c, W, H, -6, 6, -5, 5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
+    if (inTour) p.grid(14, 13);
+    else p.grid(12, 10);
     p.axes({ label: true });
     if (inTour) {
-      const th0 = Math.PI / 2;
-      const abP = tourReveal(api, 0.0, 0.16);
-      const pPop = tourReveal(api, 0.20, 0.32);
-      const legP = tourReveal(api, 0.26, 0.40);
-      const sweepP = tourReveal(api, 0.40, 0.86);
-      const th = th0 + Math.PI * 2 * sweepP;
-      const nearEnd = Math.abs(Math.sin(th)) < 0.14;
+      // Match-cut from s4 Beat 2: rotate diameter (7,1)-(-1,7) -> B(6,0)-C(0,8), sweep P CCW to dock at A(0,0)
+      const rotP = tourReveal(api, 0.0, 0.22);
+      const tailA = 1 - tourReveal(api, 0.0, 0.20);
+      const pPop = tourReveal(api, 0.20, 0.34);
+      const legP = tourReveal(api, 0.24, 0.36);
+      const sweepP = tourReveal(api, 0.34, 0.88);
+      const ang0 = Math.atan2(-3, 4);
+      const ang1 = Math.atan2(A.y - O.y, A.x - O.x);
+      const curAng = ang0 + (ang1 - ang0) * rotP;
+      const d1 = { x: O.x + R * Math.cos(curAng), y: O.y + R * Math.sin(curAng) };
+      const d2 = { x: O.x - R * Math.cos(curAng), y: O.y - R * Math.sin(curAng) };
+      const thStart = -0.35;
+      const thEnd = Math.atan2(-O.y, -O.x) + Math.PI * 2;
+      const th = thStart + (thEnd - thStart) * sweepP;
+      const nearEnd = Math.abs(Math.sin(th - curAng)) < 0.14;
       drawPx = O.x + R * Math.cos(th);
       drawPy = O.y + R * Math.sin(th);
       S5._lastKineticPose = { valid: true, mode: 'thales', P: { x: drawPx, y: drawPy } };
 
-      if (sweepP >= 0.99) {
-        p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.07)' });
-      } else if (sweepP > 0.01) {
-        p.arc(O.x, O.y, R, PAL.gold, { w: 2.9, glow: 12, a0: th0, a1: th });
+      // Smoothly cross-fade s4's cyan Hero Circle to gold Hero Circumcircle
+      if (tailA > 0.02) {
+        c.save();
+        const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, prevA * tailA));
+        const prevLine = M.lineGeneralFromSlopeIntercept(-0.75, 6.25);
+        if (prevLine && prevLine.valid) {
+          p.generalLine(prevLine.A, prevLine.B, prevLine.C, PAL.gold, { w: 2.5, glow: 8 });
+        }
+        p.arc(O.x, O.y, R, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
+        c.restore();
       }
-      if (abP > 0.01) {
-        p.progSeg(A.x, A.y, B.x, B.y, abP, 'rgba(246,231,204,.62)', { w: 2.0, dash: [5, 4] });
-      }
+      c.save();
+      const prevA0 = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+      c.globalAlpha = Math.max(0, Math.min(1, prevA0 * Math.max(0.15, rotP)));
+      p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.07)' });
+      c.restore();
+
+      p.seg(d1.x, d1.y, d2.x, d2.y, PAL.gold, { w: 2.4, dash: rotP >= 0.9 ? [6, 5] : [], glow: rotP < 0.9 ? 8 : 0 });
       if (legP > 0.01 && !nearEnd) {
         p.progSeg(drawPx, drawPy, A.x, A.y, legP, PAL.green, { w: 2.5, glow: 8 });
         p.progSeg(drawPx, drawPy, B.x, B.y, legP, PAL.green, { w: 2.5, glow: 8 });
@@ -2179,28 +2386,34 @@ const S5 = {
           p.rightAngle(drawPx, drawPy, { x: A.x - drawPx, y: A.y - drawPy }, { x: B.x - drawPx, y: B.y - drawPy }, PAL.green, 0.44);
         }
       }
-      if (abP >= 0.45) {
-        p.dot(O.x, O.y, PAL.gold, 4.4, { label: 'O', dx: 0, dy: 16, align: 'center', size: 11 });
-      }
-      const lblA = api.lang === 'en' ? 'A (excl.)' : 'A (除)';
-      const lblB = api.lang === 'en' ? 'B (excl.)' : 'B (除)';
-      p.kineticDot(A.x, A.y, { hollow: true, r: 7.5, label: lblA, dx: -14, dy: 18, align: 'right' });
-      if (abP >= 0.85) {
-        p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: lblB, dx: 14, dy: 18, align: 'left' });
+      p.dot(O.x, O.y, PAL.gold, 4.8, { label: `O(${fmtN(O.x)},${fmtN(O.y)})`, dx: 12, dy: -12, align: 'left', size: 11, bold: true });
+      const lblA = api.lang === 'en' ? 'B (excl.)' : 'B (除)';
+      const lblB = api.lang === 'en' ? 'C (excl.)' : 'C (除)';
+      if (rotP >= 0.80) {
+        p.kineticDot(A.x, A.y, { hollow: true, r: 7.5, label: lblA, dx: 12, dy: 18, align: 'left' });
+        p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: lblB, dx: -12, dy: -8, align: 'right' });
+      } else {
+        p.dot(d1.x, d1.y, PAL.gold, 6.0);
+        p.dot(d2.x, d2.y, PAL.gold, 6.0);
       }
       if (pPop > 0.02) {
         if (legP >= 0.85 && !nearEnd) {
+          const docked = sweepP >= 0.92;
           p.spotlight(drawPx, drawPy, {
             color: PAL.green,
-            intensity: (sweepP >= 0.99 ? 0.85 : 0.65),
+            intensity: docked ? 1 : 0.65,
             clock: api.clock,
             reducedMotion: api.reducedMotion,
+            badge: docked ? (tourSpotBadge(api) || (api.lang === 'en' ? '∠BAC = 90° · 6–8–10!' : '∠BAC = 90° · 6–8–10！')) : '',
+            dx: -18,
+            dy: -36,
           });
         }
         p.popDot(drawPx, drawPy, pPop, nearEnd ? PAL.pink : PAL.green, 7.2, {
-          label: 'P',
-          dx: 12,
-          dy: -12,
+          label: sweepP >= 0.92 ? 'A(0, 0)' : 'P',
+          dx: sweepP >= 0.92 ? -10 : 12,
+          dy: sweepP >= 0.92 ? 18 : -12,
+          align: sweepP >= 0.92 ? 'right' : 'left',
           bold: true,
           reducedMotion: api.reducedMotion,
         });
@@ -2397,10 +2610,20 @@ const S6 = {
     const C = { x: st.cx, y: st.cy };
     const t = M.analyzeTriangleCentres(A, B, C);
     const bounds = S6.getContentBounds(st);
-    const p = inTour
-      ? new Plot(c, W, H, -5, 9.5, -6, 10.5, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
+    const s6Cam = inTour
+      ? (cueIdx >= 2
+        ? lerpCam(HERO_CAM, OBTUSE_CAM, tourReveal(api, 0.0, 0.16))
+        : HERO_CAM)
+      : null;
+    const p = s6Cam
+      ? new Plot(c, W, H, s6Cam.x0, s6Cam.x1, s6Cam.y0, s6Cam.y1, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view })
       : new Plot(c, W, H, Math.min(-4, bounds.x0), Math.max(9, bounds.x1), Math.min(-3, bounds.y0), Math.max(10, bounds.y1), { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
-    p.grid(16, 16);
+    if (inTour) {
+      if (cueIdx >= 2) p.grid(15, 16);
+      else p.grid(14, 13);
+    } else {
+      p.grid(16, 16);
+    }
     p.axes({ label: true });
 
     // Ghost trail from C0(0,8) to moving C during obtuse breakout morph (Cue 2)
@@ -2417,9 +2640,28 @@ const S6 = {
     if (t.valid) {
       const rawP = Number.isFinite(api && api.tourCueProgress) ? api.tourCueProgress : 1;
       if (inTour && cueIdx === 0) {
-        // Beat 0: faint hero continuity rings + construction-lines-first roll-call (NO Euler line yet)
-        p.heroGhostCircle(t.O.x, t.O.y, t.R, { alpha: 0.28, label: heroGhostLabel(api.lang) });
-        p.arc(t.I.x, t.I.y, t.r, PAL.green, { w: 1.7, dash: [5, 4], alpha: 0.28, glow: 0 });
+        // Beat 0: Match-cut from s5 Beat 2 — O, I, circumcircle & incircle ALREADY present at t=0!
+        const carryFade = 1 - tourReveal(api, 0.02, 0.24);
+        p.arc(t.O.x, t.O.y, t.R, PAL.gold, { w: 2.2, dash: [6, 5], alpha: 0.28 + 0.55 * carryFade, glow: 0 });
+        p.arc(t.I.x, t.I.y, t.r, PAL.green, { w: 2.2, dash: carryFade > 0.3 ? [] : [5, 4], alpha: 0.28 + 0.72 * carryFade, glow: carryFade > 0.3 ? 10 : 0 });
+        if (carryFade > 0.02) {
+          const rt = M.analyzeRightTriangleCircles(B.x, C.y);
+          if (rt && rt.valid) {
+            c.save();
+            const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+            c.globalAlpha = Math.max(0, Math.min(1, prevA * carryFade));
+            [
+              [rt.incircle.T_AB, { x: 1, y: 0 }],
+              [rt.incircle.T_AC, { x: 0, y: 1 }],
+              [rt.incircle.T_BC, { x: C.x - B.x, y: C.y - B.y }],
+            ].forEach(([ft, dir]) => {
+              p.seg(t.I.x, t.I.y, ft.x, ft.y, PAL.green, { w: 1.9, dash: [3, 3] });
+              p.rightAngle(ft.x, ft.y, { x: t.I.x - ft.x, y: t.I.y - ft.y }, dir, PAL.green, 0.34);
+              p.dot(ft.x, ft.y, PAL.green, 3.8);
+            });
+            c.restore();
+          }
+        }
         const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
         const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
         const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
@@ -2428,22 +2670,22 @@ const S6 = {
 
         const steps = [
           {
-            k: 'O', l0: 0.04, l1: 0.17, d0: 0.15, d1: 0.26, s0: 0.14, s1: 0.26,
+            k: 'O', alwaysDot: true, l0: 0.06, l1: 0.18, d0: 0.0, d1: 0.0, s0: 0.06, s1: 0.22,
             segs: [[mAB, t.O], [mAC, t.O]], col: PAL.gold,
             dx: 14, dy: -14,
           },
           {
-            k: 'I', l0: 0.26, l1: 0.39, d0: 0.37, d1: 0.48, s0: 0.36, s1: 0.48,
+            k: 'I', alwaysDot: true, l0: 0.22, l1: 0.34, d0: 0.0, d1: 0.0, s0: 0.22, s1: 0.38,
             segs: [[A, t.I], [B, t.I]], col: PAL.green,
             dx: -14, dy: 14,
           },
           {
-            k: 'G', l0: 0.48, l1: 0.61, d0: 0.59, d1: 0.70, s0: 0.58, s1: 0.70,
+            k: 'G', alwaysDot: false, l0: 0.38, l1: 0.56, d0: 0.54, d1: 0.66, s0: 0.52, s1: 0.66,
             segs: [[A, mBC], [B, mAC]], col: PAL.cyan,
             dx: 12, dy: 14,
           },
           {
-            k: 'H', l0: 0.70, l1: 0.83, d0: 0.81, d1: 0.92, s0: 0.80, s1: 0.92,
+            k: 'H', alwaysDot: false, l0: 0.66, l1: 0.84, d0: 0.82, d1: 0.94, s0: 0.80, s1: 0.94,
             segs: [
               ...(fA && fA.valid ? [[A, fA]] : []),
               ...(fB && fB.valid ? [[B, fB]] : []),
@@ -2456,7 +2698,7 @@ const S6 = {
         ];
         steps.forEach((sp) => {
           const lineP = tourReveal(api, sp.l0, sp.l1);
-          const dotP = tourReveal(api, sp.d0, sp.d1);
+          const dotP = sp.alwaysDot ? 1 : tourReveal(api, sp.d0, sp.d1);
           const isSpot = !api.reducedMotion && rawP >= sp.s0 && rawP < sp.s1;
           if (lineP > 0.01) {
             c.save();
@@ -2470,15 +2712,26 @@ const S6 = {
           if (dotP > 0.02) {
             const pt = t[sp.k];
             const m = CENTRE_META[sp.k];
-            p.popDot(pt.x, pt.y, dotP, m.color, isSpot ? 7.2 : 5.6, {
-              label: sp.k,
-              dx: sp.dx,
-              dy: sp.dy,
-              align: 'center',
-              size: isSpot ? 13 : 11,
-              bold: true,
-              reducedMotion: api.reducedMotion,
-            });
+            if (sp.alwaysDot) {
+              p.dot(pt.x, pt.y, m.color, isSpot ? 7.2 : 5.8, {
+                label: sp.k,
+                dx: sp.dx,
+                dy: sp.dy,
+                align: 'center',
+                size: isSpot ? 13 : 11.5,
+                bold: true,
+              });
+            } else {
+              p.popDot(pt.x, pt.y, dotP, m.color, isSpot ? 7.2 : 5.6, {
+                label: sp.k,
+                dx: sp.dx,
+                dy: sp.dy,
+                align: 'center',
+                size: isSpot ? 13 : 11,
+                bold: true,
+                reducedMotion: api.reducedMotion,
+              });
+            }
             if (isSpot) {
               p.spotlight(pt.x, pt.y, {
                 color: m.color,
