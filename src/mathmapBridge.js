@@ -552,7 +552,7 @@ export const GLOSSARY = [
 export const LOCUS_QUICK_REF = [
   {
     "typeNo": 1,
-    "presetId": "g0-circle",
+    "presetId": "g2-circle",
     "mode": "circle",
     "tagZh": "MC 熱門 · 4 題",
     "tagEn": "MC Classic · 4 Qs",
@@ -563,8 +563,8 @@ export const LOCUS_QUICK_REF = [
     "eq": "(x − h)² + (y − k)² = r²",
     "trapZh": "伏位：AP = OA 係以 A 為圓心（O, A 皆定點），並非垂平線！",
     "trapEn": "Trap: AP = OA is a circle centred at A, NOT a perp. bisector!",
-    "sceneIdx": 0,
-    "stationIdx": 0
+    "sceneIdx": 2,
+    "stationIdx": 2
   },
   {
     "typeNo": 2,
@@ -627,6 +627,22 @@ export const LOCUS_QUICK_REF = [
     "eq": "Ax + By + C = 0 (Pair)",
     "trapZh": "考試策略：2019 P1 Q17 結合內切圓公式 pr = 2a 求方程！",
     "trapEn": "Exam tip: Pair with incentre radius pr = 2a (not pr = a)!",
+    "sceneIdx": 2,
+    "stationIdx": 2
+  },
+  {
+    "typeNo": 6,
+    "presetId": "g2-parabola",
+    "mode": "parabola",
+    "tagZh": "延伸經典 · 二次曲線",
+    "tagEn": "Classic Extension · Conic",
+    "condZh": "P 與定點 A（焦點）及定線 L（準線）等距",
+    "condEn": "Equidistant from fixed focus A and fixed line L",
+    "shapeZh": "拋物線（頂點位於 A 與 L 正中間，開口向 A）",
+    "shapeEn": "Parabola (vertex midway between A & L, opens toward A)",
+    "eq": "y = a(x − h)² + k",
+    "trapZh": "伏位：焦點 A 落喺準線 L 上時 p = 0 唔成拋物線；留意開口方向視乎 A 在 L 上定下！",
+    "trapEn": "Trap: Focus cannot lie on directrix (p = 0); opening depends on which side A lies!",
     "sceneIdx": 2,
     "stationIdx": 2
   }
@@ -1352,10 +1368,10 @@ export const QUIZ_BANK = [
   },
   {
     "id": "q11_sm16_2021",
-    "stationId": "s0",
-    "stationIdx": 0,
+    "stationId": "s2",
+    "stationIdx": 2,
     "beatIdx": 1,
-    "presetId": "g0-circle",
+    "presetId": "g2-circle",
     "sourceBadge": "2021 DSE P2 Q25 (36%)",
     "level": "NF",
     "marks": "P2 MC · 1M+1A",
@@ -1838,10 +1854,10 @@ export const QUIZ_BANK = [
   },
   {
     "id": "q18_sm16_2025",
-    "stationId": "s0",
-    "stationIdx": 0,
+    "stationId": "s2",
+    "stationIdx": 2,
     "beatIdx": 1,
-    "presetId": "g0-circle",
+    "presetId": "g2-circle",
     "sourceBadge": "2025 DSE P2 Q25",
     "level": "NF",
     "marks": "P2 MC · 1A",
@@ -2050,10 +2066,10 @@ export const QUIZ_BANK = [
   },
   {
     "id": "q20_dse_2012_p2_q24",
-    "stationId": "s0",
-    "stationIdx": 0,
+    "stationId": "s2",
+    "stationIdx": 2,
     "beatIdx": 1,
-    "presetId": "g0-circle",
+    "presetId": "g2-circle",
     "sourceBadge": "2012 DSE P2 Q24 (72%)",
     "level": "NF",
     "marks": "P2 MC · 1A",
@@ -2125,10 +2141,10 @@ export const QUIZ_BANK = [
   },
   {
     "id": "q21_dse_2020_p2_q25",
-    "stationId": "s0",
-    "stationIdx": 0,
+    "stationId": "s2",
+    "stationIdx": 2,
     "beatIdx": 1,
-    "presetId": "g0-circle",
+    "presetId": "g2-circle",
     "sourceBadge": "2020 DSE P2 Q25 (70%)",
     "level": "NF",
     "marks": "P2 MC · 1A",
@@ -3117,8 +3133,8 @@ export const DSE_LOCUS_CARDS = [
       "en": "2012 HKDSE Paper 2 Q24 (HKEAA ref.)"
     },
     "jumpTarget": {
-      "sceneIdx": 0,
-      "presetId": "g0-circle"
+      "sceneIdx": 2,
+      "presetId": "g2-circle"
     }
   },
   {
@@ -3186,8 +3202,8 @@ export const DSE_LOCUS_CARDS = [
       "en": "2020 HKDSE Paper 2 Q25 (HKEAA ref.)"
     },
     "jumpTarget": {
-      "sceneIdx": 0,
-      "presetId": "g0-circle"
+      "sceneIdx": 2,
+      "presetId": "g2-circle"
     }
   },
   {
@@ -3265,8 +3281,8 @@ export const DSE_LOCUS_CARDS = [
       "en": "2021 HKDSE Paper 2 Q25 (HKEAA ref.)"
     },
     "jumpTarget": {
-      "sceneIdx": 0,
-      "presetId": "g0-circle"
+      "sceneIdx": 2,
+      "presetId": "g2-circle"
     }
   },
   {
@@ -3334,8 +3350,8 @@ export const DSE_LOCUS_CARDS = [
       "en": "2025 HKDSE Paper 2 Q25 (HKEAA ref.)"
     },
     "jumpTarget": {
-      "sceneIdx": 0,
-      "presetId": "g0-circle"
+      "sceneIdx": 2,
+      "presetId": "g2-circle"
     }
   },
   {

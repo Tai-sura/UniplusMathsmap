@@ -104,8 +104,8 @@ for (const q of bridgeMod.QUIZ_BANK) {
     failures++;
   }
 }
-if (!Array.isArray(bridgeMod.LOCUS_QUICK_REF) || bridgeMod.LOCUS_QUICK_REF.length !== 5) {
-  console.error(`FAIL [mathmapBridge.js]: expected 5 LOCUS_QUICK_REF rows, got ${bridgeMod.LOCUS_QUICK_REF?.length}`);
+if (!Array.isArray(bridgeMod.LOCUS_QUICK_REF) || bridgeMod.LOCUS_QUICK_REF.length !== 6) {
+  console.error(`FAIL [mathmapBridge.js]: expected 6 LOCUS_QUICK_REF rows, got ${bridgeMod.LOCUS_QUICK_REF?.length}`);
   failures++;
 }
 for (const slot of bridgeMod.PAST_PAPER_SLOTS) {

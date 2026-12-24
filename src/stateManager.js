@@ -129,7 +129,7 @@ const NUMERIC_ALLOWLIST = {
 };
 
 const ENUM_ALLOWLIST = {
-  phase: ['circle', 'shift', 'check', 'segment', 'line', 'hv', 'intersect', 'parallel', 'perp', 'foot', 'general', 'lead2', 'vert', 'thales', 'concyclic', 'chord', 'incircle', 'free', 'construct', 'constraint', 'mc', 'q', 'twopoint', 'garden', 'vertex', 'delta', 'build', 'order', 'cross'],
+  phase: ['circle', 'shift', 'check', 'segment', 'line', 'hv', 'intersect', 'parallel', 'perp', 'foot', 'standard', 'general', 'lead2', 'vert', 'thales', 'concyclic', 'chord', 'incircle', 'free', 'construct', 'constraint', 'mc', 'q', 'twopoint', 'garden', 'vertex', 'delta', 'build', 'order', 'cross'],
   mode: ['bisector', 'circle', 'diameter', 'parallel', 'midline', 'angle', 'parabola', 'apollonius'],
   locusMethod: ['geo', 'dist', 'geom', 'algebra'],
   crossKind: ['chord2017', 'tangent2024'],

@@ -220,10 +220,24 @@ def main():
                         aspect_ok += 1
 
                         if browser_name == "chromium":
-                            if pid == "g2-bisector":
+                            if pid == "g2-circle":
+                                page.evaluate("() => window.__sim.setLoopFrac(0.32)")
+                                wait_frames(page, 4)
+                                page.screenshot(path=str(SHOTS_DIR / "v5_02a_desktop_s2_circle.png"))
+                            elif pid == "g2-bisector":
                                 page.evaluate("() => window.__sim.setLoopFrac(0.32)")
                                 wait_frames(page, 4)
                                 page.screenshot(path=str(SHOTS_DIR / "v5_02_desktop_s2_locus.png"))
+                            elif pid == "g2-parabola":
+                                page.evaluate("() => window.__sim.setLoopFrac(0.45)")
+                                wait_frames(page, 4)
+                                page.screenshot(path=str(SHOTS_DIR / "v5_02b_desktop_s2_parabola.png"))
+                            elif pid == "g4-standard":
+                                wait_frames(page, 4)
+                                page.screenshot(path=str(SHOTS_DIR / "v5_04b_desktop_s4_standard.png"))
+                            elif pid == "g4-general":
+                                wait_frames(page, 4)
+                                page.screenshot(path=str(SHOTS_DIR / "v5_04c_desktop_s4_general.png"))
                             elif pid == "g5-incircle":
                                 wait_frames(page, 4)
                                 page.screenshot(path=str(SHOTS_DIR / "v5_03_desktop_s5_incircle.png"))
@@ -260,7 +274,7 @@ def main():
                 wait_frames(page, 2)
                 assert page.evaluate("() => window.__sim.getState().optionsOpen") is False, f"[{browser_name}] Escape did not close options popover"
 
-                # 6. Unified #handbook-modal (all 4 tabs + 12 cards proof expand + 5 mini-locus canvases + focus restore)
+                # 6. Unified #handbook-modal (all 4 tabs + 12 cards proof expand + 6 mini-locus canvases + focus restore)
                 page.focus("#btn-handbook")
                 page.click("#btn-handbook")
                 wait_frames(page, 4)
@@ -275,11 +289,11 @@ def main():
                 assert page.evaluate("() => document.querySelectorAll('#handbook-body .dse-card-steps .proof-row').length > 0"), f"[{browser_name}] DSE proof sheet missing"
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_06_desktop_handbook.png"))
-                # Tab: glossary (5 animated mini-locus canvases)
+                # Tab: glossary (6 animated mini-locus canvases)
                 page.click('[data-hb-tab="glossary"]')
                 wait_frames(page, 5)
                 mini_count = page.evaluate("() => document.querySelectorAll('#handbook-body .locus-mini-canvas').length")
-                assert mini_count == 5, f"[{browser_name}] expected 5 mini-locus canvases, got {mini_count}"
+                assert mini_count == 6, f"[{browser_name}] expected 6 mini-locus canvases, got {mini_count}"
                 # Tab: handbook (teacher)
                 page.click('[data-hb-tab="handbook"]')
                 wait_frames(page, 2)

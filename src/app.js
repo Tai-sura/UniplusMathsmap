@@ -2580,6 +2580,7 @@ export function initApp() {
       3: { zh: '中線', en: 'Midline' },
       4: { zh: '垂直平分線', en: 'Perp. Bisector' },
       5: { zh: '角平分線', en: 'Angle Bisectors' },
+      6: { zh: '拋物線', en: 'Parabola' },
     };
     LOCUS_QUICK_REF.forEach((entry) => {
       const card = document.createElement('div');
