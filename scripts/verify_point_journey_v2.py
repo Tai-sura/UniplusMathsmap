@@ -310,34 +310,118 @@ def main():
                 qz_after = page.evaluate("() => ({ open: document.getElementById('quiz-modal').classList.contains('open'), inert: Boolean(document.getElementById('app').inert), activeId: document.activeElement ? document.activeElement.id : '' })")
                 assert not qz_after["open"] and not qz_after["inert"] and qz_after["activeId"] == "btn-quiz", f"[{browser_name}] quiz Escape focus restore fail: {qz_after}"
 
-                # 8. Seamless Tour mode (V5.1 14-cue unified hero story arc)
+                # 8. Seamless Tour mode (V5.2 Cinematic Visual Storytelling: cinema stage, tweens, hero ghost, chapter card)
+                pre_tour_h = page.evaluate("() => document.getElementById('stage').getBoundingClientRect().height")
                 page.evaluate("() => { window.__sim.goTo(0, 0); window.__sim.toggleTour(true); }")
-                wait_frames(page, 2)
-                for _ in range(10):
-                    page.evaluate("() => window.__film.tick(0.55)")
                 wait_frames(page, 4)
-                t_s0 = page.evaluate("() => ({ beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR })")
-                assert t_s0["beat"] == 1 and t_s0["tourTime"] >= 5.0, f"[{browser_name}] Tour s0 cue 1 failed: {t_s0}"
-                assert t_s0["h"] == 3 and t_s0["k"] == 4 and t_s0["r"] == 5, f"[{browser_name}] Tour s0 hero circle mismatch: {t_s0}"
+                enter_state = page.evaluate("() => ({ tourCinema: window.__sim.getState().tourCinema, consoleMode: window.__sim.getState().consoleMode, stageH: document.getElementById('stage').getBoundingClientRect().height })")
+                assert enter_state["tourCinema"] is True and enter_state["consoleMode"] == "hidden", f"[{browser_name}] Tour Cinema did not activate: {enter_state}"
+                assert enter_state["stageH"] > pre_tour_h + 40, f"[{browser_name}] Tour Cinema did not grow stage: {pre_tour_h} -> {enter_state['stageH']}"
+
+                # s0 cue 0 -> cue 1 mid-tween check (circH strictly between 0 and 3)
+                t_s0_mid = page.evaluate("""() => {
+                    window.__film.startScene(0);
+                    for (let i = 0; i < 11; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0_mid["beat"] == 1 and 0.1 < t_s0_mid["h"] < 2.95, f"[{browser_name}] s0 cue 1 did not tween smoothly: {t_s0_mid}"
+
+                # Settle s0 cue 1 on Hero Circle O(3,4), r=5
+                t_s0 = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 6; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, tourTime: window.__film.E.tourTime, h: window.__film.E.st.circH, k: window.__film.E.st.circK, r: window.__film.E.st.circR };
+                }""")
+                assert t_s0["beat"] == 1 and abs(t_s0["h"] - 3) < 1e-6 and abs(t_s0["k"] - 4) < 1e-6 and abs(t_s0["r"] - 5) < 1e-6, f"[{browser_name}] Tour s0 hero circle mismatch: {t_s0}"
+                wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_09_tour_hero_s0.png"))
 
-                page.evaluate("() => { window.__film.startScene(1); }")
-                wait_frames(page, 4)
-                t_s1 = page.evaluate("() => ({ x1: window.__film.E.st.x1, y1: window.__film.E.st.y1, x2: window.__film.E.st.x2, y2: window.__film.E.st.y2 })")
+                # Inter-station Chapter Card transition s0 -> s1 (hold paused while inspecting & capturing)
+                cc_show = page.evaluate("""() => {
+                    window.__film.finishTourStation();
+                    window.__film.pause();
+                    return { vis: window.__sim.getState().chapterCardVisible, cls: document.getElementById('tour-chapter-card').classList.contains('show'), title: document.getElementById('tcc-title').textContent, kicker: document.getElementById('tcc-kicker').textContent };
+                }""")
+                assert cc_show["vis"] and cc_show["cls"] and "2" in cc_show["kicker"], f"[{browser_name}] Chapter 2 card did not appear: {cc_show}"
+                page.wait_for_timeout(380)  # let opacity transition complete
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_12_tour_chapter_card.png"))
+
+                # Resume past gap into s1 and verify card hides cleanly
+                cc_hide = page.evaluate("""() => {
+                    window.__film.play();
+                    window.__film.tick(0.95);
+                    return { vis: window.__sim.getState().chapterCardVisible, cls: document.getElementById('tour-chapter-card').classList.contains('show'), sceneIdx: window.__sim.getState().sceneIdx };
+                }""")
+                assert not cc_hide["vis"] and not cc_hide["cls"] and cc_hide["sceneIdx"] == 1, f"[{browser_name}] Chapter card did not hide on s1 entry: {cc_hide}"
+
+                # s1 cue 0 hero chord + midpoint spotlight screenshot
+                t_s1 = page.evaluate("""() => {
+                    for (let i = 0; i < 8; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { x1: window.__film.E.st.x1, y1: window.__film.E.st.y1, x2: window.__film.E.st.x2, y2: window.__film.E.st.y2 };
+                }""")
                 assert t_s1 == {"x1": 6, "y1": 0, "x2": 0, "y2": 8}, f"[{browser_name}] Tour s1 hero chord mismatch: {t_s1}"
+                wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_10_tour_hero_s1.png"))
 
-                page.evaluate("() => { window.__film.startScene(2); window.__film.tick(0.6); }")
-                wait_frames(page, 4)
-                t_s2 = page.evaluate("() => ({ mode: window.__film.E.st.mode, ax: window.__film.E.st.locusAx, ay: window.__film.E.st.locusAy, bx: window.__film.E.st.locusBx, by: window.__film.E.st.locusBy })")
+                # s2 hero bisector + ghost circle screenshot
+                t_s2 = page.evaluate("""() => {
+                    window.__film.startScene(2);
+                    for (let i = 0; i < 7; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { mode: window.__film.E.st.mode, ax: window.__film.E.st.locusAx, ay: window.__film.E.st.locusAy, bx: window.__film.E.st.locusBx, by: window.__film.E.st.locusBy };
+                }""")
                 assert t_s2 == {"mode": "bisector", "ax": 6, "ay": 0, "bx": 0, "by": 8}, f"[{browser_name}] Tour s2 hero bisector mismatch: {t_s2}"
+                wait_frames(page, 3)
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_11_tour_hero_s2.png"))
 
+                # s5 cue 1 staged circumcircle + incircle screenshot
+                page.evaluate("""() => {
+                    window.__film.startScene(5);
+                    for (let i = 0; i < 23; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                }""")
+                wait_frames(page, 3)
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_13_tour_s5_incircle.png"))
+
+                # s6 cue 1 smooth obtuse breakout tween check + screenshot
+                t_s6_mid = page.evaluate("""() => {
+                    window.__film.startScene(6);
+                    for (let i = 0; i < 14; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { beat: window.__film.E.beatIdx, cx: window.__film.E.st.cx, cy: window.__film.E.st.cy };
+                }""")
+                assert t_s6_mid["beat"] == 1 and -2.49 < t_s6_mid["cx"] < -0.05, f"[{browser_name}] s6 cue 1 did not tween smoothly: {t_s6_mid}"
+                t_s6_end = page.evaluate("""() => {
+                    window.__film.play();
+                    for (let i = 0; i < 7; i++) window.__film.tick(0.5);
+                    window.__film.pause();
+                    window.__film.draw();
+                    return { cx: window.__film.E.st.cx, cy: window.__film.E.st.cy };
+                }""")
+                assert abs(t_s6_end["cx"] - (-2.5)) < 1e-6 and abs(t_s6_end["cy"] - 5) < 1e-6, f"[{browser_name}] s6 cue 1 did not settle at (-2.5, 5): {t_s6_end}"
+                wait_frames(page, 3)
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v5_14_tour_s6_obtuse_twist.png"))
+
+                # Exit Tour and confirm consoleMode restores to full
                 page.evaluate("() => window.__sim.toggleTour(false)")
-                wait_frames(page, 2)
+                wait_frames(page, 3)
+                exit_state = page.evaluate("() => ({ tourCinema: window.__sim.getState().tourCinema, consoleMode: window.__sim.getState().consoleMode, ccVis: window.__sim.getState().chapterCardVisible })")
+                assert not exit_state["tourCinema"] and exit_state["consoleMode"] == "full" and not exit_state["ccVis"], f"[{browser_name}] Tour exit failed to restore state: {exit_state}"
 
                 # 9. EN mode zero CJK leak (skip #btn-lang label '繁中')
                 page.evaluate("() => { window.__sim.setLanguage('en'); window.__sim.goTo(5, 0); window.__sim.applyPreset('g5-incircle'); }")

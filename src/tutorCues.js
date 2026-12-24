@@ -33,7 +33,7 @@ export function resolveLabSubtitle(sceneId, st, lang = 'zh', opts = {}) {
     const my = ((st.y1 ?? -1) + (st.y2 ?? 3)) / 2;
     const dist = Math.hypot((st.x2 ?? 4) - (st.x1 ?? -2), (st.y2 ?? 3) - (st.y1 ?? -1));
     if (st.phase === 'line') {
-      const L = M.lineGeneralFromPoints(st.x1, st.y1, st.x2, st.y2);
+      const L = M.lineGeneralFromPoints({ x: st.x1, y: st.y1 }, { x: st.x2, y: st.y2 });
       return L.valid
         ? (en ? `Line AB: [[${M.formatLinearGeneral(L.A, L.B, L.C)}]]` : `直線 AB 一般式：[[${M.formatLinearGeneral(L.A, L.B, L.C)}]]`)
         : (en ? 'Move B away from A to define a unique line' : '拉開 A、B 兩點先可以定一條直線');
@@ -220,6 +220,21 @@ export function resolveTutorCue(sceneId, st, lang = 'zh', plot = null, extra = {
     } else if (t.valid && (t.isEquilateral || !t.eulerLineValid)) {
       base.mood = 'eureka';
       base.shortTip = en ? 'All 4 coincide!' : '等邊：四心重合！';
+    }
+  }
+
+  if (extra && extra.tourMode && extra.tourCue) {
+    const tc = extra.tourCue;
+    if (tc.tutorMood) {
+      if (sceneId === 's6' && tc.tutorMood === 'warn') {
+        const t = M.analyzeTriangleCentres({ x: st.ax, y: st.ay }, { x: st.bx, y: st.by }, { x: st.cx, y: st.cy });
+        if (t.valid && t.triangleType === 'obtuse') base.mood = 'warn';
+      } else {
+        base.mood = tc.tutorMood;
+      }
+    }
+    if (tc.spotlight && Number.isFinite(tc.spotlight.x) && Number.isFinite(tc.spotlight.y)) {
+      base.worldTarget = { x: tc.spotlight.x, y: tc.spotlight.y };
     }
   }
 

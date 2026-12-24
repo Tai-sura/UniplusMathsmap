@@ -19,7 +19,7 @@ import { SCENES } from './scenes.js';
 import { GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, UI_TEXT, DSE_LOCUS_CARDS } from './mathmapBridge.js';
 import { MASTERY_RANK, SessionStateStack, clearProgress, loadProgress, parseDeepLink, saveProgress, upgradeMastery } from './stateManager.js';
 import { TourAudioEngine } from './tourAudioEngine.js';
-import { getTourCueAtTime, getTourCueEndFrac, getTourCueStartFrac, getTourCueWeights, getTourTimeline } from './tourTimeline.js';
+import { getTourChapterCard, getTourCueAtTime, getTourCueEndFrac, getTourCueStartFrac, getTourCueWeights, getTourTimeline } from './tourTimeline.js';
 import { TutorController } from './tutorEngine.js';
 import { resolveLabSubtitle, resolveTutorCue } from './tutorCues.js';
 import { LONG_QUESTIONS, STATION_NOTES, TEACHER_HANDBOOK, getTeacherCue, renderQuestionFigure } from './stationNotes.js';
@@ -40,6 +40,10 @@ export function initApp() {
   const zoomInBtn = $('btn-zoom-in');
   const zoomFitBtn = $('btn-zoom-fit');
   const consoleModeBtn = $('btn-console-mode');
+  const chapterCardEl = $('tour-chapter-card');
+  const tccKickerEl = $('tcc-kicker');
+  const tccTitleEl = $('tcc-title');
+  const tccSubEl = $('tcc-sub');
   const subEl = $('subtitle');
   const filmProgressEl = $('film-progress');
   const filmFillEl = $('film-pfill');
@@ -166,6 +170,8 @@ export function initApp() {
     voiceOn: false,
     tourMode: false,
     tourTime: 0,
+    chapterCardVisible: false,
+    chapterCardSceneIdx: 0,
     showInfo: true,
     loopTime: 0,
     loopDuration: 8.0,
@@ -679,12 +685,35 @@ export function initApp() {
     }
   }
 
+  function setChapterCard(sceneIdx) {
+    if (!chapterCardEl) return;
+    const idx = ((sceneIdx % SCENES.length) + SCENES.length) % SCENES.length;
+    const sc = SCENES[idx];
+    const card = sc ? getTourChapterCard(sc.id, E.lang) : { kicker: '', title: '', sub: '' };
+    E.chapterCardSceneIdx = idx;
+    E.chapterCardVisible = true;
+    if (tccKickerEl) tccKickerEl.textContent = card.kicker || '';
+    if (tccTitleEl) tccTitleEl.textContent = card.title || '';
+    if (tccSubEl) tccSubEl.textContent = card.sub || '';
+    chapterCardEl.classList.add('show');
+    chapterCardEl.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideChapterCard() {
+    E.chapterCardVisible = false;
+    if (!chapterCardEl) return;
+    chapterCardEl.classList.remove('show');
+    chapterCardEl.setAttribute('aria-hidden', 'true');
+  }
+
   function finishTourStation() {
     if (!E.tourMode || E.sceneGap > 0 || !E.sc) return;
     upgradeMastery(E.mastery, E.sc.id, 'understood');
     saveProgress(E.mastery, E.quizAnswers);
     renderLabDock();
-    E.sceneGap = 0.45;
+    const nextIdx = (E.sceneIdx + 1) % SCENES.length;
+    setChapterCard(nextIdx);
+    E.sceneGap = reducedMotion() ? 0.15 : 0.75;
   }
 
   function playStationVoice({ startFrac = 0 } = {}) {
@@ -858,6 +887,7 @@ export function initApp() {
     if (utilActionsEl) utilActionsEl.setAttribute('aria-label', tUi('secondaryToolsAria'));
     const footEl = $('footer-text');
     if (footEl) footEl.textContent = tUi('footerText');
+    if (E.chapterCardVisible && E.sceneGap > 0) setChapterCard(E.chapterCardSceneIdx);
     updateTelemetryToggleLabel();
     setConsoleMode(E.consoleMode, { redraw: false });
   }
@@ -875,7 +905,8 @@ export function initApp() {
           E.st[k] = v;
           continue;
         }
-        E.tweens.push({ k, a: cur, b: v, t: 0, d: Math.max(0.3, Math.min((beat.dur || 3) * 0.6, 2.2)) });
+        const dur = Number.isFinite(beat.tweenDur) ? beat.tweenDur : Math.max(0.3, Math.min((beat.dur || 3) * 0.6, 2.2));
+        E.tweens.push({ k, a: cur, b: v, t: 0, d: dur });
       } else {
         E.st[k] = v;
       }
@@ -915,6 +946,7 @@ export function initApp() {
     const cue = cues[idx];
     const prevPhase = E.st ? E.st.phase : undefined;
     const prevMode = E.st ? E.st.mode : undefined;
+    hideChapterCard();
     E.beatIdx = idx;
     E.waiting = false;
     E.durOverride = 0;
@@ -925,7 +957,7 @@ export function initApp() {
     E.drag = null;
     E.t = 0;
     const cueDur = Math.max(0.6, (cue.tEnd || 0) - (cue.tStart || 0));
-    const tweenSpec = cue.tween ? { tween: true, dur: cueDur } : null;
+    const tweenSpec = cue.tween ? { tween: true, dur: cueDur, tweenDur: cue.tweenDur } : null;
     if (isStart || applyCumulative) {
       E.st = E.sc.init();
       E.snapshots = [];
@@ -941,9 +973,14 @@ export function initApp() {
       resetView({ redraw: false });
     }
     tutor.resetBubble();
-    if (cue.tutorStage === 'eureka') tutor.triggerEureka(1.8);
-    else if (cue.tutorStage) tutor.requestStage(cue.tutorStage);
-    else if (idx > 0) tutor.requestStage('hop');
+    if (cue.tutorStage === 'eureka') {
+      tutor.requestStage('hop');
+      tutor.triggerEureka(2.0);
+    } else if (cue.tutorStage) {
+      tutor.requestStage(cue.tutorStage);
+    } else if (idx > 0) {
+      tutor.requestStage('hop');
+    }
     setSubtitle(cue.subtitle || '', { instant: true });
     clearFeedback();
     buildControls(false);
@@ -962,6 +999,7 @@ export function initApp() {
 
   function startScene(i, { resetMastery = false, syncUrl = true } = {}) {
     clearErr();
+    hideChapterCard();
     i = Math.max(0, Math.min(SCENES.length - 1, i));
     audioEngine.stop();
     E.sceneIdx = i;
@@ -2012,6 +2050,7 @@ export function initApp() {
         loopTime: E.loopTime,
         loopCount: E.loopCount,
         voiceOn: E.voiceOn,
+        consoleMode: E.consoleMode,
       });
       E.tourMode = true;
       E.tourTime = 0;
@@ -2019,6 +2058,8 @@ export function initApp() {
       E._explicitBeatQuiz = false;
       E._useBeatSubtitle = true;
       if (tourBarEl) tourBarEl.hidden = false;
+      document.body.classList.add('tour-cinema');
+      setConsoleMode('hidden', { redraw: true });
       E.st = E.sc.init();
       E.snapshots = [];
       E.finished = false;
@@ -2042,6 +2083,8 @@ export function initApp() {
     E._explicitBeatQuiz = false;
     E._useBeatSubtitle = false;
     if (tourBarEl) tourBarEl.hidden = true;
+    document.body.classList.remove('tour-cinema');
+    hideChapterCard();
     audioEngine.stop();
     const snap = stack.pop('tour');
     if (snap) {
@@ -2054,6 +2097,9 @@ export function initApp() {
       E.loopCount = snap.loopCount != null ? snap.loopCount : 0;
       E.voiceOn = Boolean(snap.voiceOn);
       audioEngine.setVoiceEnabled(E.voiceOn);
+      setConsoleMode(snap.consoleMode || 'full', { redraw: true });
+    } else {
+      setConsoleMode('full', { redraw: true });
     }
     E.waiting = false;
     E.finished = false;
@@ -3669,6 +3715,14 @@ export function initApp() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, VW, VH);
     if (!E.sc || !E.st) return;
+    const activeTl = (E.tourMode && E.sc) ? getTourTimeline(E.sc.id, E.lang) : null;
+    const activeTourCue = (activeTl && Array.isArray(activeTl.cues) && activeTl.cues.length)
+      ? activeTl.cues[Math.max(0, Math.min(activeTl.cues.length - 1, E.beatIdx))]
+      : null;
+    const activeCueDur = activeTourCue ? Math.max(0.2, (activeTourCue.tEnd || 0) - (activeTourCue.tStart || 0)) : 1;
+    const tourCueProgress = E.tourMode
+      ? (reducedMotion() ? 1 : Math.max(0, Math.min(1, E.t / activeCueDur)))
+      : 1;
     try {
       E.sc.render(ctx, VW, VH, E.st, E.clock, E.lang, {
         teacherMode: E.teacherMode,
@@ -3679,6 +3733,10 @@ export function initApp() {
         reducedMotion: reducedMotion(),
         isScrubbing: E._scrubbing,
         view: E.view,
+        tourMode: E.tourMode,
+        tourCueIdx: E.beatIdx,
+        tourCueProgress,
+        tourCue: activeTourCue,
       });
       if (!E._useBeatSubtitle && !E.tourMode) syncLabSubtitle();
       if (errEl && errEl.style.display !== 'none') clearErr();
@@ -3691,6 +3749,8 @@ export function initApp() {
         const cue = resolveTutorCue(E.sc.id, E.st, E.lang, E.sc._p || null, {
           handles,
           hoverNode: E.hoverNode,
+          tourMode: E.tourMode,
+          tourCue: activeTourCue,
         });
         tutor.render(ctx, {
           W: VW,
@@ -4232,6 +4292,8 @@ export function initApp() {
       tutorState: tutor.getSnapshot(),
       voiceOn: E.voiceOn,
       tourMode: E.tourMode,
+      tourCinema: document.body.classList.contains('tour-cinema'),
+      chapterCardVisible: Boolean(E.chapterCardVisible),
       showInfo: E.showInfo,
       loopFrac: E.loopFrac,
       loopCount: E.loopCount,
