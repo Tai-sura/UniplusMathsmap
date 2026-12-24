@@ -389,6 +389,41 @@ def _soft_limit_peaks(samples: list[float]) -> list[float]:
     return limited
 
 
+def trim_silence_48k(
+    samples: list[float],
+    thresh: float = 0.0025,
+    pad_sec: float = 0.06,
+    fade_sec: float = 0.01,
+) -> list[float]:
+    """Strip leading/trailing silence below thresh while keeping a soft pad and fade ramp."""
+    if not samples:
+        return []
+    n = len(samples)
+    first = None
+    for i, x in enumerate(samples):
+        if abs(x) >= thresh:
+            first = i
+            break
+    if first is None:
+        return list(samples)
+    last = n - 1
+    for i in range(n - 1, -1, -1):
+        if abs(samples[i]) >= thresh:
+            last = i
+            break
+    pad = int(TARGET_SR * pad_sec)
+    s0 = max(0, first - pad)
+    s1 = min(n, last + 1 + pad)
+    trimmed = list(samples[s0:s1])
+    fade = min(int(TARGET_SR * fade_sec), len(trimmed) // 4)
+    if fade > 0:
+        for i in range(fade):
+            w = i / float(fade)
+            trimmed[i] *= w
+            trimmed[-1 - i] *= w
+    return trimmed
+
+
 def master_samples_48k(samples: list[float], target_lufs: float = TARGET_LUFS) -> tuple[list[float], float, float]:
     """Two-pass BS.1770-4 gain normalize to target_lufs with -1.5 dBFS peak safety."""
     if not samples:
@@ -618,11 +653,11 @@ def load_voice_manifest() -> dict:
 
 def audit_manifest(manifest: dict) -> dict:
     tracks = manifest.get("tracks", [])
-    if len(tracks) != 30:
-        raise RuntimeError(f"Expected 30 tracks in voice_manifest.json, found {len(tracks)}")
+    if len(tracks) != 14:
+        raise RuntimeError(f"Expected 14 tracks in voice_manifest.json, found {len(tracks)}")
 
     voices = manifest.get("voices", {})
-    for group in ("tour_zh", "tutor_zh", "tour_en"):
+    for group in ("tour_zh", "tour_en"):
         if group not in voices:
             raise RuntimeError(f"Missing voice profile '{group}' in voice_manifest.json")
 
@@ -631,12 +666,14 @@ def audit_manifest(manifest: dict) -> dict:
     seen_ids: set[str] = set()
     seen_outfiles: set[str] = set()
     max_zh_clause_len = 0
+    total_cues = 0
 
     for idx, t in enumerate(tracks):
         tid = t.get("id", f"idx_{idx}")
         out_file = t.get("outFile", "")
         group = t.get("track", "")
         tts = t.get("ttsInput", "")
+        cues = t.get("cues") or []
 
         if tid in seen_ids:
             errors.append(f"Duplicate track id: {tid}")
@@ -649,28 +686,38 @@ def audit_manifest(manifest: dict) -> dict:
         if not tts or not tts.strip():
             errors.append(f"{tid}: empty ttsInput")
 
-        # Forbidden raw math/Unicode symbol audit
-        bad_chars = sorted({ch for ch in tts if ch in FORBIDDEN_TTS_CHARS})
-        if bad_chars:
-            errors.append(f"{tid}: forbidden raw symbol(s) in ttsInput: {bad_chars}")
+        # Validate both track-level and per-cue ttsInput strings
+        tts_items = [(tid, tts)]
+        if cues:
+            for ci, cue in enumerate(cues):
+                total_cues += 1
+                ctts = cue.get("ttsInput", "")
+                if not ctts or not ctts.strip():
+                    errors.append(f"{tid}[cue {ci}]: empty ttsInput")
+                else:
+                    tts_items.append((f"{tid}[{cue.get('cueCode', ci)}]", ctts))
+
+        for label, text_val in tts_items:
+            bad_chars = sorted({ch for ch in text_val if ch in FORBIDDEN_TTS_CHARS})
+            if bad_chars:
+                errors.append(f"{label}: forbidden raw symbol(s) in ttsInput: {bad_chars}")
+            if group in ("tour_zh", "tutor_zh"):
+                clauses = [c.strip() for c in CLAUSE_SPLIT_RE.split(text_val) if c.strip()]
+                for cl in clauses:
+                    compact_len = len(cl.replace(" ", ""))
+                    if compact_len > max_zh_clause_len:
+                        max_zh_clause_len = compact_len
+                    if compact_len > 18:
+                        errors.append(f"{label}: Cantonese clause exceeds 18 chars ({compact_len}): '{cl}'")
 
         # Banned word check across all text fields
         combined = " ".join(
             [str(t.get("title", "")), str(t.get("academic", "")), str(t.get("subtitle", "")), str(tts)]
+            + [str(c.get("subtitle", "")) + " " + str(c.get("ttsInput", "")) for c in cues]
         )
         for banned in BANNED_DOC_STRINGS:
             if banned in combined:
                 errors.append(f"{tid}: contains banned string '{banned}'")
-
-        # Cantonese clause length gate (spoken <= 18 chars excluding spaces)
-        if group in ("tour_zh", "tutor_zh"):
-            clauses = [c.strip() for c in CLAUSE_SPLIT_RE.split(tts) if c.strip()]
-            for cl in clauses:
-                compact_len = len(cl.replace(" ", ""))
-                if compact_len > max_zh_clause_len:
-                    max_zh_clause_len = compact_len
-                if compact_len > 18:
-                    errors.append(f"{tid}: Cantonese clause exceeds 18 chars ({compact_len}): '{cl}'")
 
     # Cross-check docs/CANTONESE-TOUR-SCRIPTS-MVP.md banned terms if present
     doc_path = ROOT / "docs" / "CANTONESE-TOUR-SCRIPTS-MVP.md"
@@ -687,6 +734,7 @@ def audit_manifest(manifest: dict) -> dict:
 
     return {
         "trackCount": len(tracks),
+        "totalCues": total_cues,
         "maxZhClauseLen": max_zh_clause_len,
         "warnings": warnings,
     }
@@ -733,11 +781,13 @@ def run_synthetic_mastering_self_test() -> dict:
 # ---------------------------------------------------------------------------
 
 
-def track_text_hash(track: dict, voice_cfg: dict, pron_rules: list[str], target_lufs: float) -> str:
+def track_text_hash(track: dict, voice_cfg: dict, pron_rules: list[str], target_lufs: float, cue_gap_sec: float = 0.35) -> str:
     canonical = json.dumps(
         {
             "id": track["id"],
             "ttsInput": track["ttsInput"],
+            "cues": track.get("cues") or [],
+            "cueGapSec": cue_gap_sec,
             "voiceId": voice_cfg["voiceId"],
             "speed": voice_cfg["speed"],
             "languageBoost": voice_cfg["languageBoost"],
@@ -831,39 +881,73 @@ def synthesize_one_track(
     voice_cfg = manifest["voices"][group]
     pron_key = "enTone" if voice_cfg["lang"] == "en" else "zhTone"
     pron_rules = manifest["pronunciationDict"][pron_key]
+    cue_gap_sec = float(manifest.get("cueGapSec", 0.35))
     out_path = ROOT / track["outFile"]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     SMOKE_DIR.mkdir(parents=True, exist_ok=True)
+    cues = track.get("cues") or []
 
-    best_info: dict | None = None
-    best_tmp_path: Path | None = None
-    best_err = 999.0
+    cues_timing: list[dict] = []
+    if cues:
+        gap_samples = int(TARGET_SR * cue_gap_sec)
+        tail_samples = int(TARGET_SR * 0.15)
+        stitched: list[float] = []
+        cursor = 0
+        for ci, cue in enumerate(cues):
+            wav_bytes = call_minimax_tts(api_key, manifest["model"], {"ttsInput": cue["ttsInput"]}, voice_cfg, pron_rules)
+            raw_samples, in_sr = parse_wav_bytes(wav_bytes)
+            cue_48k = resample_to_48k(raw_samples, in_sr)
+            cue_trim = trim_silence_48k(cue_48k)
+            cue_master, _, _ = master_samples_48k(cue_trim, manifest["targetLufs"])
+            t_start = round(cursor / float(TARGET_SR), 3)
+            stitched.extend(cue_master)
+            pad_after = gap_samples if ci < len(cues) - 1 else tail_samples
+            stitched.extend([0.0] * pad_after)
+            cursor += len(cue_master) + pad_after
+            t_end = round(cursor / float(TARGET_SR), 3)
+            cues_timing.append({
+                "cueIdx": cue.get("cueIdx", ci),
+                "cueCode": cue.get("cueCode", f"{track['sceneIdx'] + 1}-{ci + 1}"),
+                "cueLabel": cue.get("cueLabel", ""),
+                "subtitle": cue.get("subtitle", ""),
+                "ttsInput": cue.get("ttsInput", ""),
+                "riskTerms": cue.get("riskTerms", []),
+                "tStart": t_start,
+                "tEnd": t_end,
+            })
+        final_master, _, _ = master_samples_48k(stitched, manifest["targetLufs"])
+        encode_mp3_48k_128k_mono(final_master, out_path)
+        best_info = decode_and_verify_mp3(out_path, min_duration_sec=5.0)
+        cues_timing[-1]["tEnd"] = best_info["durationSec"]
+    else:
+        best_info = None
+        best_tmp_path: Path | None = None
+        best_err = 999.0
 
-    for take_idx in range(1, takes + 1):
-        wav_bytes = call_minimax_tts(api_key, manifest["model"], track, voice_cfg, pron_rules)
-        raw_samples, in_sr = parse_wav_bytes(wav_bytes)
-        pcm_48k = resample_to_48k(raw_samples, in_sr)
-        mastered, _, _ = master_samples_48k(pcm_48k, manifest["targetLufs"])
+        for take_idx in range(1, takes + 1):
+            wav_bytes = call_minimax_tts(api_key, manifest["model"], track, voice_cfg, pron_rules)
+            raw_samples, in_sr = parse_wav_bytes(wav_bytes)
+            pcm_48k = resample_to_48k(raw_samples, in_sr)
+            mastered, _, _ = master_samples_48k(pcm_48k, manifest["targetLufs"])
 
-        if takes > 1:
-            take_path = SMOKE_DIR / f"{track['id']}_take{take_idx}.mp3"
-            encode_mp3_48k_128k_mono(mastered, take_path)
-            info = decode_and_verify_mp3(take_path, min_duration_sec=1.0)
-            lufs_err = abs(info["lufs"] - manifest["targetLufs"])
-            if lufs_err < best_err:
-                best_err = lufs_err
-                best_info = info
-                best_tmp_path = take_path
-        else:
-            encode_mp3_48k_128k_mono(mastered, out_path)
-            best_info = decode_and_verify_mp3(out_path, min_duration_sec=1.0)
+            if takes > 1:
+                take_path = SMOKE_DIR / f"{track['id']}_take{take_idx}.mp3"
+                encode_mp3_48k_128k_mono(mastered, take_path)
+                info = decode_and_verify_mp3(take_path, min_duration_sec=1.0)
+                lufs_err = abs(info["lufs"] - manifest["targetLufs"])
+                if lufs_err < best_err:
+                    best_err = lufs_err
+                    best_info = info
+                    best_tmp_path = take_path
+            else:
+                encode_mp3_48k_128k_mono(mastered, out_path)
+                best_info = decode_and_verify_mp3(out_path, min_duration_sec=1.0)
 
-    if takes > 1 and best_tmp_path is not None:
-        shutil.copy2(best_tmp_path, out_path)
-        assert best_info is not None
+        if takes > 1 and best_tmp_path is not None:
+            shutil.copy2(best_tmp_path, out_path)
 
     assert best_info is not None
-    return {
+    rec = {
         "id": track["id"],
         "sceneIdx": track["sceneIdx"],
         "sceneId": track["sceneId"],
@@ -872,12 +956,15 @@ def synthesize_one_track(
         "title": track["title"],
         "academic": track["academic"],
         "subtitle": track["subtitle"],
-        "textHash": track_text_hash(track, voice_cfg, pron_rules, manifest["targetLufs"]),
+        "textHash": track_text_hash(track, voice_cfg, pron_rules, manifest["targetLufs"], cue_gap_sec),
         "voiceId": voice_cfg["voiceId"],
         "speed": voice_cfg["speed"],
         "languageBoost": voice_cfg["languageBoost"],
         **best_info,
     }
+    if cues_timing:
+        rec["cuesTiming"] = cues_timing
+    return rec
 
 
 def load_existing_audio_manifest() -> dict[str, dict]:
@@ -1103,13 +1190,13 @@ def select_tracks(manifest: dict, args: argparse.Namespace) -> list[dict]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build & master Mathsmap V2.5 voice MP3 tracks.")
-    parser.add_argument("--dry-run", action="store_true", help="Audit 30-track manifest and run native DSP/MP3 self-test (no API calls)")
-    parser.add_argument("--test-voices", action="store_true", help="Synthesize only Station S0 across all 3 tracks")
-    parser.add_argument("--all", action="store_true", help="Synthesize all 30 tracks across S0-S9")
-    parser.add_argument("--track", type=str, help="Synthesize specific track id or sceneId (e.g. s4 or tutor_zh_04_s4)")
-    parser.add_argument("--only", choices=["tour_zh", "tutor_zh", "tour_en"], help="Filter to a single track role")
-    parser.add_argument("--takes", type=int, default=1, help="Synthesize N takes per track and promote closest to -20.5 LUFS")
+    parser = argparse.ArgumentParser(description="Build & master UniplusMathsmap V5.11 voice MP3 tracks.")
+    parser.add_argument("--dry-run", action="store_true", help="Audit 14-track manifest and run native DSP/MP3 self-test (no API calls)")
+    parser.add_argument("--test-voices", action="store_true", help="Synthesize only Station S0 across tour_zh & tour_en")
+    parser.add_argument("--all", action="store_true", help="Synthesize all 14 tracks across S0-S6")
+    parser.add_argument("--track", type=str, help="Synthesize specific track id or sceneId (e.g. s4 or tour_zh_04_s4)")
+    parser.add_argument("--only", choices=["tour_zh", "tour_en"], help="Filter to a single track role")
+    parser.add_argument("--takes", type=int, default=1, help="Synthesize N takes per track (non-cue tracks)")
     parser.add_argument("--force", action="store_true", help="Overwrite existing MP3 even if content hash matches")
     parser.add_argument("--review-html", action="store_true", help="Regenerate standalone review HTML page")
     args = parser.parse_args()
@@ -1162,12 +1249,13 @@ def main() -> int:
     records = load_existing_audio_manifest()
     synthesized = 0
     skipped = 0
+    cue_gap_sec = float(manifest.get("cueGapSec", 0.35))
 
     for t in targets:
         vcfg = manifest["voices"][t["track"]]
         pron_key = "enTone" if vcfg["lang"] == "en" else "zhTone"
         pron_rules = manifest["pronunciationDict"][pron_key]
-        h = track_text_hash(t, vcfg, pron_rules, manifest["targetLufs"])
+        h = track_text_hash(t, vcfg, pron_rules, manifest["targetLufs"], cue_gap_sec)
         out_path = ROOT / t["outFile"]
         prev = records.get(t["id"])
         if not args.force and args.takes == 1 and prev and prev.get("textHash") == h and out_path.exists():
