@@ -1,6 +1,6 @@
 {
-  "project": "Uni+ 一個點嘅旅程 V4.0 (UniplusMathsmap — HKDSE Interactive Mathematics Lab)",
-  "updatedAt": "2026-12-20",
+  "project": "Uni+ 一個點嘅旅程 V5.11 (UniplusMathsmap — HKDSE Pure Geometry Interactive Lab)",
+  "updatedAt": "2026-12-24",
   "assets": [
     {
       "assetId": "point-journey-v2-core",
@@ -81,14 +81,14 @@
       "commercialUseReview": "approved"
     },
     {
-      "assetId": "point-journey-v2-5-voice-tracks",
+      "assetId": "point-journey-v5-11-voice-tracks",
       "path": "audio/manifest.json",
       "kind": "audio",
-      "source": "Synthesized 30 MP3 tracks (audio/tour_zh/*.mp3, audio/tutor_zh/*.mp3, audio/tour_en/*.mp3) via MiniMax speech-2.8-hd (t2a_v2) using Cantonese_ProfessionalHost（F), Cantonese_ProfessionalHost（M), and English_WiseScholar; resampled via libsoxr to 48 kHz, mastered to -20.5 LUFS (ITU-R BS.1770-4) with -1.5 dBFS ceiling, and encoded at 128 kbps Mono CBR via libmp3lame.",
+      "source": "Synthesized 14 MP3 tracks (7 audio/tour_zh/*.mp3 + 7 audio/tour_en/*.mp3, 44 per-cue segments) via MiniMax speech-2.8-hd (t2a_v2) using Cantonese_ProfessionalHost（F) @ 1.02x and English_WiseScholar @ 1.00x; resampled via libsoxr to 48 kHz, mastered to -20.53 to -20.46 LUFS (ITU-R BS.1770-4) with -1.5 dBFS ceiling, and encoded at 128 kbps Mono CBR via libmp3lame (8.745 MB total). Legacy V2.5 tutor_zh and 07-s7..09-s9 tracks were retired in V5.11.",
       "license": "Proprietary — Uni+ Education",
       "modified": false,
       "attributionRequired": true,
-      "attributionText": "Uni+ Education 薈進教育 · V2.5 3-Track Bilingual Voice Tour",
+      "attributionText": "Uni+ Education 薈進教育 · V5.11 14-Track Bilingual Voice Tour",
       "shareAlikeReviewRequired": false,
       "commercialUseReview": "approved"
     }
