@@ -6,7 +6,7 @@
 
 export const UI_TEXT = {
   "zh": {
-    "brandTitle": "Uni+ 幾何旅程 V5.11",
+    "brandTitle": "Uni+ 幾何旅程",
     "brandSub": "7 站純坐標幾何主線 · 全站 1:1 等比例 · 雙語互動實驗室",
     "hint": "圖上拖點 · 精簡 2 列情境 · ⚙ 選項 · 空格＝播放／暫停 · C＝收合控制台",
     "langBtn": "EN",
@@ -154,7 +154,7 @@ export const UI_TEXT = {
     "filterNF": "非基礎課程 (NF)",
     "filteredDisabledTip": "此課題不屬於目前篩選範圍（按「全課程」可查看）",
     "jumpStationShort": "查看本站",
-    "footerText": "Uni+ Education 薈進教育 · 《一個點嘅旅程》幾何專精版 V5.11 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途",
+    "footerText": "Uni+ Education 薈進教育 · HKDSE 題目版權屬香港考試及評核局，僅供課堂教學用途",
     "telemetryTitle": "即時公式與數值",
     "mobileDrawerOpen": "展開即時公式",
     "mobileDrawerClose": "收起公式",
@@ -219,7 +219,7 @@ export const UI_TEXT = {
     "optionsAria": "開啟畫面與教學選項"
   },
   "en": {
-    "brandTitle": "Uni+ Geometry Journey V5.11",
+    "brandTitle": "Uni+ Geometry Journey",
     "brandSub": "7-Station Pure Coordinate Geometry · 1:1 Equal Aspect Everywhere",
     "hint": "Drag points · Unified scenarios · ⚙ Options · Space = Play/Pause · C = Collapse panel",
     "langBtn": "繁中",
@@ -367,7 +367,7 @@ export const UI_TEXT = {
     "filterNF": "Non-Foundation (NF)",
     "filteredDisabledTip": "Outside active curriculum filter (switch to All to view)",
     "jumpStationShort": "Open Station",
-    "footerText": "Uni+ Education · Geometry Journey V5.11 · HKDSE questions © HKEAA, for classroom teaching only",
+    "footerText": "Uni+ Education · HKDSE questions © HKEAA, for classroom teaching only",
     "telemetryTitle": "Live Formula & Telemetry",
     "mobileDrawerOpen": "Live Formulas",
     "mobileDrawerClose": "Hide Formula",
