@@ -1151,20 +1151,34 @@ export class Plot {
   arc(cx, cy, r, color, opt = {}) {
     if (!Number.isFinite(r) || r <= 0) return this;
     const c = this.c;
-    const hasSweep = opt.sweepAngle != null;
-    if (hasSweep && Math.abs(opt.sweepAngle) <= 1e-6) return this;
+    const hasA01 = opt.sweepAngle == null && opt.a0 != null && opt.a1 != null;
+    const effSweep = hasA01 ? (opt.a1 - opt.a0) : opt.sweepAngle;
+    const effStart = hasA01 ? opt.a0 : (opt.startAngle || 0);
+    const hasSweep = effSweep != null;
+    if (hasSweep && Math.abs(effSweep) <= 1e-6) return this;
+    const isFull = !hasSweep || Math.abs(effSweep) >= Math.PI * 2 - 1e-6;
     c.save();
+    const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+    if (opt.alpha != null && Number.isFinite(opt.alpha)) {
+      c.globalAlpha = Math.max(0, Math.min(1, prevA * opt.alpha));
+    }
     c.beginPath();
     c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
     c.clip();
     c.beginPath();
-    if (!hasSweep || Math.abs(opt.sweepAngle) >= Math.PI * 2 - 1e-6) {
+    if (isFull) {
       c.arc(this.X(cx), this.Y(cy), r * this.sx, 0, Math.PI * 2);
     } else {
-      const sa = opt.startAngle || 0;
-      const cStart = -sa;
-      const cEnd = -(sa + opt.sweepAngle);
-      c.arc(this.X(cx), this.Y(cy), r * this.sx, cStart, cEnd, opt.sweepAngle > 0);
+      const cStart = -effStart;
+      const cEnd = -(effStart + effSweep);
+      c.arc(this.X(cx), this.Y(cy), r * this.sx, cStart, cEnd, effSweep > 0);
+    }
+    if (opt.fill && isFull) {
+      c.save();
+      c.shadowBlur = 0;
+      c.fillStyle = opt.fill;
+      c.fill();
+      c.restore();
     }
     c.strokeStyle = color;
     c.lineWidth = opt.w || 2.2;
@@ -1177,6 +1191,146 @@ export class Plot {
     }
     c.stroke();
     c.restore();
+    return this;
+  }
+
+  heroGhostCircle(cx, cy, r, opt = {}) {
+    if (!Number.isFinite(r) || r <= 0) return this;
+    const c = this.c;
+    const alpha = opt.alpha == null ? 0.26 : Math.max(0, Math.min(1, opt.alpha));
+    if (alpha <= 0.01) return this;
+    const px = this.X(cx);
+    const py = this.Y(cy);
+    const pr = r * this.sx;
+    c.save();
+    const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+    c.globalAlpha = prevA * alpha;
+    c.beginPath();
+    c.rect(this.a.x - 2, this.a.y - 2, this.a.w + 4, this.a.h + 4);
+    c.clip();
+    c.beginPath();
+    c.arc(px, py, pr, 0, Math.PI * 2);
+    c.fillStyle = opt.fill || 'rgba(255,213,138,.035)';
+    c.fill();
+    c.strokeStyle = opt.color || PAL.gold;
+    c.lineWidth = opt.w || 1.7;
+    c.setLineDash(opt.dash || [6, 6]);
+    c.stroke();
+    c.setLineDash([]);
+    // Subtle centre crosshair + hollow anchor dot
+    c.strokeStyle = opt.color || PAL.gold;
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(px - 7, py); c.lineTo(px + 7, py);
+    c.moveTo(px, py - 7); c.lineTo(px, py + 7);
+    c.stroke();
+    c.beginPath();
+    c.arc(px, py, 4.5, 0, Math.PI * 2);
+    c.stroke();
+    if (opt.markOrigin && this.isInside(0, 0, 12)) {
+      const ox = this.X(0);
+      const oy = this.Y(0);
+      c.beginPath();
+      c.arc(ox, oy, 4, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+    if (opt.label) {
+      const lAng = Number.isFinite(opt.labelAng) ? opt.labelAng : Math.PI * 0.26;
+      this.label(opt.label, cx + r * Math.cos(lAng), cy + r * Math.sin(lAng), {
+        dx: opt.dx == null ? 6 : opt.dx,
+        dy: opt.dy == null ? -8 : opt.dy,
+        size: opt.size || 10.5,
+        color: opt.labelColor || 'rgba(255,213,138,.78)',
+        align: opt.align || 'left',
+        bold: true,
+        pill: true,
+        pillBg: 'rgba(10,12,18,.68)',
+        pillBorder: 'rgba(255,213,138,.28)',
+      });
+    }
+    return this;
+  }
+
+  spotlight(wx, wy, opt = {}) {
+    const intensity = opt.intensity == null ? 1 : Math.max(0, Math.min(1, opt.intensity));
+    if (intensity <= 0.02 || !this.isInside(wx, wy, 28)) return this;
+    const c = this.c;
+    const px = this.X(wx);
+    const py = this.Y(wy);
+    const color = opt.color || PAL.gold;
+    const clock = Number.isFinite(opt.clock) ? opt.clock : 0;
+    c.save();
+    const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+    c.beginPath();
+    c.rect(this.a.x - 4, this.a.y - 4, this.a.w + 8, this.a.h + 8);
+    c.clip();
+    if (opt.reducedMotion) {
+      c.strokeStyle = color;
+      c.lineWidth = 2.0;
+      c.globalAlpha = prevA * 0.78 * intensity;
+      c.beginPath();
+      c.arc(px, py, 12, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = prevA * 0.36 * intensity;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(px, py, 17, 0, Math.PI * 2);
+      c.stroke();
+    } else {
+      c.strokeStyle = color;
+      c.shadowColor = color;
+      c.shadowBlur = 10;
+      c.lineWidth = 2.1;
+      c.globalAlpha = prevA * 0.85 * intensity;
+      c.beginPath();
+      c.arc(px, py, 11, 0, Math.PI * 2);
+      c.stroke();
+      c.shadowBlur = 4;
+      for (let k = 0; k < 2; k++) {
+        const p = (clock * 0.9 + k * 0.5) % 1;
+        c.globalAlpha = prevA * (1 - p) * 0.65 * intensity;
+        c.lineWidth = 1.8 * (1 - p * 0.45);
+        c.beginPath();
+        c.arc(px, py, 11 + p * 20, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+    c.restore();
+    if (opt.badge) {
+      c.save();
+      const prevA2 = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+      c.globalAlpha = prevA2 * Math.min(1, intensity * 1.15);
+      txt(c, opt.badge, px + (opt.dx == null ? 0 : opt.dx), py + (opt.dy == null ? -24 : opt.dy), {
+        size: opt.size || 11,
+        color,
+        bold: true,
+        align: opt.align || 'center',
+        pill: true,
+        pillBg: 'rgba(10,12,18,.88)',
+        pillBorder: color,
+        clampRect: this.a,
+      });
+      c.restore();
+    }
+    return this;
+  }
+
+  progSeg(x1, y1, x2, y2, progress, color, opt = {}) {
+    const t = Math.max(0, Math.min(1, Number(progress) || 0));
+    if (t <= 1e-4) return this;
+    const ex = x1 + (x2 - x1) * t;
+    const ey = y1 + (y2 - y1) * t;
+    this.seg(x1, y1, ex, ey, color, opt);
+    if (opt.tip && t < 0.99 && this.isInside(ex, ey, 8)) {
+      const c = this.c;
+      c.save();
+      c.beginPath();
+      c.rect(this.a.x - 4, this.a.y - 4, this.a.w + 8, this.a.h + 8);
+      c.clip();
+      dot(c, this.X(ex), this.Y(ey), color, opt.tipR || 4.2, 12);
+      c.restore();
+    }
     return this;
   }
 

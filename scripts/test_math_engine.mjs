@@ -65,7 +65,7 @@ import {
   parseDeepLink,
   saveProgress,
 } from '../src/stateManager.js';
-import { TOUR_TIMELINES, getTourCueAtTime, getTourTimeline } from '../src/tourTimeline.js';
+import { TOUR_TIMELINES, getTourChapterCard, getTourCueAtTime, getTourTimeline } from '../src/tourTimeline.js';
 import {
   solveTwoBoneArm,
   gestureEnvelope,
@@ -2494,6 +2494,44 @@ defineTest('MAT-092', 'analyzeRightTriangleCircles computes exact (6,8,10) & (3,
   assert.equal(analyzeRightTriangleCircles(0, 5).valid, false);
 });
 
+// MAT-093: V5.2 Cinematic Storyboard contracts (chapterCard, tween/tweenDur, heroGhost, tutorStage, spotlight)
+defineTest('MAT-093', 'V5.2 Tour Storyboard has bilingual chapterCards, s0/s6 tweens, heroGhost flags, tutorStage & zero CJK in EN', () => {
+  const cjkRe = /[\u4e00-\u9fff]/;
+  const ids = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
+  for (const id of ids) {
+    const zhCard = getTourChapterCard(id, 'zh');
+    const enCard = getTourChapterCard(id, 'en');
+    assert.ok(zhCard.kicker && zhCard.title && zhCard.sub, `${id} missing zh chapterCard`);
+    assert.ok(enCard.kicker && enCard.title && enCard.sub, `${id} missing en chapterCard`);
+    assert.equal(cjkRe.test(`${enCard.kicker} ${enCard.title} ${enCard.sub}`), false, `${id} EN chapterCard leaked CJK`);
+  }
+  assert.equal(TOUR_TIMELINES.s0.zh.cues[1].tween, true);
+  assert.ok(Number.isFinite(TOUR_TIMELINES.s0.zh.cues[1].tweenDur) && TOUR_TIMELINES.s0.zh.cues[1].tweenDur > 0);
+  assert.equal(TOUR_TIMELINES.s6.zh.cues[1].tween, true);
+  assert.ok(Number.isFinite(TOUR_TIMELINES.s6.zh.cues[1].tweenDur) && TOUR_TIMELINES.s6.zh.cues[1].tweenDur > 0);
+  for (const [id, ci] of [['s1', 0], ['s2', 0], ['s4', 0], ['s5', 1], ['s6', 0]]) {
+    assert.equal(TOUR_TIMELINES[id].zh.cues[ci].heroGhost, true, `${id}[${ci}] missing heroGhost`);
+  }
+  const validStages = new Set(['fly-in', 'hop', 'pop-in', 'eureka']);
+  let totalCueChecks = 0;
+  for (const id of ids) {
+    for (const lng of ['zh', 'en']) {
+      const cues = getTourTimeline(id, lng).cues;
+      assert.equal(cues.length, 2, `${id}.${lng} must have 2 cues`);
+      for (let i = 0; i < cues.length; i++) {
+        const c = cues[i];
+        assert.ok(validStages.has(c.tutorStage), `${id}.${lng}[${i}] invalid tutorStage ${c.tutorStage}`);
+        assert.ok(c.spotlight && typeof c.spotlight === 'object', `${id}.${lng}[${i}] missing spotlight`);
+        if (c.spotlight.badgeEn) {
+          assert.equal(cjkRe.test(c.spotlight.badgeEn), false, `${id}.${lng}[${i}] spotlight badgeEn leaked CJK`);
+        }
+        totalCueChecks++;
+      }
+    }
+  }
+  assert.equal(totalCueChecks, 28);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2508,4 +2546,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 91 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 93 ? 0 : 1);

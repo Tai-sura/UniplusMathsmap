@@ -1,5 +1,6 @@
-// Node runtime fuzz & dynamic-bounds regression test across all 7 V5.0 UniplusMathsmap scenes.
+// Node runtime fuzz & dynamic-bounds regression test across all 7 V5.2 UniplusMathsmap scenes + Tour Storyboard.
 import { SCENES } from '../src/scenes.js';
+import { getTourTimeline } from '../src/tourTimeline.js';
 
 function mkCtx() {
   const noop = () => {};
@@ -258,12 +259,52 @@ for (const [id, patch] of degenCases) {
   runFrameCheck(sc, st, `DEGEN:${id}:${JSON.stringify(patch)}`);
 }
 
+// 3. V5.2 Tour Storyboard sweep (every station x cue x progress x lang x reducedMotion)
+let tourRendersTested = 0;
+for (const sc of SCENES) {
+  for (const lang of ['zh', 'en']) {
+    const tl = getTourTimeline(sc.id, lang);
+    for (let ci = 0; ci < (tl.cues || []).length; ci++) {
+      const cue = tl.cues[ci];
+      const st = sc.init();
+      for (let k = 0; k <= ci; k++) {
+        Object.assign(st, tl.cues[k].set || {});
+      }
+      for (const reducedMotion of [false, true]) {
+        for (const tourCueProgress of [0, 0.25, 0.55, 0.85, 1.0]) {
+          try {
+            sc.render(mkCtx(), 960, 540, st, 2.5, lang, {
+              showInfo: true,
+              loopFrac: tourCueProgress,
+              playing: true,
+              reducedMotion,
+              tourMode: true,
+              tourCueIdx: ci,
+              tourCueProgress,
+              tourCue: cue,
+            });
+            const p = sc._p;
+            if (!p || Math.abs(p.sx - p.sy) > 1e-4) {
+              failures.push({ where: `TOUR:${sc.id}[${ci}]:${lang}:rm=${reducedMotion}:p=${tourCueProgress}`, err: `non-equal aspect sx=${p?.sx} sy=${p?.sy}` });
+            }
+            tourRendersTested++;
+            rendersTested++;
+          } catch (e) {
+            failures.push({ where: `TOUR:${sc.id}[${ci}]:${lang}:rm=${reducedMotion}:p=${tourCueProgress}`, err: `${e.name}: ${e.message}` });
+          }
+        }
+      }
+    }
+  }
+}
+
 const ok = failures.length === 0;
 console.log(JSON.stringify({
   ok,
   scenes: SCENES.length,
   slidersTested,
   optionsTested,
+  tourRendersTested,
   rendersTested,
   outOfRange,
   failuresCount: failures.length,
