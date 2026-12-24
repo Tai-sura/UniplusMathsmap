@@ -166,7 +166,7 @@ function sliderCtrl(o) {
     return { mn, mx };
   };
 
-  return {
+  const ctrl = {
     wrap,
     input,
     out,
@@ -197,6 +197,8 @@ function sliderCtrl(o) {
       lastLiveText = opts.displayText || '';
     },
   };
+  wrap._sliderCtrl = ctrl;
+  return ctrl;
 }
 
 function choiceBtn(label, onClick, opt = {}) {
@@ -210,7 +212,35 @@ function choiceBtn(label, onClick, opt = {}) {
 
 function attachDrag(sceneObj, list, p) {
   sceneObj._p = p;
-  sceneObj._handles = list.map((h) => ({ id: h.id, x: p.X(h.x), y: p.Y(h.y), r: h.r || 22 }));
+  sceneObj._handles = list.map((h) => ({
+    id: h.id,
+    x: p.X(h.x),
+    y: p.Y(h.y),
+    wx: h.x,
+    wy: h.y,
+    r: h.r || 26,
+  }));
+}
+
+function clampVal(v, mn, mx) {
+  return Math.max(mn, Math.min(mx, v));
+}
+
+function roundHalf(v) {
+  return Math.round(v * 2) / 2;
+}
+
+function slopeHandleX(m, cVal, p) {
+  const tryX = Math.abs(m) > 2 ? 1.5 : 3;
+  const inY = (y) => y >= p.y0 + 1 && y <= p.y1 - 1;
+  if (inY(m * tryX + cVal)) return tryX;
+  if (inY(-m * tryX + cVal)) return -tryX;
+  const yMid = clampVal(cVal + m * 2, p.y0 + 1.2, p.y1 - 1.2);
+  if (Math.abs(m) > 0.1) {
+    const sx = clampVal((yMid - cVal) / m, -4, 4);
+    if (Math.abs(sx) >= 1) return Math.round(sx * 2) / 2;
+  }
+  return tryX;
 }
 
 function isKineticActive(st, api) {
@@ -519,8 +549,14 @@ const S0 = {
     const wx = Math.round(p.invX(sx) * 2) / 2;
     const wy = Math.round(p.invY(sy) * 2) / 2;
     if (id === 'A') {
+      const oldH = st.circH ?? 0;
+      const oldK = st.circK ?? 0;
       st.circH = Math.max(-8, Math.min(8, wx));
       st.circK = Math.max(-8, Math.min(8, wy));
+      if (st.phase === 'circle' && st.kineticDemo === false) {
+        st.px = clampVal((st.px ?? 3) + (st.circH - oldH), -10, 10);
+        st.py = clampVal((st.py ?? 0) + (st.circK - oldK), -10, 10);
+      }
     } else if (id === 'P') {
       st.kineticDemo = false;
       st.px = Math.max(-10, Math.min(10, wx));
@@ -1190,6 +1226,10 @@ const S2 = {
       });
       p.dot(ax, ay, PAL.gold, 6.5, { label: `A(${fmtN(ax)}, ${fmtN(ay)})`, dx: -8, dy: 18, align: 'center', size: 11.5, bold: true });
       handles.push({ id: 'A', x: ax, y: ay });
+      if (!inTour) {
+        p.dot(ax + r, ay, PAL.cyan, 5.6, { label: 'R', dx: 12, dy: -10, size: 11, bold: true });
+        handles.push({ id: 'R', x: ax + r, y: ay, r: 24 });
+      }
     } else if (mode === 'parabola') {
       const fx = params.focus.x;
       const fy = params.focus.y;
@@ -1341,6 +1381,12 @@ const S2 = {
       const fy = drawPy - (dist * params.L.B) / nrm;
       p.seg(drawPx, drawPy, fx, fy, PAL.amber, { w: 2.0, dash: [4, 3] });
       p.label(`d=${fmtN(Math.abs(dist))}`, (drawPx + fx) / 2, (drawPy + fy) / 2, { dx: 10, dy: 0, size: 11.5, color: PAL.amber, pill: true });
+      if (!inTour) {
+        const rx = 1;
+        const ry = (st.locusM ?? 0) * rx + (st.locusRefK ?? 1);
+        p.dot(rx, ry, PAL.ink, 5.5);
+        handles.push({ id: 'LREF', x: rx, y: ry, r: 24 });
+      }
     } else if (mode === 'midline') {
       p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.65)', { w: 2.0 });
       p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.65)', { w: 2.0 });
@@ -1354,6 +1400,11 @@ const S2 = {
         const fy = drawPy - (dist * ln.B) / nrm;
         p.seg(drawPx, drawPy, fx, fy, PAL.amber, { w: 1.8, dash: [4, 3] });
       });
+      if (!inTour) {
+        p.dot(0, st.locusC1 ?? 2, PAL.ink, 5.5);
+        p.dot(0, st.locusC2 ?? -2, PAL.ink, 5.5);
+        handles.push({ id: 'L1', x: 0, y: st.locusC1 ?? 2, r: 24 }, { id: 'L2', x: 0, y: st.locusC2 ?? -2, r: 24 });
+      }
     } else if (mode === 'angle') {
       if (inTour && cueIdx === 2) {
         const carryA = 1 - tourReveal(api, 0.0, 0.16);
@@ -1416,6 +1467,14 @@ const S2 = {
           p.seg(drawPx, drawPy, fx, fy, PAL.amber, { w: 1.8, dash: [4, 3] });
         });
       }
+      if (!inTour) {
+        const rad = ((st.locusAngleDeg ?? 60) * Math.PI) / 180;
+        const ax2 = ox + 3 * Math.cos(rad);
+        const ay2 = oy + 3 * Math.sin(rad);
+        p.dot(ox, oy, PAL.gold, 5.6);
+        p.dot(ax2, ay2, PAL.cyan, 5.4);
+        handles.push({ id: 'O', x: ox, y: oy, r: 24 }, { id: 'ANG', x: ax2, y: ay2, r: 24 });
+      }
       if (inTour) {
         p.spotlight(ox, oy, {
           color: PAL.pink,
@@ -1450,6 +1509,11 @@ const S2 = {
       st.locusAy = Math.max(-6, Math.min(8, Math.round(wy * 2) / 2));
       return;
     }
+    if (id === 'R') {
+      const nr = Math.hypot(wx - (st.locusAx ?? 1), wy - (st.locusAy ?? 1));
+      st.locusR = clampVal(roundHalf(nr), 1, 6);
+      return;
+    }
     if (id === 'B') {
       st.locusBx = Math.max(-6, Math.min(8, Math.round(wx * 2) / 2));
       st.locusBy = Math.max(-6, Math.min(8, Math.round(wy * 2) / 2));
@@ -1462,6 +1526,34 @@ const S2 = {
     }
     if (id === 'L') {
       st.locusDirK = Math.max(-4, Math.min(6, Math.round(wy * 2) / 2));
+      return;
+    }
+    if (id === 'LREF') {
+      const m = st.locusM ?? 0;
+      st.locusRefK = clampVal(roundHalf(wy - m * wx), -3, 6);
+      return;
+    }
+    if (id === 'L1') {
+      const m = st.locusM ?? 0;
+      st.locusC1 = clampVal(roundHalf(wy - m * wx), -6, 8);
+      return;
+    }
+    if (id === 'L2') {
+      const m = st.locusM ?? 0;
+      st.locusC2 = clampVal(roundHalf(wy - m * wx), -6, 8);
+      return;
+    }
+    if (id === 'O') {
+      st.locusOx = clampVal(roundHalf(wx), -4, 4);
+      st.locusOy = clampVal(roundHalf(wy), -4, 4);
+      return;
+    }
+    if (id === 'ANG') {
+      const ox = st.locusOx ?? 0;
+      const oy = st.locusOy ?? 0;
+      let deg = (Math.atan2(wy - oy, wx - ox) * 180) / Math.PI;
+      if (deg < 0) deg += 180;
+      st.locusAngleDeg = clampVal(Math.round(deg / 5) * 5, 20, 150);
       return;
     }
     if (id === 'P') {
@@ -1755,8 +1847,14 @@ const S3 = {
       } else {
         p.kineticDot(st.px, st.py, { r: 7.5, label: 'P', dx: 12, dy: -12 });
       }
+      const s3FootHandles = [{ id: 'P', x: st.px, y: st.py, r: 24 }];
+      if (!inTour) {
+        const hx1 = slopeHandleX(st.m1, st.c1, p);
+        p.dot(hx1, st.m1 * hx1 + st.c1, PAL.cyan, 5.4);
+        s3FootHandles.push({ id: 'M1', x: hx1, y: st.m1 * hx1 + st.c1, r: 24 });
+      }
       S3._lastPanelRect = panelR(c, W, 62, S3.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
-      attachDrag(S3, [{ id: 'P', x: st.px, y: st.py, r: 24 }], p);
+      attachDrag(S3, s3FootHandles, p);
       return;
     }
 
@@ -1829,14 +1927,51 @@ const S3 = {
       }
     }
 
+    const s3Handles = [];
+    if (!inTour) {
+      const hx1 = slopeHandleX(st.m1, st.c1, p);
+      if (st.phase === 'intersect' || st.phase === 'parallel') {
+        p.dot(0, st.c1, PAL.cyan, 5.4);
+        s3Handles.push({ id: 'C1', x: 0, y: st.c1, r: 24 });
+      }
+      p.dot(hx1, st.m1 * hx1 + st.c1, PAL.cyan, 5.4);
+      s3Handles.push({ id: 'M1', x: hx1, y: st.m1 * hx1 + st.c1, r: 24 });
+      p.dot(0, st.c2, isPerp ? PAL.green : PAL.violet, 5.4);
+      s3Handles.push({ id: 'C2', x: 0, y: st.c2, r: 24 });
+      if (st.phase === 'intersect' || st.phase === 'perp') {
+        const hx2 = slopeHandleX(m2Draw, st.c2, p);
+        p.dot(hx2, m2Draw * hx2 + st.c2, isPerp ? PAL.green : PAL.violet, 5.4);
+        s3Handles.push({ id: 'M2', x: hx2, y: m2Draw * hx2 + st.c2, r: 24 });
+      }
+    }
     S3._lastPanelRect = panelR(c, W, 62, S3.getTelemetry({ ...st, m2: m2Draw }, api.lang), { hidden: !api.showInfo, maxW: 270 });
-    attachDrag(S3, [], p);
+    attachDrag(S3, s3Handles, p);
   },
   drag(id, sx, sy, st) {
     const p = S3._p;
-    if (!p || id !== 'P') return;
-    st.px = Math.max(-8, Math.min(8, Math.round(p.invX(sx) * 2) / 2));
-    st.py = Math.max(-8, Math.min(8, Math.round(p.invY(sy) * 2) / 2));
+    if (!p) return;
+    const wx = p.invX(sx);
+    const wy = p.invY(sy);
+    if (id === 'P') {
+      st.px = Math.max(-8, Math.min(8, roundHalf(wx)));
+      st.py = Math.max(-8, Math.min(8, roundHalf(wy)));
+    } else if (id === 'C1') {
+      st.c1 = clampVal(roundHalf(wy), -8, 8);
+    } else if (id === 'C2') {
+      st.kineticDemo = false;
+      st.c2 = clampVal(roundHalf(wy), -8, 8);
+    } else if (id === 'M1') {
+      if (Math.abs(wx) >= 0.5) {
+        const nm = clampVal(Math.round(((wy - st.c1) / wx) * 4) / 4, -6, 6);
+        st.m1 = nm;
+        if (st.phase === 'parallel') st.m2 = nm;
+      }
+    } else if (id === 'M2') {
+      st.kineticDemo = false;
+      if (Math.abs(wx) >= 0.5) {
+        st.m2 = clampVal(Math.round(((wy - st.c2) / wx) * 4) / 4, -8, 8);
+      }
+    }
   },
 };
 
@@ -2111,8 +2246,23 @@ const S4 = {
           });
         }
       });
+      const s4LineHandles = [];
+      if (!inTour) {
+        if (st.lineKind === 'vertical') {
+          const xv = st.xVert ?? 5;
+          p.dot(xv, 0, col, 6.0);
+          s4LineHandles.push({ id: 'XV', x: xv, y: 0, r: 24 });
+        } else {
+          const mVal = st.lineM ?? 1;
+          const lx = slopeHandleX(mVal, bDraw, p);
+          const ly = mVal * lx + bDraw;
+          p.dot(0, bDraw, col, 5.6);
+          p.dot(lx, ly, col, 5.6);
+          s4LineHandles.push({ id: 'LB', x: 0, y: bDraw, r: 24 }, { id: 'LM', x: lx, y: ly, r: 24 });
+        }
+      }
       S4._lastPanelRect = panelR(c, W, 62, S4.getTelemetry({ ...st, lineB: bDraw }, api.lang), { hidden: !api.showInfo, maxW: 270 });
-      attachDrag(S4, [], p);
+      attachDrag(S4, s4LineHandles, p);
       return;
     }
 
@@ -2209,6 +2359,7 @@ const S4 = {
         p.seg(cir.h, cir.k, cir.h + cir.r, cir.k, PAL.cyan, { w: 2.1, dash: [4, 3] });
         p.label(`r = ${fmtN(cir.r)}`, cir.h + cir.r / 2, cir.k, { dy: -12, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
         p.dot(cir.h, cir.k, PAL.gold, 6.2, { label: `(${fmtN(cir.h)}, ${fmtN(cir.k)})`, dx: 0, dy: 18, align: 'center', size: 11.5, bold: true });
+        p.dot(cir.h + cir.r, cir.k, PAL.cyan, 5.6, { label: 'R', dx: 12, dy: -10, size: 11, bold: true });
       }
     } else if (cir.status === 'point_circle') {
       p.dot(cir.h, cir.k, PAL.amber, 7.5, { label: `${api.lang === 'en' ? 'Point' : '點圓'} (${fmtN(cir.h)},${fmtN(cir.k)})`, dx: 12, dy: -12, color: PAL.amber, bold: true });
@@ -2217,22 +2368,62 @@ const S4 = {
     } else {
       p.dot(cir.h, cir.k, PAL.pink, 5.5, { label: `(${fmtN(cir.h)},${fmtN(cir.k)}) r² < 0`, dx: 12, dy: -12, color: PAL.pink, bold: true });
     }
+    const s4GenHandles = [];
+    if (!inTour && Math.abs(st.leadCoeff ?? 1) > 1e-6 && Number.isFinite(cir.h) && Number.isFinite(cir.k)) {
+      s4GenHandles.push({ id: 'O', x: cir.h, y: cir.k, r: 24 });
+      if (cir.status === 'real_circle') {
+        s4GenHandles.push({ id: 'R', x: cir.h + cir.r, y: cir.k, r: 24 });
+      }
+    }
     S4._lastPanelRect = panelR(c, W, 62, S4.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
-    attachDrag(S4, [], p);
+    attachDrag(S4, s4GenHandles, p);
   },
   drag(id, sx, sy, st) {
     const p = S4._p;
-    if (!p || !st || st.phase !== 'standard') return;
-    const wx = Math.round(p.invX(sx) * 2) / 2;
-    const wy = Math.round(p.invY(sy) * 2) / 2;
+    if (!p || !st) return;
+    if (st.phase === 'line') {
+      const wx = p.invX(sx);
+      const wy = p.invY(sy);
+      st.kineticDemo = false;
+      if (id === 'XV') {
+        st.xVert = clampVal(Math.round(wx * 10) / 10, -12, 12);
+      } else if (id === 'LB') {
+        st.lineB = clampVal(Math.round(wy * 10) / 10, -20, 20);
+      } else if (id === 'LM' && Math.abs(wx) >= 0.5) {
+        st.lineM = clampVal(Math.round(((wy - (st.lineB ?? 0)) / wx) * 4) / 4, -4, 4);
+      }
+      return;
+    }
+    const wx = roundHalf(p.invX(sx));
+    const wy = roundHalf(p.invY(sy));
+    if (st.phase === 'standard') {
+      if (id === 'O') {
+        st.circH = Math.max(-8, Math.min(8, wx));
+        st.circK = Math.max(-8, Math.min(8, wy));
+        syncStandardToGeneral(st);
+      } else if (id === 'R') {
+        const nr = Math.hypot(wx - (st.circH ?? 3), wy - (st.circK ?? 4));
+        st.circR = Math.max(1, Math.min(8, roundHalf(nr)));
+        syncStandardToGeneral(st);
+      }
+      return;
+    }
+    const kLead = st.leadCoeff ?? 1;
+    if (Math.abs(kLead) < 1e-6) return;
+    const cir = M.analyzeGeneralCircle(st.D, st.E, st.F, kLead);
     if (id === 'O') {
-      st.circH = Math.max(-8, Math.min(8, wx));
-      st.circK = Math.max(-8, Math.min(8, wy));
-      syncStandardToGeneral(st);
-    } else if (id === 'R') {
-      const nr = Math.hypot(wx - (st.circH ?? 3), wy - (st.circK ?? 4));
-      st.circR = Math.max(1, Math.min(8, Math.round(nr * 2) / 2));
-      syncStandardToGeneral(st);
+      const nh = clampVal(wx, -8, 8);
+      const nk = clampVal(wy, -8, 8);
+      const r2 = Number.isFinite(cir.rSquared) ? cir.rSquared : (cir.r ? cir.r * cir.r : 0);
+      st.D = clampVal(Math.round(-2 * kLead * nh), -20, 20);
+      st.E = clampVal(Math.round(-2 * kLead * nk), -20, 20);
+      st.F = clampVal(Math.round(kLead * (nh * nh + nk * nk - r2)), -20, 35);
+      st.circH = nh;
+      st.circK = nk;
+    } else if (id === 'R' && Number.isFinite(cir.h) && Number.isFinite(cir.k)) {
+      const nr = clampVal(roundHalf(Math.hypot(wx - cir.h, wy - cir.k)), 0.5, 8);
+      st.F = clampVal(Math.round(kLead * (cir.h * cir.h + cir.k * cir.k - nr * nr)), -20, 35);
+      st.circR = nr;
     }
   },
 };
@@ -2730,7 +2921,11 @@ const S5 = {
     p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: 'B (除)', dx: 14, dy: 18, align: 'left' });
     p.kineticDot(drawPx, drawPy, { r: 7.5, label: 'P', dx: 12, dy: -12 });
     S5._lastPanelRect = panelR(c, W, 62, S5.getTelemetry({ ...st, px: drawPx, py: drawPy }, api.lang), { hidden: !api.showInfo, maxW: 270 });
-    attachDrag(S5, [{ id: 'P', x: drawPx, y: drawPy, r: 24 }], p);
+    attachDrag(S5, [
+      { id: 'P', x: drawPx, y: drawPy, r: 24 },
+      { id: 'TA', x: A.x, y: A.y, r: 24 },
+      { id: 'TB', x: B.x, y: B.y, r: 24 },
+    ], p);
   },
   drag(id, sx, sy, st) {
     const p = S5._p;
@@ -2741,6 +2936,20 @@ const S5 = {
       st.kineticDemo = false;
       st.px = Math.max(-10, Math.min(10, Math.round(wx * 10) / 10));
       st.py = Math.max(-10, Math.min(10, Math.round(wy * 10) / 10));
+    } else if (id === 'TA') {
+      const nx = clampVal(roundHalf(wx), -6, 6);
+      const ny = clampVal(roundHalf(wy), -6, 6);
+      if (Math.hypot(nx - (st.locusBx ?? 3), ny - (st.locusBy ?? 0)) >= 2) {
+        st.locusAx = nx;
+        st.locusAy = ny;
+      }
+    } else if (id === 'TB') {
+      const nx = clampVal(roundHalf(wx), -6, 6);
+      const ny = clampVal(roundHalf(wy), -6, 6);
+      if (Math.hypot(nx - (st.locusAx ?? -3), ny - (st.locusAy ?? 0)) >= 2) {
+        st.locusBx = nx;
+        st.locusBy = ny;
+      }
     } else if (id === 'B') {
       st.rtB = Math.max(2, Math.min(16, Math.round(wx * 2) / 2));
     } else if (id === 'C') {
@@ -3176,24 +3385,50 @@ const S6 = {
       }
     }
 
-    p.dot(A.x, A.y, PAL.ink, 5.8, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -10, dy: 16, align: 'right', size: 11 });
+    p.dot(A.x, A.y, inTour ? PAL.ink : PAL.blue, inTour ? 5.8 : 6.6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -10, dy: 16, align: 'right', size: 11, bold: !inTour });
     p.dot(B.x, B.y, PAL.blue, 6.8, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 16, align: 'left', size: 11.5, bold: true });
     p.dot(C.x, C.y, PAL.blue, 6.8, { label: `C(${fmtN(C.x)},${fmtN(C.y)})`, dx: 8, dy: -10, align: 'left', size: 11.5, bold: true });
 
     S6._lastPanelRect = panelR(c, W, 62, S6.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
-    attachDrag(S6, [{ id: 'B', x: B.x, y: B.y }, { id: 'C', x: C.x, y: C.y }], p);
+    attachDrag(S6, [
+      { id: 'A', x: A.x, y: A.y, r: 24 },
+      { id: 'B', x: B.x, y: B.y, r: 24 },
+      { id: 'C', x: C.x, y: C.y, r: 24 },
+    ], p);
   },
   drag(id, sx, sy, st) {
     const p = S6._p;
     if (!p) return;
-    const wx = Math.round(p.invX(sx) * 2) / 2;
-    const wy = Math.round(p.invY(sy) * 2) / 2;
-    if (id === 'B') {
-      st.bx = Math.max(2, Math.min(16, wx));
-      st.by = 0;
+    const wx = roundHalf(p.invX(sx));
+    const wy = roundHalf(p.invY(sy));
+    const ax = st.ax ?? 0;
+    const ay = st.ay ?? 0;
+    const bx = st.bx ?? 6;
+    const by = st.by ?? 0;
+    const cx = st.cx ?? 0;
+    const cy = st.cy ?? 8;
+    const nonDeg = (x1, y1, x2, y2, x3, y3) => Math.abs((x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1)) >= 1.0;
+    if (id === 'A') {
+      const nx = clampVal(wx, -8, 12);
+      const ny = clampVal(wy, -6, 12);
+      if (nonDeg(nx, ny, bx, by, cx, cy)) {
+        st.ax = nx;
+        st.ay = ny;
+      }
+    } else if (id === 'B') {
+      const nx = clampVal(wx, -8, 16);
+      const ny = clampVal(wy, -6, 12);
+      if (nonDeg(ax, ay, nx, ny, cx, cy)) {
+        st.bx = nx;
+        st.by = ny;
+      }
     } else if (id === 'C') {
-      st.cx = Math.max(-8, Math.min(16, wx));
-      st.cy = Math.max(1, Math.min(16, wy));
+      const nx = clampVal(wx, -8, 16);
+      const ny = clampVal(wy, -6, 16);
+      if (nonDeg(ax, ay, bx, by, nx, ny)) {
+        st.cx = nx;
+        st.cy = ny;
+      }
     }
   },
 };
@@ -3203,6 +3438,23 @@ for (const sc of _SCENES_RAW) {
   if (typeof sc.render !== 'function' && typeof sc.draw === 'function') {
     sc.render = function render(ctx, W, H, st, clock, lang, opts = {}) {
       return sc.draw(ctx, W, H, st, { ...opts, clock, lang });
+    };
+  }
+  if (typeof sc.hit !== 'function') {
+    sc.hit = function hit(px, py) {
+      const list = Array.isArray(sc._handles) ? sc._handles : [];
+      let best = null;
+      let bestD = Infinity;
+      for (const h of list) {
+        if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
+        const r = Math.max(24, Number(h.r) || 26);
+        const d = Math.hypot(px - h.x, py - h.y);
+        if (d <= r && d < bestD) {
+          best = h;
+          bestD = d;
+        }
+      }
+      return best;
     };
   }
   if (typeof sc.drag === 'function') {

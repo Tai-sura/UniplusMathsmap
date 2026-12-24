@@ -619,11 +619,167 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_14_tour_s6_obtuse_twist.png"))
 
+                # 8b. V5.6 Tour Zero-Occlusion Audit across ALL 7 stations x ALL 22 tour beats (2 timestamps each)
+                tour_beats_ok = 0
+                shot_targets = {
+                    (0, 1, 0.85): "v56_tour_s0_b1.png",
+                    (2, 0, 0.85): "v56_tour_s2_b0.png",
+                    (2, 2, 0.85): "v56_tour_s2_b2.png",
+                    (4, 0, 0.85): "v56_tour_s4_b0.png",
+                    (6, 2, 0.85): "v56_tour_s6_b2.png",
+                }
+                for si in range(7):
+                    n_beats = page.evaluate("""(si) => {
+                        window.__film.startScene(si);
+                        window.__film.pause();
+                        const tl = window.__film.getTourTimeline(window.__film.E.sc.id, 'zh');
+                        return (tl && tl.cues) ? tl.cues.length : 0;
+                    }""", si)
+                    for bi in range(n_beats):
+                        for frac in (0.35, 0.85):
+                            occ = page.evaluate("""({si, bi, frac}) => {
+                                const f = window.__film;
+                                f.enterTourCue(bi);
+                                const tl = f.getTourTimeline(f.E.sc.id, 'zh');
+                                const cue = tl.cues[bi];
+                                const dur = Math.max(0.2, (cue.tEnd || 0) - (cue.tStart || 0));
+                                f.E.t = dur * frac;
+                                f.pause();
+                                f.draw();
+                                window.__sim.stepTutorMotion(0.75);
+                                return window.__sim.getTutorOcclusion();
+                            }""", {"si": si, "bi": bi, "frac": frac})
+                            ov = occ["overlap"]
+                            assert ov["labelArea"] == 0 and ov["tickArea"] == 0 and ov["uiArea"] == 0, (
+                                f"[{browser_name}] V5.6 tour occlusion s{si} b{bi} @{frac}: overlap={ov}, tutor={occ['tutor']}"
+                            )
+                            if browser_name == "chromium" and (si, bi, frac) in shot_targets:
+                                wait_frames(page, 2)
+                                page.screenshot(path=str(SHOTS_DIR / shot_targets[(si, bi, frac)]))
+                        tour_beats_ok += 1
+                assert tour_beats_ok == 22, f"[{browser_name}] Expected 22 tour beats checked, got {tour_beats_ok}"
+
                 # Exit Tour and confirm consoleMode restores to full
                 page.evaluate("() => window.__sim.toggleTour(false)")
                 wait_frames(page, 3)
                 exit_state = page.evaluate("() => ({ tourCinema: window.__sim.getState().tourCinema, consoleMode: window.__sim.getState().consoleMode, ccVis: window.__sim.getState().chapterCardVisible })")
                 assert not exit_state["tourCinema"] and exit_state["consoleMode"] == "full" and not exit_state["ccVis"], f"[{browser_name}] Tour exit failed to restore state: {exit_state}"
+
+                # 8c. V5.6 Real Mouse Drag E2E Audit across all 7 stations (mutates state + syncs slider + zero pan)
+                def drag_handle_real(handle_id, dx_px, dy_px):
+                    info = page.evaluate("""(hid) => {
+                        const c = document.getElementById('screen');
+                        const r = c.getBoundingClientRect();
+                        const hs = window.__sim.getHandles();
+                        const h = hs.find(item => item.id === hid);
+                        return h ? { x: r.left + h.x, y: r.top + h.y, wx: h.wx, wy: h.wy } : null;
+                    }""", handle_id)
+                    assert info is not None, f"[{browser_name}] Handle {handle_id} not found"
+                    page.mouse.move(info["x"], info["y"])
+                    page.mouse.down()
+                    for step in range(1, 5):
+                        page.mouse.move(info["x"] + dx_px * step / 4, info["y"] + dy_px * step / 4)
+                    page.mouse.up()
+                    wait_frames(page, 3)
+
+                def slider_val(key):
+                    return page.evaluate("""(k) => {
+                        const wrap = document.querySelector(`#controls .slider[data-slider-key="${k}"] input[type="range"]`);
+                        return wrap ? Number(wrap.value) : null;
+                    }""", key)
+
+                def read_st():
+                    return page.evaluate("() => ({ ...window.__film.E.st, view: window.__sim.getView() })")
+
+                real_drag_ok = 0
+                # s0: g0-shift drag 'A'
+                page.evaluate("() => { window.__sim.goTo(0, 0); window.__sim.applyPreset('g0-shift'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("A", 42, -32)
+                after = read_st()
+                assert (after["circH"] != before["circH"] or after["circK"] != before["circK"]), f"[{browser_name}] s0 drag A failed: {before} -> {after}"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s0 drag A panned canvas: {after['view']}"
+                assert slider_val("circH") == after["circH"], f"[{browser_name}] s0 slider circH out of sync"
+                real_drag_ok += 1
+
+                # s1: g1-segment drag 'B'
+                page.evaluate("() => { window.__sim.goTo(1, 0); window.__sim.applyPreset('g1-segment'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("B", 38, -28)
+                after = read_st()
+                assert (after["x2"] != before["x2"] or after["y2"] != before["y2"]), f"[{browser_name}] s1 drag B failed"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s1 drag B panned canvas"
+                assert slider_val("x2") == after["x2"], f"[{browser_name}] s1 slider x2 out of sync"
+                real_drag_ok += 1
+
+                # s2: g2-parabola drag 'F'
+                page.evaluate("() => { window.__sim.goTo(2, 0); window.__sim.applyPreset('g2-parabola'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("F", 38, -28)
+                after = read_st()
+                assert (after["locusFocusX"] != before["locusFocusX"] or after["locusFocusY"] != before["locusFocusY"]), f"[{browser_name}] s2 drag F failed"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s2 drag F panned canvas"
+                assert slider_val("locusFocusX") == after["locusFocusX"], f"[{browser_name}] s2 slider locusFocusX out of sync"
+                real_drag_ok += 1
+
+                # s3: g3-perp drag 'M2'
+                page.evaluate("() => { window.__sim.goTo(3, 0); window.__sim.applyPreset('g3-perp'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("M2", 0, -48)
+                after = read_st()
+                assert after["kineticDemo"] is False and after["m2"] != before["m2"], f"[{browser_name}] s3 drag M2 failed: {before['m2']} -> {after['m2']}, kin={after['kineticDemo']}"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s3 drag M2 panned canvas"
+                assert slider_val("m2") == after["m2"], f"[{browser_name}] s3 slider m2 out of sync"
+                real_drag_ok += 1
+
+                # s4: g4-standard drag 'O', then g4-general drag 'O'
+                page.evaluate("() => { window.__sim.goTo(4, 0); window.__sim.applyPreset('g4-standard'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("O", -36, -24)
+                after = read_st()
+                assert (after["circH"] != before["circH"] or after["circK"] != before["circK"]), f"[{browser_name}] s4 standard drag O failed"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s4 standard drag O panned canvas"
+                assert slider_val("circH") == after["circH"], f"[{browser_name}] s4 slider circH out of sync"
+                if browser_name == "chromium":
+                    page.screenshot(path=str(SHOTS_DIR / "v56_lab_s4_drag.png"))
+                page.evaluate("() => { window.__sim.applyPreset('g4-general'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("O", 44, -36)
+                after = read_st()
+                assert (after["D"] != before["D"] or after["E"] != before["E"]), f"[{browser_name}] s4 general drag O failed: D={before['D']}->{after['D']}, E={before['E']}->{after['E']}"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s4 general drag O panned canvas"
+                real_drag_ok += 1
+
+                # s5: g5-concyclic drag 'U'
+                page.evaluate("() => { window.__sim.goTo(5, 0); window.__sim.applyPreset('g5-concyclic'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("U", -36, -32)
+                after = read_st()
+                assert after["kineticDemo"] is False and (after["extUx"] != before["extUx"] or after["extUy"] != before["extUy"]), f"[{browser_name}] s5 drag U failed"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s5 drag U panned canvas"
+                assert slider_val("extUx") == after["extUx"], f"[{browser_name}] s5 slider extUx out of sync"
+                real_drag_ok += 1
+
+                # s6: g6-right drag 'A' and 'B' (2D free drag)
+                page.evaluate("() => { window.__sim.goTo(6, 0); window.__sim.applyPreset('g6-right'); }")
+                wait_frames(page, 3)
+                before = read_st()
+                drag_handle_real("A", -30, -30)
+                mid = read_st()
+                assert (mid["ax"] != before["ax"] or mid["ay"] != before["ay"]), f"[{browser_name}] s6 drag A failed"
+                drag_handle_real("B", 24, -40)
+                after = read_st()
+                assert (after["bx"] != mid["bx"] or after["by"] != mid["by"]), f"[{browser_name}] s6 drag B 2D failed: {mid['by']} -> {after['by']}"
+                assert abs(after["view"]["panX"]) < 1e-6 and abs(after["view"]["panY"]) < 1e-6, f"[{browser_name}] s6 drag panned canvas"
+                real_drag_ok += 1
+                assert real_drag_ok == 7
 
                 # 9. EN mode zero CJK leak (skip #btn-lang label '繁中')
                 page.evaluate("() => { window.__sim.setLanguage('en'); window.__sim.goTo(5, 0); window.__sim.applyPreset('g5-incircle'); }")
@@ -649,7 +805,7 @@ def main():
                 wait_frames(page, 4)
                 assert_layout_clean(page, f"{browser_name}-1440-s5")
 
-                # 11. Mobile 390x844: 2 clean rows, 5 >=44px tool btns, collapsed #stage-zoom, Theatre Mode
+                # 11. Mobile 390x844: 2 clean rows, 5 >=44px tool btns, collapsed #stage-zoom, Tour Occlusion, Theatre Mode
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.evaluate("() => { window.__sim.goTo(0, 0); }")
                 wait_frames(page, 5)
@@ -669,6 +825,29 @@ def main():
                 if browser_name == "chromium":
                     page.screenshot(path=str(SHOTS_DIR / "v5_07_mobile_390_compact.png"))
 
+                # Mobile Tour zero-occlusion spot check (s0 beat 1 & s2 beat 0)
+                page.evaluate("() => window.__sim.toggleTour(true)")
+                for msi, mbi in ((0, 1), (2, 0)):
+                    m_occ = page.evaluate("""({si, bi}) => {
+                        const f = window.__film;
+                        f.startScene(si);
+                        f.enterTourCue(bi);
+                        const tl = f.getTourTimeline(f.E.sc.id, 'zh');
+                        const cue = tl.cues[bi];
+                        f.E.t = Math.max(0.2, (cue.tEnd - cue.tStart) * 0.85);
+                        f.pause();
+                        f.draw();
+                        window.__sim.stepTutorMotion(0.75);
+                        return window.__sim.getTutorOcclusion();
+                    }""", {"si": msi, "bi": mbi})
+                    mov = m_occ["overlap"]
+                    assert mov["labelArea"] == 0 and mov["tickArea"] == 0, f"[{browser_name}] mobile tour occlusion s{msi} b{mbi}: {mov}"
+                    if browser_name == "chromium" and msi == 0:
+                        wait_frames(page, 2)
+                        page.screenshot(path=str(SHOTS_DIR / "v56_mob_tour.png"))
+                page.evaluate("() => window.__sim.toggleTour(false)")
+                wait_frames(page, 3)
+
                 page.click("#btn-theatre")
                 wait_frames(page, 4)
                 tm = check_theatre_metrics(page, browser_name, "390")
@@ -685,6 +864,8 @@ def main():
                     "stageRatio": round(shell["stageRatio"], 3),
                     "consoleHeights": [round(h_full, 1), round(h_sliders, 1), round(h_hidden, 1)],
                     "aspectScenariosOk": aspect_ok,
+                    "tourOcclusionBeatsOk": tour_beats_ok,
+                    "realDragStationsOk": real_drag_ok,
                     "theatreClearRatio": round(tm["clearRatio"], 3),
                     "consoleErrors": 0,
                     "pageErrors": 0,
