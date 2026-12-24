@@ -1086,6 +1086,7 @@ export class Plot {
    */
   dot(x, y, color, r = 5, opt = {}) {
     const c = this.c;
+    const safeColor = color || PAL.white;
     const rawPx = this.X(x);
     const rawPy = this.Y(y);
     if (!Number.isFinite(rawPx) || !Number.isFinite(rawPy)) return this;
@@ -1098,21 +1099,10 @@ export class Plot {
         const cx = Math.max(this.a.x + 28, Math.min(this.a.x + this.a.w - 36, rawPx));
         const cy = Math.max(this.a.y + 14, Math.min(this.a.y + this.a.h - 14, rawPy));
         const arrow = (rawPy < this.a.y ? '↑' : rawPy > this.a.y + this.a.h ? '↓' : '') + (rawPx < this.a.x ? '←' : rawPx > this.a.x + this.a.w ? '→' : '');
-        const or = txt(c, `${opt.label} ${arrow}`, cx, cy, { size: 11.5, color, bold: true, align: 'center', pill: true, recordRect: true });
+        const or = txt(c, `${opt.label} ${arrow}`, cx, cy, { size: 11.5, color: safeColor, bold: true, align: 'center', pill: true, recordRect: true });
         this.recordAvoidRect(or, 'label', 4);
       }
       return this;
-    }
-
-    c.save();
-    c.beginPath();
-    c.rect(this.a.x - 10, this.a.y - 10, this.a.w + 20, this.a.h + 20);
-    c.clip();
-    dot(c, rawPx, rawPy, color, r, opt.glow);
-    c.restore();
-
-    if (r >= 3.5) {
-      this.recordAvoidRect({ x: rawPx - r - 2, y: rawPy - r - 2, w: (r + 2) * 2, h: (r + 2) * 2 }, 'dot', 2);
     }
 
     if (opt.label) {
@@ -1120,7 +1110,7 @@ export class Plot {
       const py = Math.max(this.a.y + 10, Math.min(this.a.y + this.a.h - 10, rawPy + (opt.dy || 0)));
       const lr = txt(c, opt.label, px, py, {
         size: opt.size || 12.5,
-        color,
+        color: safeColor,
         bold: true,
         align: opt.align || 'left',
         pill: opt.pill !== false,
@@ -1128,6 +1118,17 @@ export class Plot {
         recordRect: true,
       });
       this.recordAvoidRect(lr, 'label', 4);
+    }
+
+    c.save();
+    c.beginPath();
+    c.rect(this.a.x - 10, this.a.y - 10, this.a.w + 20, this.a.h + 20);
+    c.clip();
+    dot(c, rawPx, rawPy, safeColor, r, opt.glow);
+    c.restore();
+
+    if (r >= 3.5) {
+      this.recordAvoidRect({ x: rawPx - r - 2, y: rawPy - r - 2, w: (r + 2) * 2, h: (r + 2) * 2 }, 'dot', 2);
     }
     return this;
   }

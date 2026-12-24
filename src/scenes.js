@@ -1428,7 +1428,7 @@ const S2 = {
       if (!inTour) {
         const rx = 1;
         const ry = (st.locusM ?? 0) * rx + (st.locusRefK ?? 1);
-        p.dot(rx, ry, PAL.ink, 5.5);
+        p.dot(rx, ry, PAL.white, 5.5);
         handles.push({ id: 'LREF', x: rx, y: ry, r: 24 });
       }
     } else if (mode === 'midline') {
@@ -1445,8 +1445,8 @@ const S2 = {
         p.seg(drawPx, drawPy, fx, fy, PAL.amber, { w: 1.8, dash: [4, 3] });
       });
       if (!inTour) {
-        p.dot(0, st.locusC1 ?? 2, PAL.ink, 5.5);
-        p.dot(0, st.locusC2 ?? -2, PAL.ink, 5.5);
+        p.dot(0, st.locusC1 ?? 2, PAL.white, 5.5);
+        p.dot(0, st.locusC2 ?? -2, PAL.white, 5.5);
         handles.push({ id: 'L1', x: 0, y: st.locusC1 ?? 2, r: 24 }, { id: 'L2', x: 0, y: st.locusC2 ?? -2, r: 24 });
       }
     } else if (mode === 'angle') {
@@ -2775,7 +2775,7 @@ const S5 = {
           p.dot(O.x, O.y, PAL.gold, 6, { label: `O(${fmtN(O.x)},${fmtN(O.y)})`, dx: 12, dy: -12, size: 11.5, bold: true });
           p.dot(I.x, I.y, PAL.green, 6, { label: `I(${fmtN(I.x)},${fmtN(I.y)})`, dx: 10, dy: 14, size: 11.5, bold: true });
         }
-        p.dot(A.x, A.y, PAL.ink, 5, { label: 'A(0,0)', dx: -10, dy: 16, align: 'right', size: 11 });
+        p.dot(A.x, A.y, PAL.blue, 6.8, { label: 'A(0,0)', dx: -10, dy: 16, align: 'right', size: 11.5, bold: true });
         p.dot(B.x, B.y, PAL.blue, 6.8, { label: `B(${fmtN(b)},0)`, dx: 0, dy: 18, align: 'center', size: 11.5, bold: true });
         p.dot(C.x, C.y, PAL.blue, 6.8, { label: `C(0,${fmtN(cc)})`, dx: -12, dy: -8, align: 'right', size: 11.5, bold: true });
         attachDrag(S5, [{ id: 'B', x: B.x, y: B.y }, { id: 'C', x: C.x, y: C.y }], p);
@@ -2936,8 +2936,8 @@ const S5 = {
         }
       }
       p.dot(O.x, O.y, PAL.gold, 4.8, { label: `O(${fmtN(O.x)},${fmtN(O.y)})`, dx: 12, dy: -12, align: 'left', size: 11, bold: true });
-      const lblA = api.lang === 'en' ? 'B (excl.)' : 'B (除)';
-      const lblB = api.lang === 'en' ? 'C (excl.)' : 'C (除)';
+      const lblA = api.lang === 'en' ? 'B (excl.)' : 'B (除外)';
+      const lblB = api.lang === 'en' ? 'C (excl.)' : 'C (除外)';
       if (rotP >= 0.80) {
         p.kineticDot(A.x, A.y, { hollow: true, r: 7.5, label: lblA, dx: 12, dy: 18, align: 'left' });
         p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: lblB, dx: -12, dy: -8, align: 'right' });
@@ -2980,8 +2980,8 @@ const S5 = {
     if (isRight) p.rightAngle(drawPx, drawPy, { x: A.x - drawPx, y: A.y - drawPy }, { x: B.x - drawPx, y: B.y - drawPy }, PAL.green, 0.44);
     p.dot(O.x, O.y, PAL.gold, 4.4, { label: 'O', dx: 0, dy: 16, align: 'center', size: 11 });
     // Hollow pink circles marking excluded endpoints A, B
-    p.kineticDot(A.x, A.y, { hollow: true, r: 7.5, label: 'A (除)', dx: -14, dy: 18, align: 'right' });
-    p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: 'B (除)', dx: 14, dy: 18, align: 'left' });
+    p.kineticDot(A.x, A.y, { hollow: true, r: 7.5, label: api.lang === 'en' ? 'A (excl.)' : 'A (除外)', dx: -14, dy: 18, align: 'right' });
+    p.kineticDot(B.x, B.y, { hollow: true, r: 7.5, label: api.lang === 'en' ? 'B (excl.)' : 'B (除外)', dx: 14, dy: 18, align: 'left' });
     p.kineticDot(drawPx, drawPy, { r: 7.5, label: 'P', dx: 12, dy: -12 });
     S5._lastPanelRect = panelR(c, W, 62, S5.getTelemetry({ ...st, px: drawPx, py: drawPy }, api.lang), { hidden: !api.showInfo, maxW: 270 });
     attachDrag(S5, [
@@ -3572,6 +3572,11 @@ const S6 = {
     p.seg(A.x, A.y, B.x, B.y, PAL.cyan, { w: 2.5 });
     p.seg(B.x, B.y, C.x, C.y, PAL.cyan, { w: 2.5 });
     p.seg(C.x, C.y, A.x, A.y, PAL.cyan, { w: 2.5 });
+    const drawVertices = () => {
+      p.dot(A.x, A.y, PAL.blue, 6.8, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -10, dy: 16, align: 'right', size: 11.5, bold: true });
+      p.dot(B.x, B.y, PAL.blue, 6.8, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 16, align: 'left', size: 11.5, bold: true });
+      p.dot(C.x, C.y, PAL.blue, 6.8, { label: `C(${fmtN(C.x)},${fmtN(C.y)})`, dx: 8, dy: -10, align: 'left', size: 11.5, bold: true });
+    };
 
     if (t.valid) {
       const rawP = Number.isFinite(api && api.tourCueProgress) ? api.tourCueProgress : 1;
@@ -3609,7 +3614,7 @@ const S6 = {
               p.tick(pb.P.x, pb.P.y, mid.x, mid.y, pb.ticks, PAL.gold, { len: 7, w: 1.5 });
               p.tick(mid.x, mid.y, pb.Q.x, pb.Q.y, pb.ticks, PAL.gold, { len: 7, w: 1.5 });
             }),
-            col: PAL.gold, dx: 14, dy: -14,
+            col: PAL.gold, dx: 16, dy: -16,
           },
           {
             k: 'I', alwaysDot: true, l0: 0.22, l1: 0.34, d0: 0.0, d1: 0.0, s0: 0.22, s1: 0.38,
@@ -3618,7 +3623,7 @@ const S6 = {
               p.angleArc(ab.vertex.x, ab.vertex.y, ab.angU, ab.angI, ab.arcR, PAL.green, { w: 1.3, inset: 0.035, rings: ab.rings, ringGap: 3.0, tick: ab.tick });
               p.angleArc(ab.vertex.x, ab.vertex.y, ab.angI, ab.angW, ab.arcR, PAL.green, { w: 1.3, inset: 0.035, rings: ab.rings, ringGap: 3.0, tick: ab.tick });
             }),
-            col: PAL.green, dx: -14, dy: 14,
+            col: PAL.green, dx: -16, dy: 16,
           },
           {
             k: 'G', alwaysDot: false, l0: 0.38, l1: 0.56, d0: 0.54, d1: 0.66, s0: 0.52, s1: 0.66,
@@ -3627,7 +3632,7 @@ const S6 = {
               p.tick(md.oppP.x, md.oppP.y, md.oppMid.x, md.oppMid.y, md.ticks, PAL.cyan, { len: 7, w: 1.5 });
               p.tick(md.oppMid.x, md.oppMid.y, md.oppQ.x, md.oppQ.y, md.ticks, PAL.cyan, { len: 7, w: 1.5 });
             }),
-            col: PAL.cyan, dx: 12, dy: 14,
+            col: PAL.cyan, dx: 16, dy: 16,
           },
           {
             k: 'H', alwaysDot: false, l0: 0.66, l1: 0.84, d0: 0.82, d1: 0.94, s0: 0.80, s1: 0.94,
@@ -3636,12 +3641,11 @@ const S6 = {
               if (!al.foot || !al.foot.valid) return;
               p.rightAngle(al.foot.x, al.foot.y, al.uAlt, al.uSide, PAL.pink, 0.30);
             }),
-            col: PAL.pink, dx: 12, dy: -10,
+            col: PAL.pink, dx: 16, dy: -16,
           },
         ];
         steps.forEach((sp) => {
           const lineP = tourReveal(api, sp.l0, sp.l1);
-          const dotP = sp.alwaysDot ? 1 : tourReveal(api, sp.d0, sp.d1);
           const isSpot = !api.reducedMotion && rawP >= sp.s0 && rawP < sp.s1;
           if (lineP > 0.01) {
             c.save();
@@ -3653,6 +3657,11 @@ const S6 = {
             if (lineP > 0.65 && sp.marks) sp.marks();
             c.restore();
           }
+        });
+        drawVertices();
+        steps.forEach((sp) => {
+          const dotP = sp.alwaysDot ? 1 : tourReveal(api, sp.d0, sp.d1);
+          const isSpot = !api.reducedMotion && rawP >= sp.s0 && rawP < sp.s1;
           if (dotP > 0.02) {
             const pt = t[sp.k];
             const m = CENTRE_META[sp.k];
@@ -3704,14 +3713,15 @@ const S6 = {
             }
           }
         }
+        drawVertices();
         CENTRE_KEYS.forEach((k) => {
           const pt = t[k];
           const m = CENTRE_META[k];
           const isAct = k === 'G' || k === 'O' || k === 'H';
           p.dot(pt.x, pt.y, m.color, isAct ? 6.6 : 5.4, {
             label: k,
-            dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
-            dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
+            dx: k === 'I' ? -16 : 16,
+            dy: (k === 'O' || k === 'H') ? -16 : 16,
             align: 'center',
             size: isAct ? 12.5 : 11,
             bold: true,
@@ -3747,14 +3757,15 @@ const S6 = {
             reducedMotion: api.reducedMotion,
           });
         }
+        drawVertices();
         CENTRE_KEYS.forEach((k) => {
           const pt = t[k];
           const m = CENTRE_META[k];
           const isOut = t.triangleType === 'obtuse' && (k === 'O' || k === 'H');
           p.dot(pt.x, pt.y, m.color, isOut ? 7.2 : 5.6, {
             label: k,
-            dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
-            dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
+            dx: k === 'I' ? -16 : 16,
+            dy: (k === 'O' || k === 'H') ? -16 : 16,
             align: 'center',
             size: isOut ? 13 : 11,
             bold: true,
@@ -3811,6 +3822,7 @@ const S6 = {
           }
         }
 
+        drawVertices();
         if (visiblePts.length > 0) {
           const dotOrder = [...visiblePts.filter((k) => k !== act), ...(visiblePts.includes(act) ? [act] : [])];
           dotOrder.forEach((k) => {
@@ -3820,8 +3832,8 @@ const S6 = {
             const isAct = k === act;
             p.dot(pt.x, pt.y, m.color, isAct ? 7.2 : 5.8, {
               label: k,
-              dx: k === 'O' ? 14 : (k === 'I' ? -14 : 12),
-              dy: k === 'O' ? -14 : (k === 'H' ? -10 : 14),
+              dx: k === 'I' ? -16 : 16,
+              dy: (k === 'O' || k === 'H') ? -16 : 16,
               align: 'center',
               size: isAct ? 13 : 11.5,
               bold: true,
@@ -3829,11 +3841,9 @@ const S6 = {
           });
         }
       }
+    } else {
+      drawVertices();
     }
-
-    p.dot(A.x, A.y, inTour ? PAL.ink : PAL.blue, inTour ? 5.8 : 6.6, { label: `A(${fmtN(A.x)},${fmtN(A.y)})`, dx: -10, dy: 16, align: 'right', size: 11, bold: !inTour });
-    p.dot(B.x, B.y, PAL.blue, 6.8, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 8, dy: 16, align: 'left', size: 11.5, bold: true });
-    p.dot(C.x, C.y, PAL.blue, 6.8, { label: `C(${fmtN(C.x)},${fmtN(C.y)})`, dx: 8, dy: -10, align: 'left', size: 11.5, bold: true });
 
     S6._lastPanelRect = panelR(c, W, 62, S6.getTelemetry(st, api.lang), { hidden: !api.showInfo, maxW: 270 });
     attachDrag(S6, [

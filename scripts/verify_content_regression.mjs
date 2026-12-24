@@ -452,6 +452,29 @@ for (const mf of MASCOT_FILES) {
   }
 }
 
+// Static audit: every PAL.<key> reference in src/*.js must exist in PAL from src/plotEngine.js
+{
+  const peSrc = fs.readFileSync(path.join(ROOT, 'src', 'plotEngine.js'), 'utf8');
+  const palMatch = peSrc.match(/export\s+const\s+PAL\s*=\s*\{([^}]+)\}/);
+  if (!palMatch) {
+    console.error('FAIL [src/plotEngine.js]: could not locate export const PAL = {...}');
+    failures++;
+  } else {
+    const validPalKeys = new Set([...palMatch[1].matchAll(/(\w+)\s*:/g)].map((m) => m[1]));
+    for (const fname of fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'))) {
+      const lines = fs.readFileSync(path.join(ROOT, 'src', fname), 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        for (const m of line.matchAll(/\bPAL\.(\w+)/g)) {
+          if (!validPalKeys.has(m[1])) {
+            console.error(`FAIL [src/${fname}:${i + 1}]: undefined color token PAL.${m[1]}`);
+            failures++;
+          }
+        }
+      });
+    }
+  }
+}
+
 const ok = failures === 0;
 console.log(JSON.stringify({ ok, filesChecked, quizItems: bridgeMod.QUIZ_BANK.length, longQuestions: notesMod.LONG_QUESTIONS.length, dseCards: bridgeMod.DSE_LOCUS_CARDS?.length || 0, quickRef: bridgeMod.LOCUS_QUICK_REF.length, glossaryTerms: bridgeMod.GLOSSARY.length, audioTracks: audioTracksCount, mascotSprites: MASCOT_FILES.length, failures }, null, 2));
 process.exit(ok ? 0 : 1);
