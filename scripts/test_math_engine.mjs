@@ -2369,24 +2369,41 @@ defineTest('MAT-089', 'V5.0 √3 bisectors, locusMethod aliases & 4 LQ markingPo
   }
 });
 
-// MAT-090: V5.4 TOUR_TIMELINES define 7 speech-mode stations (22 atomic match-cut cues/lang) with contiguous cues & valid telemetry
-defineTest('MAT-090', 'V5.4 TOUR_TIMELINES define 7 speech-mode stations with 22 contiguous match-cut cues & valid telemetry', () => {
+// MAT-090: V5.11 TOUR_TIMELINES define 7 mp3 Audio-Master stations (22 atomic match-cut cues/lang) synced to audio/manifest.json
+defineTest('MAT-090', 'V5.11 TOUR_TIMELINES define 7 mp3 Audio-Master stations with 22 cues synced to audio/manifest.json & valid telemetry', () => {
+  const audioManifestPath = path.resolve(__dirname, '../audio/manifest.json');
+  const audioManifest = JSON.parse(fs.readFileSync(audioManifestPath, 'utf8'));
+  const byTrackScene = new Map();
+  for (const rec of (audioManifest.tracks || [])) {
+    byTrackScene.set(`${rec.track}:${rec.sceneId}`, rec);
+  }
   const bareCaret = /[A-Za-z0-9\u4e00-\u9fff]\^(?!\{)/;
   const bareLog = /\blog_(?!\{)(?:[A-Z0-9$])/;
   const expectedCounts = { s0: 4, s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3 };
-  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.4 stations');
+  assert.equal(Object.keys(TOUR_TIMELINES).length, 7, 'TOUR_TIMELINES must define all 7 V5.11 stations');
   for (const sc of SCENES) {
     for (const lang of ['zh', 'en']) {
       const tl = getTourTimeline(sc.id, lang);
-      assert.equal(tl.audioMode, 'speech', `${sc.id}:${lang} must use speech mode`);
+      const trackKey = lang === 'en' ? 'tour_en' : 'tour_zh';
+      const rec = byTrackScene.get(`${trackKey}:${sc.id}`);
+      assert.ok(rec, `Missing audio/manifest.json entry for ${trackKey}:${sc.id}`);
+      assert.equal(tl.audioMode, 'mp3', `${sc.id}:${lang} must use mp3 Audio-Master mode`);
       assert.ok(tl.durationSec >= 15, `durationSec too short on ${sc.id}:${lang}`);
+      approx(tl.durationSec, rec.durationSec, 0.02, `durationSec mismatch vs audio/manifest.json on ${sc.id}:${lang}`);
       assert.ok(Array.isArray(tl.cues) && tl.cues.length === expectedCounts[sc.id], `expected exactly ${expectedCounts[sc.id]} story cues on ${sc.id}:${lang}, got ${tl.cues?.length}`);
       assert.equal(tl.cues[0].tStart, 0, `first cue must start at 0 on ${sc.id}:${lang}`);
       approx(tl.cues[tl.cues.length - 1].tEnd, tl.durationSec, 0.01, `last cue must end at durationSec on ${sc.id}:${lang}`);
       const st = sc.init();
       for (let i = 0; i < tl.cues.length; i++) {
         const c = tl.cues[i];
+        const mc = rec.cuesTiming && rec.cuesTiming[i];
+        assert.ok(mc, `Missing cuesTiming[${i}] in audio/manifest.json for ${trackKey}:${sc.id}`);
+        approx(c.tStart, mc.tStart, 0.02, `tStart mismatch vs manifest on ${sc.id}:${lang}[${i}]`);
+        approx(c.tEnd, mc.tEnd, 0.02, `tEnd mismatch vs manifest on ${sc.id}:${lang}[${i}]`);
         assert.ok(c.tEnd > c.tStart, `non-positive cue duration on ${sc.id}:${lang}[${i}]`);
+        if (c.tween) {
+          assert.ok((c.tEnd - c.tStart) > (c.tweenDelay || 0) + (c.tweenDur || 0), `tween exceeds cue duration on ${sc.id}:${lang}[${i}]`);
+        }
         if (i > 0) approx(c.tStart, tl.cues[i - 1].tEnd, 1e-6, `gap/overlap on ${sc.id}:${lang}[${i}]`);
         assert.ok(typeof c.subtitle === 'string' && c.subtitle.trim().length >= 8, `empty subtitle on ${sc.id}:${lang}[${i}]`);
         assert.ok(!/\bNaN\b|\bundefined\b/.test(c.subtitle.replace(/slope\s+(?:is\s+)?undefined/gi, '').replace(/undefined\s+slope/gi, '').replace(/angle\s+(?:is\s+)?undefined/gi, '')), `bad token in subtitle ${sc.id}:${lang}[${i}]`);

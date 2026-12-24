@@ -187,17 +187,17 @@ try {
   failures++;
 }
 
-// Verify audio/manifest.json (30 V2.5 MP3 tracks)
+// Verify audio/manifest.json (14 V5.11 MP3 tracks: 7 tour_zh + 7 tour_en with per-cue cuesTiming)
 let audioTracksCount = 0;
 try {
   const am = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio', 'manifest.json'), 'utf8'));
   const tracks = Array.isArray(am.tracks) ? am.tracks : [];
   audioTracksCount = tracks.length;
-  if (audioTracksCount !== 30) {
-    console.error(`FAIL [audio/manifest.json]: expected 30 tracks, got ${audioTracksCount}`);
+  if (audioTracksCount !== 14) {
+    console.error(`FAIL [audio/manifest.json]: expected 14 tracks, got ${audioTracksCount}`);
     failures++;
   }
-  const counts = { tour_zh: 0, tutor_zh: 0, tour_en: 0 };
+  const counts = { tour_zh: 0, tour_en: 0 };
   for (const t of tracks) {
     if (Object.prototype.hasOwnProperty.call(counts, t.track)) counts[t.track]++;
     else {
@@ -213,16 +213,41 @@ try {
       console.error(`FAIL [audio/manifest.json]: invalid audio format on ${t.id}`);
       failures++;
     }
-    if (!(typeof t.durationSec === 'number' && t.durationSec >= 1.0)) {
-      console.error(`FAIL [audio/manifest.json]: durationSec < 1.0 on ${t.id}: ${t.durationSec}`);
+    if (!(typeof t.durationSec === 'number' && t.durationSec >= 5.0)) {
+      console.error(`FAIL [audio/manifest.json]: durationSec < 5.0 on ${t.id}: ${t.durationSec}`);
       failures++;
     }
     if (!(typeof t.lufs === 'number' && t.lufs >= -21.2 && t.lufs <= -19.8)) {
       console.error(`FAIL [audio/manifest.json]: LUFS out of [-21.2, -19.8] on ${t.id}: ${t.lufs}`);
       failures++;
     }
+    const ct = Array.isArray(t.cuesTiming) ? t.cuesTiming : [];
+    const expectedCues = t.sceneId === 's0' ? 4 : 3;
+    if (ct.length !== expectedCues) {
+      console.error(`FAIL [audio/manifest.json]: expected ${expectedCues} cuesTiming entries on ${t.id}, got ${ct.length}`);
+      failures++;
+    } else {
+      if (Math.abs(ct[0].tStart) > 0.01) {
+        console.error(`FAIL [audio/manifest.json]: first cue must start at 0 on ${t.id}, got ${ct[0].tStart}`);
+        failures++;
+      }
+      if (Math.abs(ct[ct.length - 1].tEnd - t.durationSec) > 0.02) {
+        console.error(`FAIL [audio/manifest.json]: last cue tEnd ${ct[ct.length - 1].tEnd} != durationSec ${t.durationSec} on ${t.id}`);
+        failures++;
+      }
+      for (let i = 0; i < ct.length; i++) {
+        if (!(ct[i].tEnd > ct[i].tStart)) {
+          console.error(`FAIL [audio/manifest.json]: non-positive cue duration on ${t.id}[${i}]`);
+          failures++;
+        }
+        if (i > 0 && Math.abs(ct[i].tStart - ct[i - 1].tEnd) > 0.01) {
+          console.error(`FAIL [audio/manifest.json]: cue gap/overlap on ${t.id}[${i}]: ${ct[i - 1].tEnd} -> ${ct[i].tStart}`);
+          failures++;
+        }
+      }
+    }
   }
-  if (counts.tour_zh !== 10 || counts.tutor_zh !== 10 || counts.tour_en !== 10) {
+  if (counts.tour_zh !== 7 || counts.tour_en !== 7) {
     console.error(`FAIL [audio/manifest.json]: bad track counts ${JSON.stringify(counts)}`);
     failures++;
   }
