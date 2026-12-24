@@ -1519,56 +1519,59 @@ body:not(.theatre-mode)[data-console-mode="hidden"] .bar {
 }
 .tour-chapter-card {
   position: absolute;
-  inset: 0;
+  top: 14px;
+  left: 50%;
+  width: auto;
+  max-width: min(440px, calc(100% - 260px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 20px 28px;
+  gap: 3px;
+  padding: 9px 20px;
+  border-radius: 14px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity .1s ease, transform .1s ease;
-  background: radial-gradient(ellipse at center, rgba(10,12,18,.78) 0%, rgba(10,12,18,.48) 65%, rgba(10,12,18,.16) 100%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  transform: translate(-50%, -10px);
+  transition: opacity .12s ease, transform .12s ease;
+  background: rgba(12, 15, 24, .88);
+  border: 1px solid rgba(255, 213, 138, .38);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .48);
   z-index: 6;
 }
 .tour-chapter-card.show {
   opacity: 1;
-  transform: translateY(0);
-  transition: opacity .28s ease, transform .28s ease;
+  transform: translate(-50%, 0);
+  transition: opacity .26s ease, transform .26s ease;
 }
 .tcc-kicker {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(130, 196, 255, .92);
 }
 .tcc-title {
   font-family: var(--font-hand, "Kaiti TC", "STKaiti", "DFKai-SB", "BiauKai", Georgia, serif);
-  font-size: clamp(28px, 4.2vw, 44px);
+  font-size: clamp(18px, 2.2vw, 24px);
   font-weight: 700;
   color: var(--gold, #ffd58a);
-  text-shadow: 0 2px 18px rgba(255, 213, 138, .35), 0 1px 2px rgba(0, 0, 0, .8);
+  text-shadow: 0 1px 10px rgba(255, 213, 138, .28), 0 1px 2px rgba(0, 0, 0, .8);
   line-height: 1.18;
 }
 .tcc-sub {
-  font-size: clamp(13px, 1.5vw, 16px);
+  font-size: clamp(11.5px, 1.2vw, 13px);
   color: rgba(246, 231, 204, .92);
-  max-width: 480px;
+  max-width: 400px;
 }
 @media (max-width: 859px) {
-  .tour-chapter-card { gap: 5px; padding: 14px 18px; }
-  .tcc-kicker { font-size: 11px; }
-  .tcc-title { font-size: 26px; }
-  .tcc-sub { font-size: 12.5px; }
+  .tour-chapter-card { top: 52px; max-width: calc(100% - 28px); gap: 2px; padding: 7px 14px; }
+  .tcc-kicker { font-size: 10.5px; }
+  .tcc-title { font-size: 17px; }
+  .tcc-sub { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tour-chapter-card { transition: none; transform: none; }
+  .tour-chapter-card { transition: none; }
 }
 
 /* Tablet / Small Laptop (<= 1180px): >=44px touch hit areas on interactive controls */
