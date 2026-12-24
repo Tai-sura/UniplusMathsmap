@@ -2719,58 +2719,111 @@ defineTest('MAT-095', 'Zero-occlusion Darwin Bird avoids all rendered ticks, lab
       assert.equal(ov.tickArea, 0, `${sc.id} beat ${bi} overlapped tick: ${JSON.stringify(ov)}`);
       assert.equal(ov.uiArea, 0, `${sc.id} beat ${bi} overlapped UI: ${JSON.stringify(ov)}`);
       assert.equal(ov.dotArea, 0, `${sc.id} beat ${bi} overlapped dot: ${JSON.stringify(ov)}`);
+      assert.ok(sc._p && spot.x < sc._p.a.x, `${sc.id} beat ${bi} expected left-side Unibird (x=${spot.x} < plotLeft=${sc._p && sc._p.a.x})`);
+      assert.equal(spot.facing, 1, `${sc.id} beat ${bi} left-side Unibird should face right (+1)`);
     }
   }
   assert.equal(beatCount, 22, `Expected 22 tour beats, got ${beatCount}`);
 });
 
-// MAT-096: V5.6 Global free point dragging & hit-testing across all 7 stations x 29 scenarios
-defineTest('MAT-096', 'Every scenario across all 7 stations provides working sc.hit() and finite sc.drag() handles', () => {
+// MAT-096: V5.6/V5.7 Global free point dragging, hit-testing & 1-to-1 slider sync across all 7 stations x 29 scenarios
+defineTest('MAT-096', 'Every scenario across all 7 stations provides working sc.hit(), finite sc.drag() handles, and non-clamping slider controls', () => {
   const stub = {
     globalAlpha: 1,
     save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
     fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
     clip() {}, arc() {}, arcTo() {}, closePath() {}, setLineDash() {}, translate() {}, rotate() {}, scale() {},
-    setTransform() {}, createLinearGradient() { return { addColorStop() {} }; },
+    setTransform() {}, drawImage() {}, createLinearGradient() { return { addColorStop() {} }; },
     createRadialGradient() { return { addColorStop() {} }; },
     quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
     measureText: (s) => ({ width: String(s || '').length * 7 }),
   };
+  const prevDoc = globalThis.document;
+  const mkDomEl = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    nodeType: 1,
+    children: [],
+    dataset: {},
+    className: '',
+    textContent: '',
+    value: '',
+    min: '',
+    max: '',
+    step: '',
+    style: { setProperty() {} },
+    getContext: () => stub,
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    setAttribute(k, v) { this[k] = String(v); },
+    addEventListener() {},
+    append(...kids) { kids.forEach((k) => { if (k != null) this.children.push(k); }); },
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (n) => {
+        if (!n || typeof n !== 'object') return;
+        if (sel === '.slider[data-slider-key]' && n.className === 'slider' && n.dataset && n.dataset.sliderKey) out.push(n);
+        if (Array.isArray(n.children)) n.children.forEach(walk);
+      };
+      walk(this);
+      return out;
+    },
+  });
+  globalThis.document = {
+    createElement: mkDomEl,
+    createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
+  };
   let scenarioCount = 0;
   let handleCount = 0;
-  for (const sc of SCENES) {
-    assert.equal(typeof sc.hit, 'function', `${sc.id} missing sc.hit()`);
-    assert.equal(typeof sc.drag, 'function', `${sc.id} missing sc.drag()`);
-    for (const pr of sc.scenarios) {
-      scenarioCount++;
-      const st = { ...sc.init(), ...(pr.vals || {}) };
-      sc.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
-      const hs = (sc._handles || []).map((h) => ({ ...h }));
-      assert.ok(hs.length >= 1, `${sc.id}/${pr.id} has zero draggable handles`);
-      // Pass 1: hit-test every handle against the rendered scene before drag re-renders
-      for (const h of hs) {
-        const exact = sc.hit(h.x, h.y);
-        assert.equal(exact && exact.id, h.id, `${sc.id}/${pr.id} hit(${h.x},${h.y}) expected ${h.id}, got ${exact && exact.id}`);
-        const near = sc.hit(h.x + 8, h.y - 6);
-        assert.ok(near, `${sc.id}/${pr.id} near-hit missed handle ${h.id}`);
-      }
-      // Pass 2: drag each handle on a fresh state clone and verify render + telemetry remain valid
-      for (const h of hs) {
-        handleCount++;
-        const stCopy = { ...st };
-        sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
-        sc.drag(h.id, h.x + 28, h.y - 24, stCopy);
-        sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
-        const tele = sc.getTelemetry(stCopy, 'zh');
-        assert.ok(tele.length >= 1 && tele.length <= 3, `${sc.id}/${pr.id} drag(${h.id}) bad tele length ${tele.length}`);
-        for (const ln of tele) {
-          assert.ok(ln.t && !ln.t.includes('NaN') && !ln.t.includes('undefined'), `${sc.id}/${pr.id} drag(${h.id}) bad tele: ${ln.t}`);
+  let slidersChecked = 0;
+  try {
+    for (const sc of SCENES) {
+      assert.equal(typeof sc.hit, 'function', `${sc.id} missing sc.hit()`);
+      assert.equal(typeof sc.drag, 'function', `${sc.id} missing sc.drag()`);
+      for (const pr of sc.scenarios) {
+        scenarioCount++;
+        const st = { ...sc.init(), ...(pr.vals || {}) };
+        sc.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+        const hs = (sc._handles || []).map((h) => ({ ...h }));
+        assert.ok(hs.length >= 1, `${sc.id}/${pr.id} has zero draggable handles`);
+        // Pass 1: hit-test every handle against the rendered scene before drag re-renders
+        for (const h of hs) {
+          const exact = sc.hit(h.x, h.y);
+          assert.equal(exact && exact.id, h.id, `${sc.id}/${pr.id} hit(${h.x},${h.y}) expected ${h.id}, got ${exact && exact.id}`);
+          const near = sc.hit(h.x + 8, h.y - 6);
+          assert.ok(near, `${sc.id}/${pr.id} near-hit missed handle ${h.id}`);
+        }
+        // Pass 2: drag each handle on a fresh state clone, verify render + telemetry + non-clamping slider sync
+        for (const h of hs) {
+          handleCount++;
+          const stCopy = { ...st };
+          sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+          sc.drag(h.id, h.x + 28, h.y - 24, stCopy);
+          sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+          const tele = sc.getTelemetry(stCopy, 'zh');
+          assert.ok(tele.length >= 1 && tele.length <= 3, `${sc.id}/${pr.id} drag(${h.id}) bad tele length ${tele.length}`);
+          for (const ln of tele) {
+            assert.ok(ln.t && !ln.t.includes('NaN') && !ln.t.includes('undefined'), `${sc.id}/${pr.id} drag(${h.id}) bad tele: ${ln.t}`);
+          }
+          if (typeof sc.buildLabControls === 'function') {
+            const ctrlTree = sc.buildLabControls({ st: stCopy, lang: 'zh', explore() {}, refresh() {} });
+            const wraps = ctrlTree.querySelectorAll('.slider[data-slider-key]');
+            for (const w of wraps) {
+              const key = w.dataset.sliderKey;
+              if (key in stCopy && Number.isFinite(Number(stCopy[key]))) {
+                slidersChecked++;
+                w._sliderCtrl.set(Number(stCopy[key]), { expand: true });
+                assert.equal(Number(w._sliderCtrl.input.value), Number(stCopy[key]), `${sc.id}/${pr.id} slider ${key} clamped dragged value ${stCopy[key]}`);
+              }
+            }
+          }
         }
       }
     }
+  } finally {
+    globalThis.document = prevDoc;
   }
   assert.equal(scenarioCount, 29, `Expected 29 scenarios, got ${scenarioCount}`);
   assert.ok(handleCount >= 55, `Expected >= 55 draggable handles across 29 scenarios, got ${handleCount}`);
+  assert.ok(slidersChecked >= 150, `Expected >= 150 slider sync checks, got ${slidersChecked}`);
 });
 
 let passed = 0;

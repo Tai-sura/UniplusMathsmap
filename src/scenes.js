@@ -152,15 +152,18 @@ function sliderCtrl(o) {
   if (o.key) wrap.dataset.sliderKey = o.key;
 
   const expandFor = (v) => {
+    const safeStep = Number.isFinite(stepNum) && stepNum > 0 ? stepNum : 0.5;
     let mn = Number(input.min);
     let mx = Number(input.max);
     const span = Math.max(1, mx - mn);
     if (v < mn) {
       mn = niceExpandBound(v, stepNum, span, false, hardMin, hardMax);
+      if (v < mn) mn = Math.floor(v / safeStep) * safeStep;
       input.min = String(mn);
     }
     if (v > mx) {
       mx = niceExpandBound(v, stepNum, span, true, hardMin, hardMax);
+      if (v > mx) mx = Math.ceil(v / safeStep) * safeStep;
       input.max = String(mx);
     }
     return { mn, mx };
@@ -176,7 +179,7 @@ function sliderCtrl(o) {
       if (opts.expand) expandFor(num);
       input.value = String(num);
       out.textContent = fmt(num);
-      syncPct(num);
+      syncPct(Number(input.value));
       lastLiveVal = num;
       lastLiveText = '';
     },
@@ -361,7 +364,13 @@ const S0 = {
     const sH = sliderCtrl({ key: 'circH', label: 'h (A.x)', min: -5, max: 5, step: 0.5, value: st.circH, hardMin: -8, hardMax: 8, onInput: (v) => { st.circH = v; api.explore(); } });
     const sK = sliderCtrl({ key: 'circK', label: 'k (A.y)', min: -5, max: 5, step: 0.5, value: st.circK, hardMin: -8, hardMax: 8, onInput: (v) => { st.circK = v; api.explore(); } });
     const sR = sliderCtrl({ key: 'circR', label: 'r', min: 1, max: 6, step: 0.5, value: st.circR, hardMin: 1, hardMax: 8, onInput: (v) => { st.circR = v; if (st.phase === 'circle') { const ang = Math.atan2((st.py ?? 0) - st.circK, (st.px ?? 3) - st.circH); st.px = st.circH + v * Math.cos(ang); st.py = st.circK + v * Math.sin(ang); } api.explore(); } });
-    const row = el('div', { cls: 'row' }, sH.wrap, sK.wrap, sR.wrap);
+    const wraps = [sH.wrap, sK.wrap, sR.wrap];
+    if (st.phase === 'shift' || st.phase === 'check') {
+      const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -6, max: 6, step: 0.5, value: st.px ?? 0, hardMin: -10, hardMax: 10, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
+      const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -6, max: 6, step: 0.5, value: st.py ?? 0, hardMin: -10, hardMax: 10, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
+      wraps.push(sPx.wrap, sPy.wrap);
+    }
+    const row = el('div', { cls: 'row' }, ...wraps);
     row.addEventListener('pointerdown', () => { if (st.phase === 'check') stopK(); });
     return el('div', { cls: 'ctrl-stack' }, row);
   },
@@ -563,7 +572,7 @@ const S0 = {
       st.py = Math.max(-10, Math.min(10, wy));
       if (st.phase === 'circle') {
         const nr = Math.hypot(st.px - st.circH, st.py - st.circK);
-        if (nr >= 1 && nr <= 8) st.circR = Math.round(nr * 2) / 2;
+        st.circR = clampVal(roundHalf(nr), 1, 8);
       }
     }
   },
@@ -671,9 +680,10 @@ const S1 = {
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sX.wrap, sY.wrap));
     }
     const sAx = sliderCtrl({ key: 'x1', label: 'A.x', min: -5, max: Math.max(6, Math.ceil(st.x1)), step: 0.5, value: st.x1, hardMin: -6, hardMax: 10, onInput: (v) => { st.x1 = v; api.explore(); } });
+    const sAy = sliderCtrl({ key: 'y1', label: 'A.y', min: -5, max: Math.max(6, Math.ceil(st.y1)), step: 0.5, value: st.y1, hardMin: -6, hardMax: 10, onInput: (v) => { st.y1 = v; api.explore(); } });
     const sBx = sliderCtrl({ key: 'x2', label: 'B.x', min: -5, max: Math.max(6, Math.ceil(st.x2)), step: 0.5, value: st.x2, hardMin: -6, hardMax: 10, onInput: (v) => { st.x2 = v; api.explore(); } });
     const sBy = sliderCtrl({ key: 'y2', label: 'B.y', min: -5, max: Math.max(6, Math.ceil(st.y2)), step: 0.5, value: st.y2, hardMin: -6, hardMax: 10, onInput: (v) => { st.y2 = v; api.explore(); } });
-    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sBx.wrap, sBy.wrap));
+    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sBx.wrap, sBy.wrap));
   },
   draw(c, W, H, st, api) {
     bg(c, W, H);
@@ -1089,35 +1099,49 @@ const S2 = {
       const sAx = sliderCtrl({ key: 'locusAx', label: 'A.x', min: -5, max: 6, step: 0.5, value: st.locusAx ?? 1, hardMin: -6, hardMax: 10, onInput: (v) => { st.locusAx = v; api.explore(); } });
       const sAy = sliderCtrl({ key: 'locusAy', label: 'A.y', min: -5, max: 6, step: 0.5, value: st.locusAy ?? 1, hardMin: -6, hardMax: 10, onInput: (v) => { st.locusAy = v; api.explore(); } });
       const sR = sliderCtrl({ key: 'locusR', label: 'r', min: 1, max: 6, step: 0.5, value: st.locusR ?? 3, hardMin: 1, hardMax: 6, onInput: (v) => { st.locusR = v; api.explore(); } });
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sR.wrap));
+      const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px ?? 4, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
+      const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py ?? 1, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sR.wrap, sPx.wrap, sPy.wrap));
     }
     if (st.mode === 'parabola') {
       const sFx = sliderCtrl({ key: 'locusFocusX', label: 'A.x', min: -4, max: 7, step: 0.5, value: st.locusFocusX ?? 1, hardMin: -4, hardMax: 9, onInput: (v) => { st.locusFocusX = v; api.explore(); } });
       const sFy = sliderCtrl({ key: 'locusFocusY', label: 'A.y', min: -4, max: 7, step: 0.5, value: st.locusFocusY ?? 3, hardMin: -4, hardMax: 8, onInput: (v) => { st.locusFocusY = v; api.explore(); } });
       const sDk = sliderCtrl({ key: 'locusDirK', label: 'L: y=k', min: -4, max: 5, step: 0.5, value: st.locusDirK ?? -1, hardMin: -4, hardMax: 6, onInput: (v) => { st.locusDirK = v; api.explore(); } });
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sFx.wrap, sFy.wrap, sDk.wrap));
+      const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px ?? 1, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
+      const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py ?? 1, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sFx.wrap, sFy.wrap, sDk.wrap, sPx.wrap, sPy.wrap));
     }
     if (st.mode === 'bisector') {
+      const sAx = sliderCtrl({ key: 'locusAx', label: 'A.x', min: -5, max: 6, step: 0.5, value: st.locusAx ?? -2, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusAx = v; api.explore(); } });
+      const sAy = sliderCtrl({ key: 'locusAy', label: 'A.y', min: -5, max: 6, step: 0.5, value: st.locusAy ?? 0, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusAy = v; api.explore(); } });
+      const sBx = sliderCtrl({ key: 'locusBx', label: 'B.x', min: -5, max: 6, step: 0.5, value: st.locusBx ?? 4, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusBx = v; api.explore(); } });
+      const sBy = sliderCtrl({ key: 'locusBy', label: 'B.y', min: -5, max: 6, step: 0.5, value: st.locusBy ?? 2, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusBy = v; api.explore(); } });
       const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
       const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sPx.wrap, sPy.wrap));
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sBx.wrap, sBy.wrap, sPx.wrap, sPy.wrap));
     }
     if (st.mode === 'parallel') {
       const sD = sliderCtrl({ key: 'locusD', label: 'd', min: 0.5, max: 4.5, step: 0.5, value: st.locusD, hardMin: 0.5, hardMax: 5, onInput: (v) => { st.locusD = v; api.explore(); } });
       const sM = sliderCtrl({ key: 'locusM', label: 'm', min: -2, max: 2, step: 0.5, value: st.locusM, hardMin: -3, hardMax: 3, onInput: (v) => { st.locusM = v; api.explore(); } });
       const sK = sliderCtrl({ key: 'locusRefK', label: 'c', min: -3, max: 4, step: 0.5, value: st.locusRefK, hardMin: -3, hardMax: 6, onInput: (v) => { st.locusRefK = v; api.explore(); } });
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sD.wrap, sM.wrap, sK.wrap));
+      const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px ?? 0, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
+      const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py ?? 4, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sD.wrap, sM.wrap, sK.wrap, sPx.wrap, sPy.wrap));
     }
     if (st.mode === 'midline') {
       const sM = sliderCtrl({ key: 'locusM', label: 'm', min: -2, max: 2, step: 0.5, value: st.locusM, hardMin: -3, hardMax: 3, onInput: (v) => { st.locusM = v; api.explore(); } });
       const sC1 = sliderCtrl({ key: 'locusC1', label: 'c₁', min: -4, max: 6, step: 0.5, value: st.locusC1, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusC1 = v; api.explore(); } });
       const sC2 = sliderCtrl({ key: 'locusC2', label: 'c₂', min: -6, max: 4, step: 0.5, value: st.locusC2, hardMin: -6, hardMax: 8, onInput: (v) => { st.locusC2 = v; api.explore(); } });
-      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM.wrap, sC1.wrap, sC2.wrap));
+      const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px ?? 0, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
+      const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py ?? 0, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM.wrap, sC1.wrap, sC2.wrap, sPx.wrap, sPy.wrap));
     }
+    const sOx = sliderCtrl({ key: 'locusOx', label: 'O.x', min: -4, max: 4, step: 0.5, value: st.locusOx ?? 0, hardMin: -4, hardMax: 4, onInput: (v) => { st.locusOx = v; api.explore(); } });
+    const sOy = sliderCtrl({ key: 'locusOy', label: 'O.y', min: -4, max: 4, step: 0.5, value: st.locusOy ?? 0, hardMin: -4, hardMax: 4, onInput: (v) => { st.locusOy = v; api.explore(); } });
     const sAng = sliderCtrl({ key: 'locusAngleDeg', label: 'θ (°)', min: 20, max: 140, step: 5, value: st.locusAngleDeg, hardMin: 20, hardMax: 150, fmt: (v) => `${fmtN(v)}°`, onInput: (v) => { st.locusAngleDeg = v; api.explore(); } });
     const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 6, step: 0.1, value: st.px, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
     const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -5, max: 6, step: 0.1, value: st.py, hardMin: -10, hardMax: 12, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
-    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAng.wrap, sPx.wrap, sPy.wrap));
+    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sOx.wrap, sOy.wrap, sAng.wrap, sPx.wrap, sPy.wrap));
   },
   draw(c, W, H, st, api) {
     bg(c, W, H);
@@ -1722,11 +1746,11 @@ const S3 = {
     if (st.phase === 'foot') {
       const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -5, max: 5, step: 0.5, value: st.px, hardMin: -8, hardMax: 8, onInput: (v) => { st.px = v; api.explore(); } });
       const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -4, max: 6, step: 0.5, value: st.py, hardMin: -8, hardMax: 8, onInput: (v) => { st.py = v; api.explore(); } });
-      const sM1 = sliderCtrl({ key: 'm1', label: 'm (L)', min: -2, max: 2, step: 0.25, value: st.m1, hardMin: -4, hardMax: 4, onInput: (v) => { st.m1 = v; api.explore(); } });
+      const sM1 = sliderCtrl({ key: 'm1', label: 'm (L)', min: -2, max: 2, step: 0.25, value: st.m1, hardMin: -6, hardMax: 6, onInput: (v) => { st.m1 = v; api.explore(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sPx.wrap, sPy.wrap, sM1.wrap));
     }
     if (st.phase === 'parallel') {
-      const sM1 = sliderCtrl({ key: 'm1', label: 'm₁ = m₂', min: -2, max: 2, step: 0.25, value: st.m1, hardMin: -4, hardMax: 4, onInput: (v) => { st.m1 = v; st.m2 = v; api.explore(); } });
+      const sM1 = sliderCtrl({ key: 'm1', label: 'm₁ = m₂', min: -2, max: 2, step: 0.25, value: st.m1, hardMin: -6, hardMax: 6, onInput: (v) => { st.m1 = v; st.m2 = v; api.explore(); } });
       const sC1 = sliderCtrl({ key: 'c1', label: 'c₁', min: -4, max: 5, step: 0.5, value: st.c1, hardMin: -8, hardMax: 8, onInput: (v) => { st.c1 = v; api.explore(); } });
       const sC2 = sliderCtrl({ key: 'c2', label: 'c₂', min: -5, max: 5, step: 0.5, value: st.c2, hardMin: -8, hardMax: 8, onInput: (v) => { st.c2 = v; api.explore(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM1.wrap, sC1.wrap, sC2.wrap));
@@ -1734,6 +1758,10 @@ const S3 = {
     const sM1 = sliderCtrl({ key: 'm1', label: 'm₁', min: -3, max: 3, step: 0.25, value: st.m1, hardMin: -6, hardMax: 6, onInput: (v) => { stopK(); st.m1 = v; api.explore(); } });
     const sM2 = sliderCtrl({ key: 'm2', label: 'm₂', min: -4, max: 4, step: 0.25, value: st.m2, hardMin: -8, hardMax: 8, onInput: (v) => { stopK(); st.m2 = v; api.explore(); } });
     const sC2 = sliderCtrl({ key: 'c2', label: 'c₂', min: -5, max: 5, step: 0.5, value: st.c2, hardMin: -8, hardMax: 8, onInput: (v) => { stopK(); st.c2 = v; api.explore(); } });
+    if (st.phase === 'intersect') {
+      const sC1 = sliderCtrl({ key: 'c1', label: 'c₁', min: -5, max: 5, step: 0.5, value: st.c1, hardMin: -8, hardMax: 8, onInput: (v) => { stopK(); st.c1 = v; api.explore(); } });
+      return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM1.wrap, sC1.wrap, sM2.wrap, sC2.wrap));
+    }
     return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sM1.wrap, sM2.wrap, sC2.wrap));
   },
   draw(c, W, H, st, api) {
@@ -2576,9 +2604,13 @@ const S5 = {
       const sB = sliderCtrl({ key: 'chordAngB', label: 'θ_B', min: -3.1, max: 3.1, step: 0.1, value: st.chordAngB ?? 2.35, hardMin: -7, hardMax: 7, fmt: (v) => `${fmtN(v * 180 / Math.PI)}°`, onInput: (v) => { stopK(); st.chordAngB = v; api.explore(); } });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sA.wrap, sB.wrap));
     }
+    const sAx = sliderCtrl({ key: 'locusAx', label: 'A.x', min: -5, max: 5, step: 0.5, value: st.locusAx ?? -3, hardMin: -6, hardMax: 6, onInput: (v) => { st.locusAx = v; api.explore(); } });
+    const sAy = sliderCtrl({ key: 'locusAy', label: 'A.y', min: -5, max: 5, step: 0.5, value: st.locusAy ?? 0, hardMin: -6, hardMax: 6, onInput: (v) => { st.locusAy = v; api.explore(); } });
+    const sBx = sliderCtrl({ key: 'locusBx', label: 'B.x', min: -5, max: 5, step: 0.5, value: st.locusBx ?? 3, hardMin: -6, hardMax: 6, onInput: (v) => { st.locusBx = v; api.explore(); } });
+    const sBy = sliderCtrl({ key: 'locusBy', label: 'B.y', min: -5, max: 5, step: 0.5, value: st.locusBy ?? 0, hardMin: -6, hardMax: 6, onInput: (v) => { st.locusBy = v; api.explore(); } });
     const sPx = sliderCtrl({ key: 'px', label: 'P.x', min: -4, max: 4, step: 0.1, value: st.px, hardMin: -10, hardMax: 10, onInput: (v) => { stopK(); st.px = v; api.explore(); } });
     const sPy = sliderCtrl({ key: 'py', label: 'P.y', min: -4, max: 4, step: 0.1, value: st.py, hardMin: -10, hardMax: 10, onInput: (v) => { stopK(); st.py = v; api.explore(); } });
-    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sPx.wrap, sPy.wrap));
+    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, sAx.wrap, sAy.wrap, sBx.wrap, sBy.wrap, sPx.wrap, sPy.wrap));
   },
   draw(c, W, H, st, api) {
     bg(c, W, H);
@@ -2960,10 +2992,10 @@ const S5 = {
       st.extUy = Math.max(-14, Math.min(12, Math.round(wy * 2) / 2));
     } else if (id === 'CA') {
       st.kineticDemo = false;
-      st.chordAngA = Math.atan2(wy - 4, wx - 3);
+      st.chordAngA = Math.round(Math.atan2(wy - 4, wx - 3) * 10) / 10;
     } else if (id === 'CB') {
       st.kineticDemo = false;
-      st.chordAngB = Math.atan2(wy - 4, wx - 3);
+      st.chordAngB = Math.round(Math.atan2(wy - 4, wx - 3) * 10) / 10;
     }
   },
 };
@@ -3099,10 +3131,13 @@ const S6 = {
       const caption = el('div', { cls: 'mini', text: stepsArr[curStep - 1] || '' });
       return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, cSeg, sStep.wrap), caption);
     }
+    const sAx = sliderCtrl({ key: 'ax', label: 'A.x', min: -4, max: 8, step: 0.5, value: st.ax ?? 0, hardMin: -8, hardMax: 12, onInput: (v) => { st.ax = v; api.explore(); } });
+    const sAy = sliderCtrl({ key: 'ay', label: 'A.y', min: -4, max: 8, step: 0.5, value: st.ay ?? 0, hardMin: -6, hardMax: 12, onInput: (v) => { st.ay = v; api.explore(); } });
+    const sBx = sliderCtrl({ key: 'bx', label: 'B.x', min: -4, max: 12, step: 0.5, value: st.bx, hardMin: -8, hardMax: 16, onInput: (v) => { st.bx = v; api.explore(); } });
+    const sBy = sliderCtrl({ key: 'by', label: 'B.y', min: -6, max: 6, step: 0.5, value: st.by ?? 0, hardMin: -6, hardMax: 12, onInput: (v) => { st.by = v; api.explore(); } });
     const sCx = sliderCtrl({ key: 'cx', label: 'C.x', min: -4, max: 10, step: 0.5, value: st.cx, hardMin: -8, hardMax: 16, onInput: (v) => { st.cx = v; api.explore(); } });
     const sCy = sliderCtrl({ key: 'cy', label: 'C.y', min: 1, max: 10, step: 0.5, value: st.cy, hardMin: -8, hardMax: 16, onInput: (v) => { st.cy = v; api.explore(); } });
-    const sBx = sliderCtrl({ key: 'bx', label: 'B.x', min: 2, max: 12, step: 0.5, value: st.bx, hardMin: 2, hardMax: 16, onInput: (v) => { st.bx = v; api.explore(); } });
-    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, cSeg, sCx.wrap, sCy.wrap, sBx.wrap));
+    return el('div', { cls: 'ctrl-stack' }, el('div', { cls: 'row' }, cSeg, sAx.wrap, sAy.wrap, sBx.wrap, sBy.wrap, sCx.wrap, sCy.wrap));
   },
   draw(c, W, H, st, api) {
     bg(c, W, H);

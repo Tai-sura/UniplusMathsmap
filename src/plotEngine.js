@@ -621,14 +621,14 @@ export class Plot {
     this._autoTickY = null;
     this._avoidRects = [];
     const compact = W < 860;
-    const baseLeftPad = compact ? 44 : 74;
+    const baseLeftPad = compact ? 44 : (W >= 1100 ? 138 : (W >= 960 ? 122 : 108));
     const leftPad = (!compact && opt.reserveLeft) ? Math.max(baseLeftPad, opt.reserveLeft) : baseLeftPad;
     const topPad = compact ? (H < 250 ? 44 : 82) : 70;
     const bottomPad = compact ? (H < 250 ? 48 : 74) : (H < 340 ? 64 : H < 430 ? 84 : 96);
     let a = opt.area || {
       x: leftPad,
       y: topPad,
-      w: W - leftPad - (compact ? 22 : opt.reserveRight ? Math.max(opt.reserveRight + 34, 392) : 74),
+      w: W - leftPad - (compact ? 22 : opt.reserveRight ? Math.max(opt.reserveRight + 34, 304) : 74),
       h: H - topPad - bottomPad,
     };
     const maxAvailH = Math.max(80, H - a.y - 36);

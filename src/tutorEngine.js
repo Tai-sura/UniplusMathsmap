@@ -355,17 +355,46 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
   const panelRect = (opts.panelRect && opts.panelRect.w > 0 && opts.panelRect.h > 0) ? opts.panelRect : null;
 
   const rawCandidates = [];
+  const topPillReserve = opts.tourMode ? 0 : 26;
 
-  // 1) Desktop Right Cinema Wing below panelR (completely outside the plot grid!)
+  // 1) Priority #1: Dedicated Left Presenter Wing (completely outside plot grid, facing right toward graph)
+  if (!isCompact && !opts.theatreMode) {
+    const plotLeft = plotArea ? plotArea.x : 138;
+    const leftMinX = Math.max(Math.ceil(birdSize * 0.5) + 4, 16);
+    const leftMaxX = Math.max(leftMinX, plotLeft - Math.ceil(birdSize * 0.5) - 6);
+    const leftMinY = Math.max(birdSize + 72 + topPillReserve, 164);
+    const leftMaxY = Math.max(leftMinY, safeH - 54);
+    for (let ix = 0; ix < 3; ix++) {
+      const fx = ix / 2;
+      for (let iy = 0; iy < 5; iy++) {
+        const fy = iy / 4;
+        rawCandidates.push({
+          x: leftMinX + (leftMaxX - leftMinX) * fx,
+          y: leftMinY + (leftMaxY - leftMinY) * fy,
+          inLeftWing: true,
+        });
+      }
+    }
+    // Far-left edge column keeps clear even when Y-axis ticks sit near plotLeft - 6
+    for (let iy = 0; iy < 5; iy++) {
+      rawCandidates.push({
+        x: leftMinX,
+        y: leftMinY + (leftMaxY - leftMinY) * (iy / 4),
+        inLeftWing: true,
+      });
+    }
+  }
+
+  // 2) Fallback: Desktop Right Cinema Wing below panelR
   if (!isCompact && !opts.theatreMode && allowRightWing) {
-    const plotRight = plotArea ? (plotArea.x + plotArea.w) : (safeW - 324);
+    const plotRight = plotArea ? (plotArea.x + plotArea.w) : (safeW - 304);
     const wingMinX = Math.min(
       safeW - birdHalf - 8,
       Math.max(plotRight + birdHalf + 4, panelRect ? panelRect.x + birdHalf : safeW - 250)
     );
     const wingMaxX = Math.max(wingMinX, safeW - birdHalf - 10);
     const panelBottom = panelRect ? (panelRect.y + panelRect.h) : 64;
-    const wingMinY = Math.min(safeH - 22, panelBottom + birdSize + 14);
+    const wingMinY = Math.min(safeH - 22, panelBottom + birdSize + 14 + topPillReserve);
     const wingMaxY = Math.max(wingMinY, safeH - 20);
     for (let ix = 0; ix < 3; ix++) {
       const fx = ix / 2;
@@ -378,7 +407,6 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
         });
       }
     }
-    // Also sample slightly wider right-edge strip below panelR in case plotArea edge is tight
     const edgeMinX = Math.max(plotRight + 2, safeW - 280);
     for (let iy = 0; iy < 3; iy++) {
       const y = wingMinY + (wingMaxY - wingMinY) * (iy / 2);
@@ -387,18 +415,12 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     }
   }
 
-  // 2) Left / corner margin docks (outside plot grid when room allows)
-  const dockL = { x: isCompact ? birdHalf + 2 : Math.max(birdHalf + 4, 42), y: safeH - (isCompact ? 62 : 70) };
+  // 3) Corner margin docks & mobile left-preferred clear bands
+  const dockL = { x: isCompact ? birdHalf + 2 : Math.max(birdHalf + 4, 42), y: safeH - (isCompact ? 62 : 66), inLeftWing: !isCompact };
   const dockR = { x: safeW - birdHalf - (isCompact ? 6 : 16), y: safeH - (isCompact ? 92 : 24), inRightWing: !isCompact };
   rawCandidates.push(dockL, dockR);
-  if (plotArea && plotArea.x > birdSize * 0.45) {
-    const leftX = Math.max(birdHalf - 2, Math.min(plotArea.x - birdHalf * 0.6, 36));
-    for (let y = Math.max(birdSize + 72, 152); y <= safeH - 42; y += Math.max(48, Math.round((safeH - 190) / 4))) {
-      rawCandidates.push({ x: leftX, y });
-    }
-  }
   if (isCompact) {
-    // Mobile top/bottom clear edge bands above/below the plot area
+    // Mobile top/bottom clear edge bands above/below the plot area + left edge column
     const topBandY = plotArea ? Math.max(birdSize + 52, plotArea.y - 6) : birdSize + 56;
     const botBandY = Math.min(safeH - 92, plotArea ? (plotArea.y + plotArea.h + birdSize + 10) : safeH - 92);
     for (let ix = 0; ix < 5; ix++) {
@@ -409,7 +431,7 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     }
   }
 
-  // 3) Target-adjacent candidates & current position (for stability)
+  // 4) Target-adjacent candidates & current position (for stability)
   if (opts.currentPos && Number.isFinite(opts.currentPos.x) && Number.isFinite(opts.currentPos.y)) {
     rawCandidates.push({ x: opts.currentPos.x, y: opts.currentPos.y });
   }
@@ -427,7 +449,7 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     );
   }
 
-  // 4) Coarse full-canvas search grid (guarantees finding open pockets in crowded scenes)
+  // 5) Coarse full-canvas search grid (guarantees finding open pockets in crowded scenes)
   const gridMinX = Math.max(birdHalf, rect.minX);
   const gridMaxX = Math.max(gridMinX, safeW - birdHalf - 6);
   const gridMinY = Math.max(birdSize + 10, rect.minY);
@@ -472,6 +494,13 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     if (ov.tickArea > 0) score -= 9000 + ov.tickArea * 25;
     if (ov.dotArea > 0) score -= 7000 + ov.dotArea * 20;
 
+    // In Lab mode, ensure the overhead 'Tip H' / 'Trap H' pill clears HUD / chapter ribbon
+    if (topPillReserve > 0) {
+      const pillCheckRect = { x: finalRect.x, y: finalRect.y - topPillReserve, w: finalRect.w, h: finalRect.h + topPillReserve };
+      const pOv = measureAvoidOverlap(pillCheckRect, avoidRects.filter((r) => r.kind === 'hud' || r.kind === 'ribbon' || r.kind === 'panel'));
+      if (pOv.uiArea > 0) score -= 10000 + pOv.uiArea * 20;
+    }
+
     // Handle & target clearance
     if (Array.isArray(handles)) {
       for (const h of handles) {
@@ -485,11 +514,11 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
       const dist = Math.hypot(cx - target.x, torsoY - target.y);
       const minTD = birdSize * 0.75;
       if (dist < minTD) score -= 3500 + (minTD - dist) * 35;
-      // Soft sightline distance preference (small relative to collision penalties)
-      score -= Math.min(180, Math.abs(dist - 220) * 0.35);
+      // Soft vertical alignment toward target.y along the left presenter wing
+      score -= Math.min(90, Math.abs(torsoY - target.y) * 0.2);
     }
 
-    // Perimeter / right-wing preference so bird frames the math rather than sitting inside it
+    // Primary Left Presenter Wing preference (desktop Tour & Lab)
     const outOfPlot = Boolean(
       plotArea && (
         finalRect.x >= plotArea.x + plotArea.w + 2 ||
@@ -498,17 +527,29 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
         finalRect.y + finalRect.h <= plotArea.y - 2
       )
     );
-    if (outOfPlot) score += opts.tourMode ? 480 : 120;
-    if (!isCompact && plotArea && finalRect.x >= plotArea.x + plotArea.w) score += 160;
+    const inLeftWing = Boolean(
+      plotArea ? (finalRect.x + finalRect.w <= plotArea.x + 2) : (cx < safeW * 0.16)
+    );
+    if (!isCompact && inLeftWing) {
+      score += 560;
+      // Prefer gentle centered position in the left wing rather than hugging extreme top/bottom
+      if (plotArea) {
+        const prefX = Math.max(birdHalf, plotArea.x * 0.45);
+        score -= Math.min(40, Math.abs(cx - prefX) * 0.4);
+      }
+    } else if (outOfPlot) {
+      score += 120;
+    }
 
-    // Mobile edge preference
+    // Mobile left-side edge preference
     if (isCompact) {
+      if (cx <= safeW * 0.35) score += 140;
       const edgeDist = Math.min(cx - rect.minX, safeW - cx);
       score += edgeDist < 42 ? 30 : -edgeDist * 0.15;
     }
 
     // Fallback safety checks if avoidRects lacked HUD/panel
-    if (cx < Math.min(340, safeW * 0.45) && cy - birdSize < 70) score -= 1200;
+    if (cx < Math.min(340, safeW * 0.45) && cy - birdSize - topPillReserve < 70) score -= 1200;
     if (cy > safeH - (isCompact ? 96 : 86) && cx > safeW * 0.16 && cx < safeW * 0.84 && !avoidRects.some((r) => r.kind === 'subtitle')) {
       score -= 800;
     }
@@ -523,7 +564,10 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     }
   }
 
-  const facing = hasTarget && target.x < best.x - 12 ? -1 : 1;
+  const leftWingBest = Boolean(!isCompact && plotArea && best.x < plotArea.x);
+  const facing = leftWingBest
+    ? ((!hasTarget || target.x >= best.x - 12) ? 1 : -1)
+    : (hasTarget && target.x < best.x - 12 ? -1 : 1);
   return { x: best.x, y: best.y, facing, score: best.score, overlapArea: best.overlapArea };
 }
 
