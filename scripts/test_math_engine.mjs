@@ -73,6 +73,8 @@ import {
   computeSmartDodge,
   clampTutorPosition,
   chooseOptimalTutorSpot,
+  getTutorVisualRect,
+  measureAvoidOverlap,
   computeTutorMotion,
   computeBubblePlacement,
   TutorController,
@@ -2626,6 +2628,151 @@ defineTest('MAT-094', 'V5.5 S4 fixes formatGeneralCircle arg order, shows Standa
   assert.ok(pDegen[0].t.includes('p = 0'));
 });
 
+// MAT-095: V5.6 Zero-occlusion Darwin Bird placement across synthetic scenes & all 22 tour beats
+defineTest('MAT-095', 'Zero-occlusion Darwin Bird avoids all rendered ticks, labels, dots, badges, and UI overlays across all 22 tour beats', () => {
+  const vr = getTutorVisualRect(200, 300, 0.72, { pad: 4 });
+  assert.ok(vr.w > 60 && vr.h > 60);
+  assert.equal(measureAvoidOverlap(vr, [{ x: 0, y: 0, w: 40, h: 40, kind: 'label' }]).totalArea, 0);
+  const ovMix = measureAvoidOverlap(vr, [
+    { x: vr.x, y: vr.y, w: 20, h: 10, kind: 'label' },
+    { x: vr.x, y: vr.y, w: 10, h: 10, kind: 'tick' },
+    { x: vr.x, y: vr.y, w: 12, h: 12, kind: 'dot' },
+    { x: vr.x, y: vr.y, w: 15, h: 10, kind: 'panel' },
+  ]);
+  assert.equal(ovMix.labelArea, 200);
+  assert.equal(ovMix.tickArea, 100);
+  assert.equal(ovMix.dotArea, 144);
+  assert.equal(ovMix.uiArea, 150);
+
+  // Synthetic crowded viewports (1280x720, 1180x740, 390x844)
+  for (const [W, H, compact] of [[1280, 720, false], [1180, 740, false], [390, 844, true]]) {
+    const plotArea = compact
+      ? { x: 44, y: 82, w: W - 66, h: H - 156 }
+      : { x: 74, y: 70, w: W - 466, h: H - 166 };
+    const panelRect = compact ? null : { x: W - 286, y: 62, w: 270, h: 132 };
+    const avoidRects = [
+      { x: 0, y: 0, w: Math.min(320, W * 0.6), h: 66, kind: 'hud' },
+      { x: W * 0.2, y: H - 56, w: W * 0.6, h: 46, kind: 'subtitle' },
+      { x: plotArea.x + 20, y: plotArea.y + 40, w: 140, h: 26, kind: 'label' },
+      { x: plotArea.x + 120, y: plotArea.y + 180, w: 60, h: 18, kind: 'tick' },
+    ];
+    if (panelRect) avoidRects.push({ ...panelRect, kind: 'panel' });
+    const spot = chooseOptimalTutorSpot({ x: plotArea.x + 100, y: plotArea.y + 140 }, [], W, H, {
+      compact,
+      showInfo: !compact,
+      tourMode: true,
+      avoidRects,
+      plotArea,
+      panelRect,
+    });
+    assert.equal(spot.overlapArea, 0, `Synthetic crowded ${W}x${H} had overlap ${spot.overlapArea}`);
+  }
+
+  // Real render across ALL 7 stations x ALL 22 tour beats
+  const stub = {
+    globalAlpha: 1,
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
+    clip() {}, arc() {}, arcTo() {}, closePath() {}, setLineDash() {}, translate() {}, rotate() {}, scale() {},
+    setTransform() {}, createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
+    measureText: (s) => ({ width: String(s || '').length * 7 }),
+  };
+  let beatCount = 0;
+  const W = 1280;
+  const H = 560;
+  for (const sc of SCENES) {
+    const tl = getTourTimeline(sc.id, 'zh');
+    assert.ok(tl && Array.isArray(tl.cues) && tl.cues.length > 0, `Missing timeline for ${sc.id}`);
+    for (let bi = 0; bi < tl.cues.length; bi++) {
+      beatCount++;
+      const tc = tl.cues[bi];
+      const st = { ...sc.init(), ...(tc.set || {}) };
+      sc.render(stub, W, H, st, 1.5, 'zh', {
+        showInfo: true,
+        tourMode: true,
+        tourCueIdx: bi,
+        tourCueProgress: 0.85,
+        tourCue: tc,
+        loopFrac: 0.5,
+      });
+      const avoidRects = [
+        ...(sc._p ? sc._p.getAvoidRects() : []),
+        { x: 0, y: 0, w: 320, h: 66, kind: 'hud' },
+        { x: W - 210, y: 0, w: 210, h: 48, kind: 'zoom' },
+        { x: W * 0.18, y: H - 56, w: W * 0.64, h: 46, kind: 'subtitle' },
+      ];
+      const pr = sc._lastPanelRect && sc._lastPanelRect.w > 0 ? sc._lastPanelRect : null;
+      if (pr) avoidRects.push({ x: pr.x - 4, y: (pr.y == null ? 62 : pr.y) - 4, w: pr.w + 8, h: pr.h + 8, kind: 'panel' });
+      const cue = resolveTutorCue(sc.id, st, 'zh', sc._p || null, { handles: sc._handles || [], tourMode: true, tourCue: tc });
+      const spot = chooseOptimalTutorSpot(cue.screenTarget, sc._handles || [], W, H, {
+        compact: false,
+        showInfo: true,
+        tourMode: true,
+        avoidRects,
+        plotArea: sc._p ? sc._p.a : null,
+        panelRect: pr,
+      });
+      const ov = measureAvoidOverlap(getTutorVisualRect(spot.x, spot.y, 0.72, { pad: 2 }), avoidRects);
+      assert.equal(ov.labelArea, 0, `${sc.id} beat ${bi} overlapped label: ${JSON.stringify(ov)}`);
+      assert.equal(ov.tickArea, 0, `${sc.id} beat ${bi} overlapped tick: ${JSON.stringify(ov)}`);
+      assert.equal(ov.uiArea, 0, `${sc.id} beat ${bi} overlapped UI: ${JSON.stringify(ov)}`);
+      assert.equal(ov.dotArea, 0, `${sc.id} beat ${bi} overlapped dot: ${JSON.stringify(ov)}`);
+    }
+  }
+  assert.equal(beatCount, 22, `Expected 22 tour beats, got ${beatCount}`);
+});
+
+// MAT-096: V5.6 Global free point dragging & hit-testing across all 7 stations x 29 scenarios
+defineTest('MAT-096', 'Every scenario across all 7 stations provides working sc.hit() and finite sc.drag() handles', () => {
+  const stub = {
+    globalAlpha: 1,
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    fillText() {}, strokeText() {}, rect() {}, fillRect() {}, clearRect() {}, strokeRect() {},
+    clip() {}, arc() {}, arcTo() {}, closePath() {}, setLineDash() {}, translate() {}, rotate() {}, scale() {},
+    setTransform() {}, createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    quadraticCurveTo() {}, bezierCurveTo() {}, ellipse() {}, roundRect() {},
+    measureText: (s) => ({ width: String(s || '').length * 7 }),
+  };
+  let scenarioCount = 0;
+  let handleCount = 0;
+  for (const sc of SCENES) {
+    assert.equal(typeof sc.hit, 'function', `${sc.id} missing sc.hit()`);
+    assert.equal(typeof sc.drag, 'function', `${sc.id} missing sc.drag()`);
+    for (const pr of sc.scenarios) {
+      scenarioCount++;
+      const st = { ...sc.init(), ...(pr.vals || {}) };
+      sc.render(stub, 1280, 560, st, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+      const hs = (sc._handles || []).map((h) => ({ ...h }));
+      assert.ok(hs.length >= 1, `${sc.id}/${pr.id} has zero draggable handles`);
+      // Pass 1: hit-test every handle against the rendered scene before drag re-renders
+      for (const h of hs) {
+        const exact = sc.hit(h.x, h.y);
+        assert.equal(exact && exact.id, h.id, `${sc.id}/${pr.id} hit(${h.x},${h.y}) expected ${h.id}, got ${exact && exact.id}`);
+        const near = sc.hit(h.x + 8, h.y - 6);
+        assert.ok(near, `${sc.id}/${pr.id} near-hit missed handle ${h.id}`);
+      }
+      // Pass 2: drag each handle on a fresh state clone and verify render + telemetry remain valid
+      for (const h of hs) {
+        handleCount++;
+        const stCopy = { ...st };
+        sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+        sc.drag(h.id, h.x + 28, h.y - 24, stCopy);
+        sc.render(stub, 1280, 560, stCopy, 1.0, 'zh', { showInfo: true, tourMode: false, loopFrac: 0.35 });
+        const tele = sc.getTelemetry(stCopy, 'zh');
+        assert.ok(tele.length >= 1 && tele.length <= 3, `${sc.id}/${pr.id} drag(${h.id}) bad tele length ${tele.length}`);
+        for (const ln of tele) {
+          assert.ok(ln.t && !ln.t.includes('NaN') && !ln.t.includes('undefined'), `${sc.id}/${pr.id} drag(${h.id}) bad tele: ${ln.t}`);
+        }
+      }
+    }
+  }
+  assert.equal(scenarioCount, 29, `Expected 29 scenarios, got ${scenarioCount}`);
+  assert.ok(handleCount >= 55, `Expected >= 55 draggable handles across 29 scenarios, got ${handleCount}`);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -2640,4 +2787,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 94 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 96 ? 0 : 1);

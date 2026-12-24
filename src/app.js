@@ -20,7 +20,7 @@ import { GLOSSARY, LOCUS_QUICK_REF, PAST_PAPER_SLOTS, QUIZ_BANK, UI_TEXT, DSE_LO
 import { MASTERY_RANK, SessionStateStack, clearProgress, loadProgress, parseDeepLink, saveProgress, upgradeMastery } from './stateManager.js';
 import { TourAudioEngine } from './tourAudioEngine.js';
 import { getTourChapterCard, getTourCueAtTime, getTourCueEndFrac, getTourCueStartFrac, getTourCueWeights, getTourTimeline } from './tourTimeline.js';
-import { TutorController } from './tutorEngine.js';
+import { TutorController, measureAvoidOverlap } from './tutorEngine.js';
 import { resolveLabSubtitle, resolveTutorCue } from './tutorCues.js';
 import { LONG_QUESTIONS, STATION_NOTES, TEACHER_HANDBOOK, getTeacherCue, renderQuestionFigure } from './stationNotes.js';
 import { startMiniLocusLoop } from './locusMiniCanvas.js';
@@ -3521,10 +3521,8 @@ export function initApp() {
             const hs = Array.isArray(E.sc._handles) ? E.sc._handles : [];
             const hitObj = hs.find((item) => item && item.id === mh.id && Number.isFinite(item.x) && Number.isFinite(item.y));
             if (hitObj) {
-              const snap = tutor.getSnapshot();
               const dMath = Math.hypot(hitObj.x - q.x, hitObj.y - q.y);
-              const dTutor = Math.hypot(snap.x - q.x, (snap.y - 36) - q.y);
-              if (dMath < 18 && dMath < dTutor) letMathWin = true;
+              if (dMath < 28) letMathWin = true;
             }
           }
         }
@@ -3545,6 +3543,11 @@ export function initApp() {
           e.preventDefault();
           return;
         }
+        if (E.tourMode && E.playing) {
+          E.playing = false;
+          audioEngine.pause();
+          updatePlayBtn();
+        }
         if (E.sc && E.st && E.st.kineticDemo !== false) {
           const pose = E.sc._lastKineticPose;
           if ((E.sc.id === 's0' || E.sc.id === 's2' || (E.sc.id === 's5' && E.st.phase === 'thales')) && h.id === 'P') {
@@ -3559,22 +3562,25 @@ export function initApp() {
               E.st.extUy = Math.round(pose.U.y * 2) / 2;
             }
             E.st.kineticDemo = false;
-          } else if (E.sc.id === 's5' && E.st.phase === 'chord' && (h.id === 'A' || h.id === 'B')) {
+          } else if (E.sc.id === 's5' && E.st.phase === 'chord' && (h.id === 'CA' || h.id === 'CB')) {
             if (pose && Number.isFinite(pose.aA) && Number.isFinite(pose.aB)) {
               E.st.chordAngA = pose.aA;
               E.st.chordAngB = pose.aB;
             }
             E.st.kineticDemo = false;
-          } else if (E.sc.id === 's3' && E.st.phase === 'perp') {
+          } else if (E.sc.id === 's3' && E.st.phase === 'perp' && (h.id === 'M2' || h.id === 'C2')) {
             if (pose && Number.isFinite(pose.m2)) E.st.m2 = pose.m2;
             E.st.kineticDemo = false;
-          } else if (E.sc.id === 's4' && E.st.phase === 'line') {
+          } else if (E.sc.id === 's4' && E.st.phase === 'line' && (h.id === 'LB' || h.id === 'LM' || h.id === 'XV')) {
             if (pose && Number.isFinite(pose.lineB)) E.st.lineB = pose.lineB;
             E.st.kineticDemo = false;
           }
         }
         E.drag = h.id;
+        E.hoverHandle = h.id;
+        canvas.style.cursor = 'grabbing';
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        draw();
         e.preventDefault();
         return;
       }
@@ -3653,13 +3659,21 @@ export function initApp() {
     }
     if (E.drag && E.sc && E.sc.drag) {
       E.hoverNode = null;
+      E.hoverHandle = E.drag;
+      canvas.style.cursor = 'grabbing';
       E.sc.drag(E.drag, q.x, q.y, E.st);
+      syncSlidersFromState();
       api.explore();
       checkGoal();
+      draw();
+      e.preventDefault();
     } else {
       const th = (E.tutorEnabled && !E.theatreMode) ? tutor.hit(q.x, q.y) : null;
       const h = (E.sc && E.sc.hit) ? E.sc.hit(q.x, q.y) : null;
       E.hoverNode = (h && h.action === 'goto' && h.stationIdx != null) ? h.stationIdx : null;
+      const nextHover = (h && h.action !== 'goto') ? h.id : null;
+      const hoverChanged = nextHover !== E.hoverHandle;
+      E.hoverHandle = nextHover;
       if (th === 'tutor') canvas.style.cursor = 'grab';
       else if (th === 'close' || th === 'bubble' || th === 'unpin') canvas.style.cursor = 'pointer';
       else if (h) canvas.style.cursor = h.action === 'goto' ? 'pointer' : 'grab';
@@ -3668,12 +3682,70 @@ export function initApp() {
       } else {
         canvas.style.cursor = 'default';
       }
+      if (hoverChanged) draw();
     }
   });
   canvas.addEventListener('pointerleave', () => {
     E.pointerPos = null;
     E.hoverNode = null;
+    if (E.hoverHandle) {
+      E.hoverHandle = null;
+      draw();
+    }
   });
+  function syncSlidersFromState() {
+    if (!controlsEl || !E.st) return;
+    const wraps = controlsEl.querySelectorAll('.slider[data-slider-key]');
+    wraps.forEach((wrap) => {
+      const key = wrap.dataset.sliderKey;
+      const ctrl = wrap._sliderCtrl;
+      if (ctrl && key && key in E.st) {
+        const num = Number(E.st[key]);
+        if (Number.isFinite(num)) ctrl.set(num, { expand: true });
+      }
+    });
+  }
+  function collectAvoidRects() {
+    const rects = (E.sc && E.sc._p && typeof E.sc._p.getAvoidRects === 'function')
+      ? E.sc._p.getAvoidRects().slice()
+      : [];
+    const pr = E.sc && E.sc._lastPanelRect;
+    if (pr && pr.w > 0 && pr.h > 0) {
+      rects.push({ x: pr.x - 4, y: (pr.y == null ? 62 : pr.y) - 4, w: pr.w + 8, h: pr.h + 8, kind: 'panel' });
+    }
+    const cRect = canvas && typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : null;
+    let addedHud = false;
+    const addDomRect = (node, kind, pad = 5) => {
+      if (!node || !cRect || cRect.width <= 0 || cRect.height <= 0) return;
+      if (node.offsetWidth <= 0 || node.offsetHeight <= 0) return;
+      if (typeof getComputedStyle === 'function') {
+        const cs = getComputedStyle(node);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) <= 0.02) return;
+      }
+      const r = node.getBoundingClientRect();
+      const x = r.left - cRect.left - pad;
+      const y = r.top - cRect.top - pad;
+      const w = r.width + pad * 2;
+      const h = r.height + pad * 2;
+      if (w <= 0 || h <= 0) return;
+      if (x + w <= 0 || y + h <= 0 || x >= VW || y >= VH) return;
+      rects.push({ x, y, w, h, kind });
+      if (kind === 'hud') addedHud = true;
+    };
+    addDomRect(document.querySelector('.hud'), 'hud', 6);
+    addDomRect(stageZoomEl, 'zoom', 6);
+    addDomRect(stageScaleEl, 'scale', 4);
+    if ((E.subFull || '').trim().length > 0) addDomRect(subEl, 'subtitle', 6);
+    if (chapterCardEl && chapterCardEl.classList.contains('show')) addDomRect(chapterCardEl, 'ribbon', 6);
+    if (!addedHud) {
+      rects.push({ x: 0, y: 0, w: Math.min(340, VW * 0.45), h: 66, kind: 'hud' });
+    }
+    if (VW < 860) {
+      rects.push({ x: VW - 82, y: VH - 86, w: 82, h: 86, kind: 'ui' });
+    }
+    E._lastAvoidRects = rects;
+    return rects;
+  }
   function endDrag(e) {
     if (e && e.pointerId != null) E.activePointers.delete(e.pointerId);
     if (E.pinchState && E.activePointers.size < 2) {
@@ -3715,10 +3787,14 @@ export function initApp() {
     }
     if (E.drag) {
       E.drag = null;
+      try { if (e && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      canvas.style.cursor = hasCoordPlot() ? 'grab' : 'default';
+      syncSlidersFromState();
       checkGoal();
       renderLabDock();
       updateTelemetryBar();
       syncCanvasA11y({ immediate: true });
+      draw();
     }
   }
   canvas.addEventListener('pointerup', endDrag);
@@ -3757,15 +3833,57 @@ export function initApp() {
     } catch (err) {
       showErr(err);
     }
+    // Subtle draggable handle affordance rings in Lab mode
+    if (!E.tourMode && !E.theatreMode && E.sc && Array.isArray(E.sc._handles)) {
+      const pArea = E.sc._p ? E.sc._p.a : null;
+      ctx.save();
+      if (pArea) {
+        ctx.beginPath();
+        ctx.rect(pArea.x - 18, pArea.y - 18, pArea.w + 36, pArea.h + 36);
+        ctx.clip();
+      }
+      for (const h of E.sc._handles) {
+        if (!h || h.action === 'goto' || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
+        if (E.drag === h.id) {
+          ctx.fillStyle = 'rgba(255,213,138,0.14)';
+          ctx.strokeStyle = 'rgba(255,213,138,0.92)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (E.hoverHandle === h.id) {
+          ctx.strokeStyle = 'rgba(255,213,138,0.82)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(255,213,138,0.34)';
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 11.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     try {
       if (E.tutorEnabled && E.sc && E.st) {
         const handles = Array.isArray(E.sc._handles) ? E.sc._handles : [];
+        const avoidRects = collectAvoidRects();
         const cue = resolveTutorCue(E.sc.id, E.st, E.lang, E.sc._p || null, {
           handles,
           hoverNode: E.hoverNode,
           tourMode: E.tourMode,
           tourCue: activeTourCue,
         });
+        const panelRect = (E.sc._lastPanelRect && E.sc._lastPanelRect.w > 0 && E.sc._lastPanelRect.h > 0)
+          ? { x: E.sc._lastPanelRect.x, y: E.sc._lastPanelRect.y == null ? 62 : E.sc._lastPanelRect.y, w: E.sc._lastPanelRect.w, h: E.sc._lastPanelRect.h }
+          : null;
         tutor.render(ctx, {
           W: VW,
           H: VH,
@@ -3779,6 +3897,10 @@ export function initApp() {
           showInfo: E.showInfo,
           isUserDraggingMath: Boolean(E.drag),
           reducedMotion: reducedMotion(),
+          avoidRects,
+          plotArea: E.sc._p ? E.sc._p.a : null,
+          panelRect,
+          tourMode: E.tourMode,
           ui: {
             tutorTapHint: tUi('tutorTapHint'),
             tutorTrapBadge: tUi('tutorTrapBadge'),
@@ -4363,6 +4485,21 @@ export function initApp() {
     }),
     getActiveSlider: () => getEffectiveActiveSlider(),
     isScrubbing: () => Boolean(E._scrubbing),
+    getHandles: () => (E.sc && Array.isArray(E.sc._handles))
+      ? E.sc._handles.map((h) => ({ id: h.id, x: h.x, y: h.y, wx: h.wx, wy: h.wy, r: h.r }))
+      : [],
+    getTutorOcclusion: () => {
+      const snap = tutor.getSnapshot();
+      const visualRect = snap && snap.visualRect ? snap.visualRect : null;
+      const avoid = Array.isArray(E._lastAvoidRects) ? E._lastAvoidRects : [];
+      return {
+        visualRect,
+        overlap: measureAvoidOverlap(visualRect, avoid),
+        avoidCount: avoid.length,
+        tutor: snap,
+        tourMode: Boolean(E.tourMode),
+      };
+    },
   };
 
   const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
@@ -4453,6 +4590,7 @@ export function initApp() {
         const p = E.sc && E.sc._p;
         if (!p || !E.sc.drag) return false;
         E.sc.drag(id, p.X(wx), p.Y(wy), E.st);
+        syncSlidersFromState();
         api.explore();
         checkGoal();
         draw();

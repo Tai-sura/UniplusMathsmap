@@ -146,22 +146,67 @@ export function computeSmartDodge(basePos, handles = [], dragPos = null, { radiu
 }
 
 /**
+ * Returns the outer visual bounding box of Darwin Bird sprite plus idle bobbing margin.
+ */
+export function getTutorVisualRect(x, y, s = 0.88, opts = {}) {
+  const scale = Number.isFinite(s) && s > 0 ? s : 0.88;
+  const birdSize = Math.round(86 * scale);
+  const pad = opts.pad == null ? 4 : Number(opts.pad);
+  const padY = Math.ceil(5 * scale) + pad;
+  return {
+    x: x - birdSize * 0.5 - pad,
+    y: y - birdSize - padY,
+    w: birdSize + pad * 2,
+    h: birdSize + padY * 2,
+  };
+}
+
+/**
+ * Measures intersection area between Darwin Bird's visual rect and recorded avoidRects.
+ */
+export function measureAvoidOverlap(tutorRect, avoidRects = []) {
+  const res = { labelArea: 0, tickArea: 0, dotArea: 0, uiArea: 0, totalArea: 0, hitCount: 0, hits: [] };
+  if (!tutorRect || !Array.isArray(avoidRects) || !avoidRects.length) return res;
+  const tx0 = tutorRect.x;
+  const ty0 = tutorRect.y;
+  const tx1 = tx0 + tutorRect.w;
+  const ty1 = ty0 + tutorRect.h;
+  for (const r of avoidRects) {
+    if (!r || !Number.isFinite(r.x) || !Number.isFinite(r.y) || !Number.isFinite(r.w) || !Number.isFinite(r.h)) continue;
+    const ox = Math.min(tx1, r.x + r.w) - Math.max(tx0, r.x);
+    const oy = Math.min(ty1, r.y + r.h) - Math.max(ty0, r.y);
+    if (ox > 0 && oy > 0) {
+      const area = ox * oy;
+      const kind = r.kind || 'label';
+      if (kind === 'tick') res.tickArea += area;
+      else if (kind === 'dot') res.dotArea += area;
+      else if (kind === 'panel' || kind === 'hud' || kind === 'zoom' || kind === 'subtitle' || kind === 'ribbon' || kind === 'scale' || kind === 'ui') res.uiArea += area;
+      else res.labelArea += area;
+      res.totalArea += area;
+      res.hitCount += 1;
+      if (res.hits.length < 12) res.hits.push({ kind, area: Math.round(area) });
+    }
+  }
+  return res;
+}
+
+/**
  * Computes safe foot-anchor bounds inside the visible canvas.
  * Manual drag covers the whole canvas (respecting HUD/subtitle/WhatsApp safe margins),
- * while auto-staging stays clear of desktop panelR when open.
+ * while auto-staging stays clear of desktop panelR when open unless allowRightWing is enabled.
  */
 export function getTutorSafeRect(
   W,
   H,
-  { compact = false, theatreMode = false, showInfo = true, forManualDrag = false } = {}
+  { compact = false, theatreMode = false, showInfo = true, forManualDrag = false, tourMode = false, allowRightWing = false } = {}
 ) {
   const safeW = Math.max(120, Number(W) || 390);
   const safeH = Math.max(180, Number(H) || 400);
   const isCompact = Boolean(compact) || safeW < 860;
-  const s = theatreMode ? 0.52 : (isCompact ? 0.56 : 0.88);
+  const s = theatreMode ? 0.52 : (isCompact ? (tourMode ? 0.52 : 0.56) : (tourMode ? 0.72 : 0.88));
   const minX = Math.max(22, Math.round(28 * s));
   const fullMaxX = Math.max(minX + 20, safeW - Math.max(24, Math.round(28 * s)));
-  const maxX = forManualDrag
+  const maxX = (forManualDrag || allowRightWing)
     ? fullMaxX
     : ((!isCompact && !theatreMode && showInfo !== false)
       ? Math.max(minX + 60, safeW - 324)
@@ -201,24 +246,176 @@ export function clampTutorPosition(pos, W, H, opts = {}) {
 }
 
 /**
- * Scores candidate staging positions around the current focal point to avoid
- * overlapping the focal dot, draggable handles, .hud, .subtitle, and desktop panelR.
+ * Scores candidate staging positions around the current focal point and screen margins
+ * to guarantee zero occlusion over numbers, labels, ticks, dots, badges, .hud, .subtitle, and panelR.
  */
 export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, opts = {}) {
   const safeW = Math.max(120, Number(W) || 900);
   const safeH = Math.max(180, Number(H) || 450);
   const isCompact = Boolean(opts.compact) || safeW < 860;
-  const clampOpts = { ...opts, compact: isCompact, forManualDrag: false };
+  const avoidRects = Array.isArray(opts.avoidRects) ? opts.avoidRects : [];
+  const useOccupancy = avoidRects.length > 0 || Boolean(opts.panelRect) || Boolean(opts.tourMode);
+  const hasTarget = Boolean(target && Number.isFinite(target.x) && Number.isFinite(target.y));
+
+  if (!useOccupancy) {
+    const clampOpts = { ...opts, compact: isCompact, forManualDrag: false };
+    const rect = getTutorSafeRect(safeW, safeH, clampOpts);
+    const s = rect.s;
+
+    const dockL = clampTutorPosition({ x: isCompact ? 28 : 54, y: rect.maxY }, safeW, safeH, clampOpts);
+    const dockR = clampTutorPosition({ x: rect.maxX - (isCompact ? 10 : 18), y: rect.maxY }, safeW, safeH, clampOpts);
+    const rawCandidates = [dockL, dockR];
+
+    if (hasTarget) {
+      const dSide = isCompact ? 76 : 112;
+      const dWide = isCompact ? 96 : 148;
+      const dY = isCompact ? 26 : 38;
+      rawCandidates.push(
+        { x: target.x - dSide, y: target.y + dY + 26 },
+        { x: target.x + dSide, y: target.y + dY + 26 },
+        { x: target.x - dWide, y: target.y + 30 * s },
+        { x: target.x + dWide, y: target.y + 30 * s },
+        { x: target.x - dSide, y: target.y - 28 * s },
+        { x: target.x + dSide, y: target.y - 28 * s }
+      );
+    }
+
+    let best = { x: dockL.x, y: dockL.y, score: -Infinity };
+
+    for (const raw of rawCandidates) {
+      const c = clampTutorPosition(raw, safeW, safeH, clampOpts);
+      const torsoY = c.y - 36 * s;
+      let score = 0;
+
+      if (hasTarget) {
+        const dist = Math.hypot(c.x - target.x, torsoY - target.y);
+        if (dist >= 78 && dist <= 165) score += 65;
+        else if (dist < 58) score -= 260 + (58 - dist) * 4;
+        else if (dist < 78) score -= (78 - dist) * 2.2;
+        else score -= Math.min(180, (dist - 165) * 0.65);
+
+        if (c.y >= target.y + 10) score += 8;
+      }
+
+      if (Array.isArray(handles)) {
+        for (const h of handles) {
+          if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
+          const dh = Math.hypot(h.x - c.x, h.y - torsoY);
+          if (dh < 56) score -= (56 - dh) * 4.5 + 35;
+          else if (dh < 76) score -= (76 - dh) * 1.1;
+        }
+      }
+
+      // Avoid top-left .hud title block
+      if (c.x < Math.min(340, safeW * 0.45) && c.y - 76 * s < 76) {
+        score -= 220;
+      }
+      // Extra breathing room from desktop panelR
+      if (!isCompact && !opts.theatreMode && opts.showInfo !== false && c.x > safeW - 340) {
+        score -= 120;
+      }
+      // Avoid sitting directly on centered subtitle pill near canvas bottom
+      if (c.y > safeH - (isCompact ? 96 : 86) && c.x > safeW * 0.16 && c.x < safeW * 0.84) {
+        score -= 140;
+      }
+      // Keep mobile stickman nicely parked near left/right edge
+      if (isCompact) {
+        const edgeDist = Math.min(c.x - rect.minX, rect.maxX - c.x);
+        score += edgeDist < 38 ? 28 : -edgeDist * 0.25;
+      }
+      // Hysteresis bonus prevents tiny cursor moves from jittering auto-position
+      if (opts.currentPos && Number.isFinite(opts.currentPos.x) && Number.isFinite(opts.currentPos.y)) {
+        if (Math.hypot(c.x - opts.currentPos.x, c.y - opts.currentPos.y) < 42) {
+          score += 22;
+        }
+      }
+
+      if (score > best.score) {
+        best = { x: c.x, y: c.y, score };
+      }
+    }
+
+    const facing = hasTarget && target.x < best.x - 12 ? -1 : 1;
+    return { x: best.x, y: best.y, facing, score: best.score, overlapArea: 0 };
+  }
+
+  // Occupancy-aware zero-occlusion staging
+  const allowRightWing = Boolean(!isCompact && !opts.theatreMode && (opts.panelRect || opts.plotArea));
+  const clampOpts = {
+    ...opts,
+    compact: isCompact,
+    forManualDrag: false,
+    allowRightWing,
+  };
   const rect = getTutorSafeRect(safeW, safeH, clampOpts);
   const s = rect.s;
+  const birdSize = Math.round(86 * s);
+  const birdHalf = Math.ceil(birdSize * 0.5) + 6;
+  const plotArea = opts.plotArea || null;
+  const panelRect = (opts.panelRect && opts.panelRect.w > 0 && opts.panelRect.h > 0) ? opts.panelRect : null;
 
-  const dockL = clampTutorPosition({ x: isCompact ? 28 : 54, y: rect.maxY }, safeW, safeH, clampOpts);
-  const dockR = clampTutorPosition({ x: rect.maxX - (isCompact ? 10 : 18), y: rect.maxY }, safeW, safeH, clampOpts);
-  const rawCandidates = [dockL, dockR];
+  const rawCandidates = [];
 
-  if (target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
-    const dSide = isCompact ? 76 : 112;
-    const dWide = isCompact ? 96 : 148;
+  // 1) Desktop Right Cinema Wing below panelR (completely outside the plot grid!)
+  if (!isCompact && !opts.theatreMode && allowRightWing) {
+    const plotRight = plotArea ? (plotArea.x + plotArea.w) : (safeW - 324);
+    const wingMinX = Math.min(
+      safeW - birdHalf - 8,
+      Math.max(plotRight + birdHalf + 4, panelRect ? panelRect.x + birdHalf : safeW - 250)
+    );
+    const wingMaxX = Math.max(wingMinX, safeW - birdHalf - 10);
+    const panelBottom = panelRect ? (panelRect.y + panelRect.h) : 64;
+    const wingMinY = Math.min(safeH - 22, panelBottom + birdSize + 14);
+    const wingMaxY = Math.max(wingMinY, safeH - 20);
+    for (let ix = 0; ix < 3; ix++) {
+      const fx = ix / 2;
+      for (let iy = 0; iy < 3; iy++) {
+        const fy = iy / 2;
+        rawCandidates.push({
+          x: wingMinX + (wingMaxX - wingMinX) * fx,
+          y: wingMinY + (wingMaxY - wingMinY) * fy,
+          inRightWing: true,
+        });
+      }
+    }
+    // Also sample slightly wider right-edge strip below panelR in case plotArea edge is tight
+    const edgeMinX = Math.max(plotRight + 2, safeW - 280);
+    for (let iy = 0; iy < 3; iy++) {
+      const y = wingMinY + (wingMaxY - wingMinY) * (iy / 2);
+      rawCandidates.push({ x: edgeMinX + birdHalf, y, inRightWing: true });
+      rawCandidates.push({ x: safeW - birdHalf - 10, y, inRightWing: true });
+    }
+  }
+
+  // 2) Left / corner margin docks (outside plot grid when room allows)
+  const dockL = { x: isCompact ? birdHalf + 2 : Math.max(birdHalf + 4, 42), y: safeH - (isCompact ? 62 : 70) };
+  const dockR = { x: safeW - birdHalf - (isCompact ? 6 : 16), y: safeH - (isCompact ? 92 : 24), inRightWing: !isCompact };
+  rawCandidates.push(dockL, dockR);
+  if (plotArea && plotArea.x > birdSize * 0.45) {
+    const leftX = Math.max(birdHalf - 2, Math.min(plotArea.x - birdHalf * 0.6, 36));
+    for (let y = Math.max(birdSize + 72, 152); y <= safeH - 42; y += Math.max(48, Math.round((safeH - 190) / 4))) {
+      rawCandidates.push({ x: leftX, y });
+    }
+  }
+  if (isCompact) {
+    // Mobile top/bottom clear edge bands above/below the plot area
+    const topBandY = plotArea ? Math.max(birdSize + 52, plotArea.y - 6) : birdSize + 56;
+    const botBandY = Math.min(safeH - 92, plotArea ? (plotArea.y + plotArea.h + birdSize + 10) : safeH - 92);
+    for (let ix = 0; ix < 5; ix++) {
+      const rx = birdHalf + (safeW - birdHalf * 2) * (ix / 4);
+      rawCandidates.push({ x: rx, y: topBandY });
+      rawCandidates.push({ x: rx, y: botBandY });
+      rawCandidates.push({ x: rx, y: Math.min(safeH - 64, Math.max(birdSize + 60, safeH - 72)) });
+    }
+  }
+
+  // 3) Target-adjacent candidates & current position (for stability)
+  if (opts.currentPos && Number.isFinite(opts.currentPos.x) && Number.isFinite(opts.currentPos.y)) {
+    rawCandidates.push({ x: opts.currentPos.x, y: opts.currentPos.y });
+  }
+  if (hasTarget) {
+    const dSide = isCompact ? 78 : 114;
+    const dWide = isCompact ? 98 : 156;
     const dY = isCompact ? 26 : 38;
     rawCandidates.push(
       { x: target.x - dSide, y: target.y + dY + 26 },
@@ -230,64 +427,104 @@ export function chooseOptimalTutorSpot(target, handles = [], W = 900, H = 450, o
     );
   }
 
-  const hasTarget = Boolean(target && Number.isFinite(target.x) && Number.isFinite(target.y));
-  let best = { x: dockL.x, y: dockL.y, score: -Infinity };
+  // 4) Coarse full-canvas search grid (guarantees finding open pockets in crowded scenes)
+  const gridMinX = Math.max(birdHalf, rect.minX);
+  const gridMaxX = Math.max(gridMinX, safeW - birdHalf - 6);
+  const gridMinY = Math.max(birdSize + 10, rect.minY);
+  const gridMaxY = Math.max(gridMinY, safeH - (isCompact ? 56 : 24));
+  const cols = 9;
+  const rows = 6;
+  for (let ix = 0; ix < cols; ix++) {
+    const gx = gridMinX + ((gridMaxX - gridMinX) * ix) / (cols - 1);
+    for (let iy = 0; iy < rows; iy++) {
+      const gy = gridMinY + ((gridMaxY - gridMinY) * iy) / (rows - 1);
+      rawCandidates.push({ x: gx, y: gy, inRightWing: !isCompact && gx > safeW * 0.72 });
+    }
+  }
+
+  let best = { x: dockL.x, y: dockL.y, score: -Infinity, overlapArea: Infinity };
 
   for (const raw of rawCandidates) {
-    const c = clampTutorPosition(raw, safeW, safeH, clampOpts);
-    const torsoY = c.y - 36 * s;
-    let score = 0;
-
-    if (hasTarget) {
-      const dist = Math.hypot(c.x - target.x, torsoY - target.y);
-      if (dist >= 78 && dist <= 165) score += 65;
-      else if (dist < 58) score -= 260 + (58 - dist) * 4;
-      else if (dist < 78) score -= (78 - dist) * 2.2;
-      else score -= Math.min(180, (dist - 165) * 0.65);
-
-      if (c.y >= target.y + 10) score += 8;
+    const maxAllowedY = (!isCompact && allowRightWing && raw.inRightWing)
+      ? Math.max(rect.minY + 10, safeH - 18)
+      : (isCompact ? Math.max(rect.minY + 10, safeH - 54) : Math.max(rect.minY + 10, safeH - 28));
+    let cx = Math.max(rect.minX, Math.min(allowRightWing ? (safeW - Math.max(20, Math.round(birdHalf * 0.85))) : rect.maxX, raw.x));
+    let cy = Math.max(Math.max(birdSize + 4, rect.minY - 8), Math.min(maxAllowedY, raw.y));
+    if (isCompact && cx > safeW - 82 && cy > safeH - 86) {
+      cy = Math.max(rect.minY, Math.min(cy, safeH - 88));
     }
 
+    const tRect = getTutorVisualRect(cx, cy, s, { pad: 6 });
+    // Keep bird completely inside visible viewport horizontally/vertically
+    if (tRect.x < 2) cx += (2 - tRect.x);
+    if (tRect.x + tRect.w > safeW - 2) cx -= (tRect.x + tRect.w - (safeW - 2));
+    if (tRect.y < 2) cy += (2 - tRect.y);
+    if (tRect.y + tRect.h > safeH - 2) cy -= (tRect.y + tRect.h - (safeH - 2));
+
+    const finalRect = getTutorVisualRect(cx, cy, s, { pad: 6 });
+    const ov = measureAvoidOverlap(finalRect, avoidRects);
+    const torsoY = cy - birdSize * 0.5;
+    let score = 0;
+
+    // Hard non-negotiable zero-occlusion penalties
+    if (ov.labelArea > 0) score -= 14000 + ov.labelArea * 30;
+    if (ov.uiArea > 0) score -= 12000 + ov.uiArea * 30;
+    if (ov.tickArea > 0) score -= 9000 + ov.tickArea * 25;
+    if (ov.dotArea > 0) score -= 7000 + ov.dotArea * 20;
+
+    // Handle & target clearance
     if (Array.isArray(handles)) {
       for (const h of handles) {
         if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
-        const dh = Math.hypot(h.x - c.x, h.y - torsoY);
-        if (dh < 56) score -= (56 - dh) * 4.5 + 35;
-        else if (dh < 76) score -= (76 - dh) * 1.1;
+        const dh = Math.hypot(h.x - cx, h.y - torsoY);
+        const minHD = birdSize * 0.72;
+        if (dh < minHD) score -= 4000 + (minHD - dh) * 40;
       }
+    }
+    if (hasTarget) {
+      const dist = Math.hypot(cx - target.x, torsoY - target.y);
+      const minTD = birdSize * 0.75;
+      if (dist < minTD) score -= 3500 + (minTD - dist) * 35;
+      // Soft sightline distance preference (small relative to collision penalties)
+      score -= Math.min(180, Math.abs(dist - 220) * 0.35);
     }
 
-    // Avoid top-left .hud title block
-    if (c.x < Math.min(340, safeW * 0.45) && c.y - 76 * s < 76) {
-      score -= 220;
-    }
-    // Extra breathing room from desktop panelR
-    if (!isCompact && !opts.theatreMode && opts.showInfo !== false && c.x > safeW - 340) {
-      score -= 120;
-    }
-    // Avoid sitting directly on centered subtitle pill near canvas bottom
-    if (c.y > safeH - (isCompact ? 96 : 86) && c.x > safeW * 0.16 && c.x < safeW * 0.84) {
-      score -= 140;
-    }
-    // Keep mobile stickman nicely parked near left/right edge
+    // Perimeter / right-wing preference so bird frames the math rather than sitting inside it
+    const outOfPlot = Boolean(
+      plotArea && (
+        finalRect.x >= plotArea.x + plotArea.w + 2 ||
+        finalRect.x + finalRect.w <= plotArea.x - 2 ||
+        finalRect.y >= plotArea.y + plotArea.h + 2 ||
+        finalRect.y + finalRect.h <= plotArea.y - 2
+      )
+    );
+    if (outOfPlot) score += opts.tourMode ? 480 : 120;
+    if (!isCompact && plotArea && finalRect.x >= plotArea.x + plotArea.w) score += 160;
+
+    // Mobile edge preference
     if (isCompact) {
-      const edgeDist = Math.min(c.x - rect.minX, rect.maxX - c.x);
-      score += edgeDist < 38 ? 28 : -edgeDist * 0.25;
+      const edgeDist = Math.min(cx - rect.minX, safeW - cx);
+      score += edgeDist < 42 ? 30 : -edgeDist * 0.15;
     }
-    // Hysteresis bonus prevents tiny cursor moves from jittering auto-position
-    if (opts.currentPos && Number.isFinite(opts.currentPos.x) && Number.isFinite(opts.currentPos.y)) {
-      if (Math.hypot(c.x - opts.currentPos.x, c.y - opts.currentPos.y) < 42) {
-        score += 22;
-      }
+
+    // Fallback safety checks if avoidRects lacked HUD/panel
+    if (cx < Math.min(340, safeW * 0.45) && cy - birdSize < 70) score -= 1200;
+    if (cy > safeH - (isCompact ? 96 : 86) && cx > safeW * 0.16 && cx < safeW * 0.84 && !avoidRects.some((r) => r.kind === 'subtitle')) {
+      score -= 800;
+    }
+
+    // Gentle hysteresis only among zero-overlap spots
+    if (opts.currentPos && ov.totalArea === 0 && Number.isFinite(opts.currentPos.x) && Number.isFinite(opts.currentPos.y)) {
+      if (Math.hypot(cx - opts.currentPos.x, cy - opts.currentPos.y) < 42) score += 40;
     }
 
     if (score > best.score) {
-      best = { x: c.x, y: c.y, score };
+      best = { x: cx, y: cy, score, overlapArea: ov.totalArea };
     }
   }
 
   const facing = hasTarget && target.x < best.x - 12 ? -1 : 1;
-  return { x: best.x, y: best.y, facing, score: best.score };
+  return { x: best.x, y: best.y, facing, score: best.score, overlapArea: best.overlapArea };
 }
 
 /**
@@ -931,6 +1168,10 @@ export class TutorController {
       showInfo = true,
       isUserDraggingMath = false,
       reducedMotion = false,
+      avoidRects = [],
+      plotArea = null,
+      panelRect = null,
+      tourMode = false,
       ui = {},
     } = opts;
     if (!c || !W || !H || !cue) return;
@@ -939,7 +1180,7 @@ export class TutorController {
     this.lastH = H;
 
     const compact = W < 860;
-    const s = theatreMode ? 0.52 : (compact ? 0.56 : 0.88);
+    const s = theatreMode ? 0.52 : (compact ? (tourMode ? 0.52 : 0.56) : (tourMode ? 0.72 : 0.88));
     const screenTarget = cue.screenTarget && Number.isFinite(cue.screenTarget.x) && Number.isFinite(cue.screenTarget.y)
       ? cue.screenTarget
       : null;
@@ -992,7 +1233,7 @@ export class TutorController {
         { x: this.pinnedNorm.nx * W, y: this.pinnedNorm.ny * H },
         W,
         H,
-        { compact, theatreMode, showInfo, forManualDrag: true }
+        { compact, theatreMode, showInfo, forManualDrag: true, tourMode }
       );
       baseX = clamped.x;
       baseY = clamped.y;
@@ -1009,13 +1250,20 @@ export class TutorController {
       }
       this.lastCueId = cue.cueId || '';
     } else {
-      // Auto optimal staging with drag-freeze debounce
+      // Auto optimal staging with zero-occlusion occupancy awareness + drag-freeze debounce
       const spot = chooseOptimalTutorSpot(screenTarget, handles, W, H, {
         compact,
         theatreMode,
         showInfo,
         currentPos: this.pos,
+        avoidRects,
+        plotArea,
+        panelRect,
+        tourMode,
       });
+      const curOv = (this.pos && avoidRects.length)
+        ? measureAvoidOverlap(getTutorVisualRect(this.pos.x, this.pos.y, s, { pad: 4 }), avoidRects)
+        : { totalArea: 0 };
 
       if (!this.pos || this.sceneJustEntered) {
         this.pos = { x: spot.x, y: spot.y };
@@ -1035,6 +1283,18 @@ export class TutorController {
         }
         this.lastCueId = cue.cueId || '';
         this.facing = screenTarget && screenTarget.x < this.pos.x - 12 ? -1 : 1;
+      } else if (curOv.totalArea > 0 && (spot.overlapArea == null ? 0 : spot.overlapArea) < curOv.totalArea) {
+        // Live mid-beat collision evasion: relocate immediately when a newly revealed label or point touches Darwin Bird
+        const prevPos = { ...this.pos };
+        this.pos = { x: spot.x, y: spot.y };
+        this.facing = spot.facing;
+        this.queuedStage = null;
+        this.lastCueId = cue.cueId || '';
+        if (this.transition) {
+          this.transition.to = { x: spot.x, y: spot.y };
+        } else {
+          this._startTransition('hop', prevPos, { x: spot.x, y: spot.y }, 0.32);
+        }
       } else if (this.queuedStage || cueIdChanged) {
         const prevPos = { ...this.pos };
         const reqKind = this.queuedStage;
@@ -1385,6 +1645,7 @@ export class TutorController {
     }
 
     // Record snapshot before bubble branch
+    const visualRect = getTutorVisualRect(sx, sy, s, { pad: 2 });
     this.lastSnapshot = {
       bubbleLevel: this.bubbleLevel,
       mood: effMood,
@@ -1400,6 +1661,7 @@ export class TutorController {
       facing,
       dragging: this.dragging,
       motionType: this.lastMotionType,
+      visualRect,
       hitBox: this.hitBox ? { ...this.hitBox } : null,
       bubbleBox: this.bubbleBox ? { ...this.bubbleBox } : null,
       unpinBox: this.unpinBox ? { ...this.unpinBox } : null,
@@ -1423,7 +1685,7 @@ export class TutorController {
       const topEdge = this.hitBox ? this.hitBox.y : (sy - Math.max(68, birdSize));
       let pillBottom = topEdge - 4;
 
-      if (badgeTxt && H >= 280) {
+      if (badgeTxt && H >= 280 && !tourMode) {
         c.save();
         c.font = `700 ${compact ? 10 : 11}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
         const tw = c.measureText(badgeTxt).width + 12;

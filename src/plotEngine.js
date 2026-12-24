@@ -206,7 +206,7 @@ export function txt(c, s, x, y, o = {}) {
   const padX = o.pill ? 6 : 0;
   const padY = o.pill ? 3 : 0;
   const align = o.align || 'left';
-  const tw = o.pill || o.clampRect ? measureRichText(c, s, fs, o) : 0;
+  const tw = (o.pill || o.clampRect || o.recordRect) ? measureRichText(c, s, fs, o) : 0;
   const th = fs + padY * 2;
   let drawX = x;
   let drawY = y;
@@ -246,6 +246,7 @@ export function txt(c, s, x, y, o = {}) {
   }
   drawRichText(c, s, drawX, drawY, fs, o);
   c.restore();
+  return { x: pillX, y: pillY, w: tw + padX * 2, h: th };
 }
 
 export function panel(c, x, y, lines, opt = {}) {
@@ -292,7 +293,7 @@ export function panel(c, x, y, lines, opt = {}) {
  * so narrow mobile viewports never suffer overlapping formula boxes!
  */
 export function panelR(c, W, y, lines, opt = {}) {
-  if (opt.hidden || W < 860 || !lines || !lines.length) return { x: W, w: 0, h: 0 };
+  if (opt.hidden || W < 860 || !lines || !lines.length) return { x: W, y, w: 0, h: 0 };
   const useHand = opt.hand !== false;
   const lineSize = (l) => (useHand ? Math.round((l.size || 14) * 1.24 * 10) / 10 : (l.size || 14));
   const fontOpts = (l) => (useHand ? { ...l, hand: true, mono: false } : l);
@@ -304,7 +305,7 @@ export function panelR(c, W, y, lines, opt = {}) {
   const bw = Math.min(w + pad * 2, opt.maxW || 360);
   const x = W - bw - (opt.margin == null ? 16 : opt.margin);
   const r = panel(c, x, y, lines, { ...opt, maxW: bw });
-  return { x, w: r.w, h: r.h };
+  return { x, y, w: r.w, h: r.h };
 }
 
 export function dot(c, x, y, color, r = 5, glow = 12) {
@@ -618,6 +619,7 @@ export class Plot {
     this.tickStepY = null;
     this._autoTickX = null;
     this._autoTickY = null;
+    this._avoidRects = [];
     const compact = W < 860;
     const baseLeftPad = compact ? 44 : 74;
     const leftPad = (!compact && opt.reserveLeft) ? Math.max(baseLeftPad, opt.reserveLeft) : baseLeftPad;
@@ -674,6 +676,23 @@ export class Plot {
   }
   get sy() {
     return this.a.h / (this.y1 - this.y0);
+  }
+
+  recordAvoidRect(rect, kind = 'label', pad = 2) {
+    if (this.c && typeof this.c.globalAlpha === 'number' && this.c.globalAlpha <= 0.05) return;
+    if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || !Number.isFinite(rect.h)) return;
+    if (rect.w <= 0 || rect.h <= 0) return;
+    this._avoidRects.push({
+      x: rect.x - pad,
+      y: rect.y - pad,
+      w: rect.w + pad * 2,
+      h: rect.h + pad * 2,
+      kind,
+    });
+  }
+
+  getAvoidRects() {
+    return this._avoidRects;
   }
 
   grid(nx = 10, ny = 8) {
@@ -776,7 +795,10 @@ export class Plot {
         if (Math.abs(x) < sX * 1e-6) continue;
         const px = this.X(x);
         if (px < a.x + 8 || px > a.x + a.w - 4) continue;
-        c.fillText(fmtN(x), px, xTickY);
+        const lbl = fmtN(x);
+        c.fillText(lbl, px, xTickY);
+        const tw = (c.measureText ? c.measureText(lbl).width : lbl.length * 7) || lbl.length * 7;
+        this.recordAvoidRect({ x: px - tw / 2, y: xTickY, w: tw, h: 13 }, 'tick', 3);
       }
     }
 
@@ -790,20 +812,25 @@ export class Plot {
         if (Math.abs(y) < sY * 1e-6) continue;
         const py = this.Y(y);
         if (py < a.y + 8 || py > a.y + a.h - 8) continue;
-        c.fillText(fmtN(y), yTickX, py);
+        const lbl = fmtN(y);
+        c.fillText(lbl, yTickX, py);
+        const tw = (c.measureText ? c.measureText(lbl).width : lbl.length * 7) || lbl.length * 7;
+        this.recordAvoidRect({ x: yTickX - tw, y: py - 7, w: tw, h: 14 }, 'tick', 3);
       }
     }
 
     if (o.xLabel) {
-      txt(c, o.xLabel, a.x + a.w - 2, Math.max(a.y + 10, yz - 12), {
-        size: 11.5, color: PAL.dim, align: 'right', pill: true,
+      const xr = txt(c, o.xLabel, a.x + a.w - 2, Math.max(a.y + 10, yz - 12), {
+        size: 11.5, color: PAL.dim, align: 'right', pill: true, recordRect: true,
       });
+      this.recordAvoidRect(xr, 'label', 3);
     }
     if (o.yLabel) {
       // Place yLabel cleanly ABOVE the top of the y-axis so it never collides with top y-tick!
-      txt(c, o.yLabel, Math.min(a.x + a.w - 30, Math.max(a.x + 4, xz - 4)), Math.max(12, a.y - 12), {
-        size: 11.5, color: PAL.dim, align: 'left', pill: true,
+      const yr = txt(c, o.yLabel, Math.min(a.x + a.w - 30, Math.max(a.x + 4, xz - 4)), Math.max(12, a.y - 12), {
+        size: 11.5, color: PAL.dim, align: 'left', pill: true, recordRect: true,
       });
+      this.recordAvoidRect(yr, 'label', 3);
     }
     c.restore();
     return this;
@@ -880,7 +907,8 @@ export class Plot {
       }
       const px = Math.max(this.a.x + 24, Math.min(this.a.x + this.a.w - 36, this.X(lx)));
       const py = Math.max(this.a.y + 14, Math.min(this.a.y + this.a.h - 14, this.Y(ly) - 12));
-      txt(c, opt.label, px, py, { size: 12.5, color, bold: true, align: 'center', pill: true, clampRect: this.a });
+      const lr = txt(c, opt.label, px, py, { size: 12.5, color, bold: true, align: 'center', pill: true, clampRect: this.a, recordRect: true });
+      this.recordAvoidRect(lr, 'label', 4);
     }
     c.restore();
     return this;
@@ -1069,7 +1097,8 @@ export class Plot {
         const cx = Math.max(this.a.x + 28, Math.min(this.a.x + this.a.w - 36, rawPx));
         const cy = Math.max(this.a.y + 14, Math.min(this.a.y + this.a.h - 14, rawPy));
         const arrow = (rawPy < this.a.y ? '↑' : rawPy > this.a.y + this.a.h ? '↓' : '') + (rawPx < this.a.x ? '←' : rawPx > this.a.x + this.a.w ? '→' : '');
-        txt(c, `${opt.label} ${arrow}`, cx, cy, { size: 11.5, color, bold: true, align: 'center', pill: true });
+        const or = txt(c, `${opt.label} ${arrow}`, cx, cy, { size: 11.5, color, bold: true, align: 'center', pill: true, recordRect: true });
+        this.recordAvoidRect(or, 'label', 4);
       }
       return this;
     }
@@ -1081,17 +1110,23 @@ export class Plot {
     dot(c, rawPx, rawPy, color, r, opt.glow);
     c.restore();
 
+    if (r >= 3.5) {
+      this.recordAvoidRect({ x: rawPx - r - 2, y: rawPy - r - 2, w: (r + 2) * 2, h: (r + 2) * 2 }, 'dot', 2);
+    }
+
     if (opt.label) {
       const px = Math.max(this.a.x + 8, Math.min(this.a.x + this.a.w - 8, rawPx + (opt.dx == null ? 9 : opt.dx)));
       const py = Math.max(this.a.y + 10, Math.min(this.a.y + this.a.h - 10, rawPy + (opt.dy || 0)));
-      txt(c, opt.label, px, py, {
+      const lr = txt(c, opt.label, px, py, {
         size: opt.size || 12.5,
         color,
         bold: true,
         align: opt.align || 'left',
         pill: opt.pill !== false,
         clampRect: this.a,
+        recordRect: true,
       });
+      this.recordAvoidRect(lr, 'label', 4);
     }
     return this;
   }
@@ -1099,7 +1134,7 @@ export class Plot {
   label(s, wx, wy, o = {}) {
     const px = this.X(wx) + (o.dx || 0);
     const py = this.Y(wy) + (o.dy || 0);
-    txt(this.c, s, px, py, {
+    const lr = txt(this.c, s, px, py, {
       size: o.size || 12,
       color: o.color || PAL.white,
       bold: o.bold !== false,
@@ -1109,7 +1144,9 @@ export class Plot {
       pillBg: o.pillBg,
       pillBorder: o.pillBorder,
       clampRect: o.clampRect === false ? null : (o.clampRect || this.a),
+      recordRect: true,
     });
+    this.recordAvoidRect(lr, 'label', 4);
     return this;
   }
 
@@ -1297,11 +1334,12 @@ export class Plot {
       }
     }
     c.restore();
+    this.recordAvoidRect({ x: px - 18, y: py - 18, w: 36, h: 36 }, 'spotlight', 2);
     if (opt.badge) {
       c.save();
       const prevA2 = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
       c.globalAlpha = prevA2 * Math.min(1, intensity * 1.15);
-      txt(c, opt.badge, px + (opt.dx == null ? 0 : opt.dx), py + (opt.dy == null ? -24 : opt.dy), {
+      const br = txt(c, opt.badge, px + (opt.dx == null ? 0 : opt.dx), py + (opt.dy == null ? -24 : opt.dy), {
         size: opt.size || 11,
         color,
         bold: true,
@@ -1310,8 +1348,10 @@ export class Plot {
         pillBg: 'rgba(10,12,18,.88)',
         pillBorder: color,
         clampRect: this.a,
+        recordRect: true,
       });
       c.restore();
+      this.recordAvoidRect(br, 'badge', 5);
     }
     return this;
   }
@@ -1381,7 +1421,7 @@ export class Plot {
     if (opt.label && t >= 0.45) {
       const mx = (x1 + ex) / 2;
       const my = (y1 + ey) / 2;
-      txt(c, opt.label, this.X(mx) + (opt.dx == null ? 0 : opt.dx), this.Y(my) + (opt.dy == null ? -14 : opt.dy), {
+      const mr = txt(c, opt.label, this.X(mx) + (opt.dx == null ? 0 : opt.dx), this.Y(my) + (opt.dy == null ? -14 : opt.dy), {
         size: opt.size || 11,
         color,
         bold: true,
@@ -1390,7 +1430,9 @@ export class Plot {
         pillBg: 'rgba(10,12,18,.88)',
         pillBorder: color,
         clampRect: this.a,
+        recordRect: true,
       });
+      this.recordAvoidRect(mr, 'label', 4);
     }
     return this;
   }
@@ -1472,6 +1514,7 @@ export class Plot {
       c.stroke();
     }
     c.restore();
+    this.recordAvoidRect({ x: px - r - 3, y: py - r - 3, w: (r + 3) * 2, h: (r + 3) * 2 }, 'dot', 2);
     if (opt.label) {
       this.label(opt.label, wx, wy, {
         dx: opt.dx == null ? 12 : opt.dx,
@@ -1554,14 +1597,16 @@ export class Plot {
       const angMid = ang1 + delta / 2;
       const lx = cx + Math.cos(angMid) * (rPx + 16);
       const ly = cy - Math.sin(angMid) * (rPx + 16);
-      txt(c, opt.label, lx, ly, {
+      const ar = txt(c, opt.label, lx, ly, {
         size: opt.size || 11.5,
         color,
         bold: true,
         align: 'center',
         pill: true,
         clampRect: this.a,
+        recordRect: true,
       });
+      this.recordAvoidRect(ar, 'label', 4);
     }
     return this;
   }
