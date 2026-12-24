@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Uni+ Mathsmap V2.5 (1A + 2B) Cantonese & English Voice Production Pipeline.
+UniplusMathsmap V5.11 Cantonese & English Voice Production Pipeline.
 
 Zero external pip dependencies — pure Python 3.12 stdlib + native OS shared
 libraries via ctypes:
@@ -9,15 +9,15 @@ libraries via ctypes:
   - libmpg123.so.0   (post-encode MP3 decoding to verify output quality & LUFS)
 
 Modes:
-  --dry-run       Audit all 30 tracks in scripts/voice_manifest.json (zero raw
+  --dry-run       Audit all 14 tracks in scripts/voice_manifest.json (zero raw
                   math symbols, Cantonese clause length <= 18, pronunciation
                   glossary compliance), execute a synthetic 2s 1 kHz -12 dBFS
                   -> -20.5 LUFS mastering/MP3 round-trip self-test, and build a
                   preview review page (makes ZERO paid MiniMax API calls).
-  --test-voices   Synthesize S0 across the 3 tracks (tour_zh / tutor_zh / tour_en).
-  --all           Synthesize all 30 tracks (skips cached matches unless --force).
-  --track <id|scene>  Filter by track ID (e.g. tutor_zh_07_s7) or scene (s7).
-  --only <track>  Filter by track group: tour_zh, tutor_zh, or tour_en.
+  --test-voices   Synthesize S0 across the 2 tracks (tour_zh / tour_en).
+  --all           Synthesize all 14 tracks (skips cached matches unless --force).
+  --track <id|scene>  Filter by track ID (e.g. tour_zh_04_s4) or scene (s4).
+  --only <track>  Filter by track group: tour_zh or tour_en.
   --takes <N>     Synthesize N takes per track (saved in scratch/voice-smoke/).
   --force         Re-synthesize even if text/voice SHA-256 matches manifest.
   --review-html   Regenerate Human Ear listening review page without TTS calls.
@@ -1092,7 +1092,7 @@ def build_review_html(manifest: dict, dry_run_smoke: dict | None = None) -> Path
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Uni+ Mathsmap V2.5 — Human Ear Voice Review (30 Tracks)</title>
+<title>Uni+ Mathsmap V5.11 — Human Ear Voice Review (14 Tracks)</title>
 <style>
   :root {{ color-scheme: dark; }}
   body {{ margin:0; padding:24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#0b1120; color:#e2e8f0; }}
@@ -1126,20 +1126,20 @@ def build_review_html(manifest: dict, dry_run_smoke: dict | None = None) -> Path
 </style>
 </head>
 <body>
-  <h1>Uni+ 《一個點嘅旅程》V2.5 雙語三軌聽審台（30 Tracks）</h1>
-  <div class="sub">tour_zh: Cantonese_ProfessionalHost（F) @ 1.10x · tutor_zh: Cantonese_ProfessionalHost（M) @ 1.08x · tour_en: English_WiseScholar @ 1.04x · Target: -20.5 LUFS (48 kHz / 128 kbps / Mono)</div>
+  <h1>Uni+ 《一個點嘅旅程》V5.11 雙語雙軌聽審台（14 Tracks）</h1>
+  <div class="sub">tour_zh: Cantonese_ProfessionalHost（F) @ 1.02x · tour_en: English_WiseScholar @ 1.00x · Target: -20.5 LUFS (48 kHz / 128 kbps / Mono)</div>
   <div class="toolbar">
     <span>Playback Speed:</span>
     <button class="secondary" onclick="setSpeed(0.85)">0.85x</button>
     <button onclick="setSpeed(1.0)">1.0x</button>
     <button class="secondary" onclick="setSpeed(1.15)">1.15x</button>
-    <span id="progressCount" style="margin-left:auto;font-size:13px;color:#38bdf8;">0 / 30 Approved</span>
+    <span id="progressCount" style="margin-left:auto;font-size:13px;color:#38bdf8;">0 / 14 Approved</span>
     <button class="secondary" onclick="copyReport()">Copy Sign-Off JSON</button>
   </div>
   {smoke_banner}
   {''.join(stations_html)}
 <script>
-  const KEY = "mathsmap_v25_voice_review";
+  const KEY = "uniplus_mathsmap_v511_voice_review";
   const state = JSON.parse(localStorage.getItem(KEY) || "{{}}");
   const cbs = document.querySelectorAll(".approve-cb");
   function syncCount() {{

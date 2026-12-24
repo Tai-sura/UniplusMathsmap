@@ -1,4 +1,4 @@
-# Uni+ Mathsmap (`UniplusMathsmap` — `一個點嘅旅程` V4.0) — Workspace Rules
+# Uni+ Mathsmap (`UniplusMathsmap` — `一個點嘅旅程` V5.11) — Workspace Rules
 
 Inherits Uni+ Interactive STEM Learning Engine V2.1 guardrails from `../uniplus-stem-kit/AGENTS.md`:
 
