@@ -1137,8 +1137,8 @@ export const LONG_QUESTIONS = [
       {
         "label": "(b)(i)",
         "text": {
-          "zh": "H(9, 12)、K(14, 0)。P 到 OH 與 HK 等距，記軌跡為 Γ。描述 Γ 與 ∠OHK 的關係。",
-          "en": "H(9, 12), K(14, 0). P is equidistant from OH and HK. Describe Γ relative to ∠OHK."
+          "zh": "H(9, 12)、K(14, 0)。P 到 OH 與 HK 等距，記軌跡為 Γ。描述 Γ 與 ∠OHK 的關係。（補充說明：O 為原點 O(0, 0)；此句為補充，並非原題字眼。）",
+          "en": "H(9, 12), K(14, 0). P is equidistant from OH and HK. Describe Γ relative to ∠OHK. (Clarifying note: O is the origin O(0, 0); this note is added and is not the original wording.)"
         },
         "marks": 1
       },
@@ -1446,7 +1446,7 @@ export const STATION_NOTES = {
           "en": "2. Square both sides"
         },
         "body": {
-          "zh": "因為 PA 與 r 皆非負，平方後即得圓的標準式；其餘 6 類軌跡於第 3 站統一比較。",
+          "zh": "因為 PA 與 r 皆非負，平方後即得圓的標準式；6 大軌跡於第 3 站統一比較。",
           "en": "Squaring removes the square root directly; compare all 6 loci together in Station 3."
         },
         "formula": "(x − h)^{2} + (y − k)^{2} = r^{2}"
@@ -1556,14 +1556,20 @@ export const STATION_NOTES = {
           "zh": "圓／垂平線條件",
           "en": "Circle / Bisector"
         },
-        "expr": "PA = r  |  PA = PB ⇔ m · m_{AB} = −1"
+        "expr": {
+          "zh": "PA = r  |  PA = PB ⇒ Γ 為 AB 的垂直平分線（Γ ⊥ AB 且過中點 M）；當 AB 既非水平亦非垂直時，m_{Γ} · m_{AB} = −1",
+          "en": "PA = r  |  PA = PB ⇒ Γ is the perpendicular bisector of AB (Γ ⊥ AB and passes through midpoint M); when AB is neither horizontal nor vertical, m_{Γ} · m_{AB} = −1"
+        }
       },
       {
         "label": {
           "zh": "拋物線條件",
           "en": "Parabola"
         },
-        "expr": "PA = d(P, L) = |y − k|"
+        "expr": {
+          "zh": "PA = d(P, L)；當準線 L 為水平線 y = k 時，d(P, L) = |y − k|",
+          "en": "PA = d(P, L); when the directrix L is the horizontal line y = k, d(P, L) = |y − k|"
+        }
       }
     ],
     "steps": [
