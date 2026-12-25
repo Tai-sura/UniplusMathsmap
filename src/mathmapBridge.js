@@ -624,9 +624,12 @@ export const LOCUS_QUICK_REF = [
     "condEn": "Equidistant from 2 intersecting lines L₁, L₂",
     "shapeZh": "一對互相垂直的角平分線（若限 ∠OHK 則為 1 條）",
     "shapeEn": "Pair of perpendicular angle bisectors (1 for ∠OHK)",
-    "eq": "Ax + By + C = 0 (Pair)",
-    "trapZh": "考試策略：2019 P1 Q17 結合內切圓公式 pr = 2a 求方程！",
-    "trapEn": "Exam tip: Pair with incentre radius pr = 2a (not pr = a)!",
+    "eq": {
+      "zh": "|A₁x + B₁y + C₁|/√(A₁² + B₁²) = |A₂x + B₂y + C₂|/√(A₂² + B₂²)（展開得一對互相垂直的直線 Ax + By + C = 0）",
+      "en": "|A₁x + B₁y + C₁|/√(A₁² + B₁²) = |A₂x + B₂y + C₂|/√(A₂² + B₂²) (expands to a perpendicular pair Ax + By + C = 0)"
+    },
+    "trapZh": "考試策略：2019 P1 Q17 可先用內切圓公式 pr = 2a 求內切圓半徑 r，再定位內心 I，然後連接頂點與 I 得出角平分線方程！",
+    "trapEn": "Exam tip: First use pr = 2a to find the inradius r, then locate the incentre I, then join the vertex to I to get the angle bisector (note pr = 2a, not pr = a)!",
     "sceneIdx": 2,
     "stationIdx": 2
   },
@@ -640,7 +643,10 @@ export const LOCUS_QUICK_REF = [
     "condEn": "Equidistant from fixed focus A and fixed line L",
     "shapeZh": "拋物線（頂點位於 A 與 L 正中間，開口向 A）",
     "shapeEn": "Parabola (vertex midway between A & L, opens toward A)",
-    "eq": "y = a(x − h)² + k",
+    "eq": {
+      "zh": "y = a(x − h)² + k（水平準線）；x = a(y − k)² + h（垂直準線）",
+      "en": "y = a(x − h)² + k (horizontal directrix); x = a(y − k)² + h (vertical directrix)"
+    },
     "trapZh": "伏位：焦點 A 落喺準線 L 上時 p = 0 唔成拋物線；留意開口方向視乎 A 在 L 上定下！",
     "trapEn": "Trap: Focus cannot lie on directrix (p = 0); opening depends on which side A lies!",
     "sceneIdx": 2,
@@ -3365,8 +3371,8 @@ export const DSE_LOCUS_CARDS = [
       "en": "Angle Bisector"
     },
     "cond": {
-      "zh": "H(9, 12)、K(14, 0)；P 到 OH 與 HK 的垂直距離相等得 Γ。求 Γ 與 ∠OHK 的關係及方程。",
-      "en": "H(9, 12), K(14, 0); P is equidistant from OH and HK. Identify Γ and find its equation."
+      "zh": "H(9, 12)、K(14, 0)；P 到 OH 與 HK 的垂直距離相等得 Γ。求 Γ 與 ∠OHK 的關係及方程。（補充說明：O 為原點 O(0, 0)；此句為補充，並非原題字眼。）",
+      "en": "H(9, 12), K(14, 0); P is equidistant from OH and HK. Identify Γ and find its equation. (Clarifying note: O is the origin O(0, 0); this note is added and is not the original wording.)"
     },
     "answer": {
       "zh": "∠OHK 的角平分線；8x − y − 60 = 0",
@@ -3423,8 +3429,8 @@ export const DSE_LOCUS_CARDS = [
       ]
     },
     "teacher": {
-      "zh": "串連軌跡（角平分線）與四心（內心 pr = 2a）；提醒有內／外兩條互相垂直的角平分線。",
-      "en": "Bridges locus (angle bisector) and incentre (pr = 2a); remind about internal vs external bisectors."
+      "zh": "串連軌跡（角平分線）與四心（內心 pr = 2a）；提醒有內／外兩條互相垂直的角平分線。 補充註：若題目冇角度限制，到兩條相交直線等距的軌跡係一對互相垂直的角平分線，另一條係 x + 8y − 105 = 0；原題字眼仍待對照原卷。",
+      "en": "Bridges locus (angle bisector) and incentre (pr = 2a); remind about internal vs external bisectors. Note: without an angle restriction, the locus of points equidistant from two intersecting lines is a pair of perpendicular angle bisectors; the other line is x + 8y − 105 = 0. The original wording is still to be checked against the paper."
     },
     "source": {
       "zh": "2019 HKDSE Paper 1 Q17（HKEAA 出處）",

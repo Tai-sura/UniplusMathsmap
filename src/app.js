@@ -2307,7 +2307,8 @@ export function initApp() {
         fl.textContent = (f.label && (f.label[l] || f.label.zh)) || tUi('notesEqLabel');
         const fv = document.createElement('span');
         fv.className = 'notes-eq-val';
-        setRichMathText(fv, f.expr, { italicVars: true });
+        const exprVal = f.expr && typeof f.expr === 'object' ? (f.expr[l] || f.expr.zh || '') : f.expr;
+        setRichMathText(fv, exprVal, { italicVars: true });
         item.append(fl, fv);
         eqStrip.append(item);
       });
@@ -2615,7 +2616,7 @@ export function initApp() {
       nm.textContent = E.lang === 'en' ? miniNames[entry.typeNo].en : miniNames[entry.typeNo].zh;
       const eq = document.createElement('div');
       eq.className = 'locus-mini-eq';
-      eq.textContent = entry.eq;
+      eq.textContent = entry.eq && typeof entry.eq === 'object' ? (entry.eq[E.lang === 'en' ? 'en' : 'zh'] || entry.eq.zh || '') : entry.eq;
       const go = document.createElement('button');
       go.className = 'seg locus-mini-go';
       go.dataset.miniPreset = entry.presetId;
@@ -2669,7 +2670,7 @@ export function initApp() {
 
       const eCol = document.createElement('div');
       eCol.className = 'locus-ref-cell mono';
-      eCol.textContent = entry.eq;
+      eCol.textContent = entry.eq && typeof entry.eq === 'object' ? (entry.eq[E.lang === 'en' ? 'en' : 'zh'] || entry.eq.zh || '') : entry.eq;
 
       const actCol = document.createElement('div');
       actCol.className = 'locus-ref-act';
