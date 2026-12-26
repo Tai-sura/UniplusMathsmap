@@ -216,7 +216,14 @@ export const UI_TEXT = {
     "handbookTabTeacher": "教師手冊",
     "optionsBtn": "選項",
     "optionsTitle": "畫面與教學選項",
-    "optionsAria": "開啟畫面與教學選項"
+    "optionsAria": "開啟畫面與教學選項",
+    "icoThemeLight": "淺色",
+    "icoThemeDark": "深色",
+    "themeSwitchToLight": "切換至淺色主題（羊皮紙）",
+    "themeSwitchToDark": "切換至深色主題（黑曜暖金）",
+    "btnThemeAriaLight": "切換至淺色主題",
+    "btnThemeAriaDark": "切換至深色主題",
+    "optThemeLabel": "淺色主題（羊皮紙）"
   },
   "en": {
     "brandTitle": "Uni+ Geometry Journey",
@@ -429,7 +436,14 @@ export const UI_TEXT = {
     "handbookTabTeacher": "Teacher",
     "optionsBtn": "Options",
     "optionsTitle": "Display & Teaching Options",
-    "optionsAria": "Toggle display and teaching options"
+    "optionsAria": "Toggle display and teaching options",
+    "icoThemeLight": "Light",
+    "icoThemeDark": "Dark",
+    "themeSwitchToLight": "Switch to Light Theme (Warm Ivory)",
+    "themeSwitchToDark": "Switch to Dark Theme (Obsidian Gold)",
+    "btnThemeAriaLight": "Switch to Light Theme",
+    "btnThemeAriaDark": "Switch to Dark Theme",
+    "optThemeLabel": "Light Theme (Warm Ivory)"
   }
 };
 

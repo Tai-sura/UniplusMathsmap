@@ -23,6 +23,44 @@ export const PAL = {
   axis: 'rgba(255,220,165,.58)',
 };
 
+export const DARK_PAL = { ...PAL };
+
+export const LIGHT_PAL = {
+  bg: '#FFFDF8',
+  gold: '#B45309',
+  cream: '#1F160E',
+  blue: '#1D4ED8',
+  cyan: '#0369A1',
+  amber: '#B45309',
+  pink: '#C2410C',
+  green: '#047857',
+  violet: '#6D28D9',
+  white: '#261C12',
+  dim: '#6B5B47',
+  grid: 'rgba(146,108,58,.135)',
+  axis: 'rgba(92,64,34,.68)',
+};
+
+let _plotTheme = 'dark';
+
+export function getPlotTheme() {
+  return _plotTheme;
+}
+
+export function isLightTheme() {
+  return _plotTheme === 'light';
+}
+
+export function themePick(darkVal, lightVal) {
+  return _plotTheme === 'light' ? lightVal : darkVal;
+}
+
+export function setPlotTheme(theme) {
+  _plotTheme = theme === 'light' ? 'light' : 'dark';
+  Object.assign(PAL, _plotTheme === 'light' ? LIGHT_PAL : DARK_PAL);
+  return _plotTheme;
+}
+
 export function fmtN(v) {
   if (!Number.isFinite(v)) return '—';
   const r = Math.round(v * 100) / 100;
@@ -76,6 +114,33 @@ function _getBokehSprite() {
 
 export function bg(c, W, H, opts = {}) {
   c.save();
+  if (isLightTheme()) {
+    c.fillStyle = LIGHT_PAL.bg;
+    c.fillRect(0, 0, W, H);
+    const g1 = c.createRadialGradient(W * 0.16, H * 0.24, 20, W * 0.16, H * 0.24, Math.max(W, H) * 0.65);
+    g1.addColorStop(0, 'rgba(245, 208, 138, .18)');
+    g1.addColorStop(1, 'rgba(255, 253, 248, 0)');
+    c.fillStyle = g1;
+    c.fillRect(0, 0, W, H);
+    const g2 = c.createRadialGradient(W * 0.84, H * 0.76, 20, W * 0.84, H * 0.76, Math.max(W, H) * 0.6);
+    g2.addColorStop(0, 'rgba(217, 179, 124, .12)');
+    g2.addColorStop(1, 'rgba(255, 253, 248, 0)');
+    c.fillStyle = g2;
+    c.fillRect(0, 0, W, H);
+
+    c.strokeStyle = 'rgba(146, 108, 58, .055)';
+    c.lineWidth = 1;
+    const step = 48;
+    for (let x = 0; x < W; x += step) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+    }
+    for (let y = 0; y < H; y += step) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    c.restore();
+    return;
+  }
+
   // Warm black-gold cinema base + dual radial amber ambient glow
   c.fillStyle = '#050403';
   c.fillRect(0, 0, W, H);
@@ -231,7 +296,7 @@ export function txt(c, s, x, y, o = {}) {
 
   if (o.pill) {
     rr(c, pillX, pillY, tw + padX * 2, th, 6);
-    c.fillStyle = o.pillBg || 'rgba(12,9,6,.88)';
+    c.fillStyle = o.pillBg || themePick('rgba(12,9,6,.88)', 'rgba(255,253,248,.94)');
     c.fill();
     if (o.pillBorder) {
       c.strokeStyle = o.pillBorder;
@@ -240,7 +305,7 @@ export function txt(c, s, x, y, o = {}) {
     }
   }
   c.fillStyle = o.color || PAL.white;
-  if (o.glow) {
+  if (o.glow && !isLightTheme()) {
     c.shadowColor = o.glow;
     c.shadowBlur = 12;
   }
@@ -263,15 +328,15 @@ export function panel(c, x, y, lines, opt = {}) {
   const bw = Math.min(w + pad * 2, opt.maxW || 420);
   c.save();
   rr(c, x, y, bw, h, 12);
-  c.fillStyle = opt.bg || 'rgba(16, 13, 9, .92)';
+  c.fillStyle = opt.bg || themePick('rgba(16, 13, 9, .92)', 'rgba(255, 253, 249, .96)');
   c.fill();
-  c.strokeStyle = opt.border || 'rgba(255, 210, 150, .24)';
+  c.strokeStyle = opt.border || themePick('rgba(255, 210, 150, .24)', 'rgba(146, 108, 58, .40)');
   c.lineWidth = 1;
   c.stroke();
   c.save();
   rr(c, x, y, bw, h, 12);
   c.clip();
-  c.fillStyle = opt.accent || 'rgba(255, 213, 138, .65)';
+  c.fillStyle = opt.accent || themePick('rgba(255, 213, 138, .65)', '#B45309');
   c.fillRect(x, y, bw, 2);
   c.restore();
   lines.forEach((l, i) => {
@@ -311,7 +376,7 @@ export function panelR(c, W, y, lines, opt = {}) {
 export function dot(c, x, y, color, r = 5, glow = 12) {
   c.save();
   c.shadowColor = color;
-  c.shadowBlur = glow;
+  c.shadowBlur = isLightTheme() ? 0 : glow;
   c.fillStyle = color;
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
@@ -325,6 +390,13 @@ export function neon(c, color, w, fn, glow = 10) {
   c.lineWidth = w;
   c.lineCap = 'round';
   c.lineJoin = 'round';
+  if (isLightTheme()) {
+    c.shadowBlur = 0;
+    fn(c);
+    c.stroke();
+    c.restore();
+    return;
+  }
   c.shadowColor = color === PAL.gold || color === PAL.amber ? 'rgba(255, 203, 120, .62)' : color;
   c.shadowBlur = Math.min(12, glow);
   fn(c);
@@ -377,7 +449,13 @@ export function drawAlgebraCard(c, x, y, lines, opts = {}) {
     setFont(c, sz, { hand: !isNote, bold: isBox });
     const lw = c.measureText(clean.replace(/~~/g, '')).width + (isBox ? 22 : 6);
     maxW = Math.max(maxW, lw);
-    return { segs, isBox, isNote, sz, color: (typeof line === 'object' && line.color) || (isBox ? '#ffe2a8' : isNote ? '#b9a88c' : '#f6e7cc') };
+    return {
+      segs,
+      isBox,
+      isNote,
+      sz,
+      color: (typeof line === 'object' && line.color) || (isBox ? themePick('#ffe2a8', '#92400E') : isNote ? PAL.dim : PAL.white),
+    };
   });
 
   const bw = Math.min(Math.max(240, maxW + pad * 2), opts.maxW || 410);
@@ -386,15 +464,15 @@ export function drawAlgebraCard(c, x, y, lines, opts = {}) {
 
   c.save();
   rr(c, x, y, bw, bh, 14);
-  c.fillStyle = 'rgba(11, 9, 6, .95)';
+  c.fillStyle = themePick('rgba(11, 9, 6, .95)', 'rgba(255, 253, 249, .97)');
   c.fill();
-  c.strokeStyle = 'rgba(255, 210, 150, .38)';
+  c.strokeStyle = themePick('rgba(255, 210, 150, .38)', 'rgba(146, 108, 58, .44)');
   c.lineWidth = 1.25;
   c.stroke();
   c.save();
   rr(c, x, y, bw, bh, 14);
   c.clip();
-  c.fillStyle = 'rgba(255, 213, 138, .75)';
+  c.fillStyle = themePick('rgba(255, 213, 138, .75)', '#B45309');
   c.fillRect(x, y, bw, 2.5);
   c.restore();
 
@@ -417,7 +495,7 @@ export function drawAlgebraCard(c, x, y, lines, opts = {}) {
     if (row.isBox) {
       const boxW = Math.min(bw - pad * 1.4, totalLineW + 24);
       rr(c, x + (bw - boxW) / 2, cy - lh * 0.44, boxW, lh * 0.88, 9);
-      c.fillStyle = 'rgba(255, 208, 130, .10)';
+      c.fillStyle = themePick('rgba(255, 208, 130, .10)', '#FEF3C7');
       c.fill();
       c.strokeStyle = PAL.gold;
       c.lineWidth = 1.6;
@@ -466,16 +544,16 @@ export function drawStamp(c, x, y, text, opts = {}) {
   c.rotate(angle);
   if (opts.scale && opts.scale !== 1) c.scale(opts.scale, opts.scale);
   rr(c, -bw / 2, -bh / 2, bw, bh, 8);
-  c.fillStyle = 'rgba(255, 156, 134, .08)';
+  c.fillStyle = themePick('rgba(255, 156, 134, .08)', 'rgba(194, 65, 12, .08)');
   c.fill();
   c.strokeStyle = col;
   c.lineWidth = 2.2;
   c.stroke();
   rr(c, -bw / 2 + 4, -bh / 2 + 4, bw - 8, bh - 8, 5);
-  c.strokeStyle = 'rgba(255, 156, 134, .58)';
+  c.strokeStyle = themePick('rgba(255, 156, 134, .58)', 'rgba(194, 65, 12, .45)');
   c.lineWidth = 1;
   c.stroke();
-  c.fillStyle = '#ffb9a8';
+  c.fillStyle = themePick('#ffb9a8', '#C2410C');
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillText(text, 0, 1);
@@ -869,7 +947,7 @@ export class Plot {
       c.setLineDash(opt.dash);
       c.strokeStyle = color;
       c.lineWidth = opt.w || 2;
-      if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
+      if (opt.glow && !isLightTheme()) { c.shadowColor = color; c.shadowBlur = opt.glow; }
       fn(c);
       c.stroke();
     } else {
@@ -991,7 +1069,7 @@ export class Plot {
       c.strokeStyle = color;
       c.lineWidth = opt.w || 1.6;
       c.lineCap = 'round';
-      if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
+      if (opt.glow && !isLightTheme()) { c.shadowColor = color; c.shadowBlur = opt.glow; }
       fn(c);
       c.stroke();
     } else {
@@ -1065,7 +1143,7 @@ export class Plot {
       c.setLineDash(opt.dash);
       c.strokeStyle = color;
       c.lineWidth = opt.w || 1.6;
-      if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
+      if (opt.glow && !isLightTheme()) { c.shadowColor = color; c.shadowBlur = opt.glow; }
       c.beginPath();
       c.moveTo(this.X(x1), this.Y(y1));
       c.lineTo(this.X(x2), this.Y(y2));
@@ -1226,7 +1304,7 @@ export class Plot {
     c.lineCap = opt.cap || 'round';
     if (opt.dash) c.setLineDash(opt.dash);
     const glow = opt.glow === undefined ? 12 : opt.glow;
-    if (glow > 0) {
+    if (glow > 0 && !isLightTheme()) {
       c.shadowColor = color;
       c.shadowBlur = glow;
     }
@@ -1251,7 +1329,7 @@ export class Plot {
     c.clip();
     c.beginPath();
     c.arc(px, py, pr, 0, Math.PI * 2);
-    c.fillStyle = opt.fill || 'rgba(255,213,138,.035)';
+    c.fillStyle = opt.fill || themePick('rgba(255,213,138,.035)', 'rgba(180,83,9,.045)');
     c.fill();
     c.strokeStyle = opt.color || PAL.gold;
     c.lineWidth = opt.w || 1.7;
@@ -1282,12 +1360,12 @@ export class Plot {
         dx: opt.dx == null ? 6 : opt.dx,
         dy: opt.dy == null ? -8 : opt.dy,
         size: opt.size || 10.5,
-        color: opt.labelColor || 'rgba(255,213,138,.78)',
+        color: opt.labelColor || themePick('rgba(255,213,138,.78)', 'rgba(180,83,9,.88)'),
         align: opt.align || 'left',
         bold: true,
         pill: true,
-        pillBg: 'rgba(10,12,18,.68)',
-        pillBorder: 'rgba(255,213,138,.28)',
+        pillBg: themePick('rgba(10,12,18,.68)', 'rgba(255,253,249,.92)'),
+        pillBorder: themePick('rgba(255,213,138,.28)', 'rgba(180,83,9,.35)'),
       });
     }
     return this;
@@ -1320,14 +1398,16 @@ export class Plot {
       c.stroke();
     } else {
       c.strokeStyle = color;
-      c.shadowColor = color;
-      c.shadowBlur = 10;
+      if (!isLightTheme()) {
+        c.shadowColor = color;
+        c.shadowBlur = 10;
+      }
       c.lineWidth = 2.1;
       c.globalAlpha = prevA * 0.85 * intensity;
       c.beginPath();
       c.arc(px, py, 11, 0, Math.PI * 2);
       c.stroke();
-      c.shadowBlur = 4;
+      c.shadowBlur = isLightTheme() ? 0 : 4;
       for (let k = 0; k < 2; k++) {
         const p = (clock * 0.9 + k * 0.5) % 1;
         c.globalAlpha = prevA * (1 - p) * 0.65 * intensity;
@@ -1349,7 +1429,7 @@ export class Plot {
         bold: true,
         align: opt.align || 'center',
         pill: true,
-        pillBg: 'rgba(10,12,18,.88)',
+        pillBg: themePick('rgba(10,12,18,.88)', 'rgba(255,253,249,.95)'),
         pillBorder: color,
         clampRect: this.a,
         recordRect: true,
@@ -1402,8 +1482,10 @@ export class Plot {
     c.lineWidth = opt.w || 2.1;
     c.lineCap = 'round';
     c.setLineDash(opt.dash || [5, 4]);
-    c.shadowColor = color;
-    c.shadowBlur = 8;
+    if (!isLightTheme()) {
+      c.shadowColor = color;
+      c.shadowBlur = 8;
+    }
     c.beginPath();
     c.moveTo(px1, py1);
     c.lineTo(pex, pey);
@@ -1431,7 +1513,7 @@ export class Plot {
         bold: true,
         align: opt.align || 'center',
         pill: true,
-        pillBg: 'rgba(10,12,18,.88)',
+        pillBg: themePick('rgba(10,12,18,.88)', 'rgba(255,253,249,.95)'),
         pillBorder: color,
         clampRect: this.a,
         recordRect: true,
@@ -1500,18 +1582,22 @@ export class Plot {
     c.beginPath();
     c.arc(px, py, r, 0, Math.PI * 2);
     if (opt.hollow) {
-      c.fillStyle = '#050403';
+      c.fillStyle = themePick('#050403', '#FFFDF8');
       c.fill();
       c.setLineDash([3, 3]);
       c.strokeStyle = PAL.pink;
       c.lineWidth = 2.2;
-      c.shadowColor = PAL.pink;
-      c.shadowBlur = 8;
+      if (!isLightTheme()) {
+        c.shadowColor = PAL.pink;
+        c.shadowBlur = 8;
+      }
       c.stroke();
     } else {
-      c.shadowColor = 'rgba(140,190,255,.95)';
-      c.shadowBlur = 14;
-      c.fillStyle = '#eaf5ff';
+      if (!isLightTheme()) {
+        c.shadowColor = 'rgba(140,190,255,.95)';
+        c.shadowBlur = 14;
+      }
+      c.fillStyle = themePick('#eaf5ff', '#EFF6FF');
       c.fill();
       c.lineWidth = 2.2;
       c.strokeStyle = PAL.blue;
@@ -1554,8 +1640,10 @@ export class Plot {
     c.clip();
     c.strokeStyle = color;
     c.lineWidth = 2;
-    c.shadowColor = color;
-    c.shadowBlur = 8;
+    if (!isLightTheme()) {
+      c.shadowColor = color;
+      c.shadowBlur = 8;
+    }
     c.beginPath();
     c.moveTo(this.X(p1.x), this.Y(p1.y));
     c.lineTo(this.X(p2.x), this.Y(p2.y));
@@ -1599,7 +1687,7 @@ export class Plot {
     c.lineWidth = opt.w || 2;
     c.lineCap = 'round';
     if (opt.dash) c.setLineDash(opt.dash);
-    if (opt.glow) { c.shadowColor = color; c.shadowBlur = opt.glow; }
+    if (opt.glow && !isLightTheme()) { c.shadowColor = color; c.shadowBlur = opt.glow; }
     for (let i = 0; i < rings; i++) {
       const rr = rPx + i * ringGap;
       c.beginPath();
@@ -1726,14 +1814,16 @@ export function drawConditionPill(c, text, plotArea, opts = {}) {
   const y = Math.max(minY, Math.min(maxY, targetCy - h / 2));
 
   rr(c, x, y, w, h, 10);
-  c.fillStyle = 'rgba(18, 13, 8, .88)';
+  c.fillStyle = themePick('rgba(18, 13, 8, .88)', 'rgba(255, 253, 249, .96)');
   c.fill();
-  c.fillStyle = 'rgba(255, 208, 130, .10)';
+  c.fillStyle = themePick('rgba(255, 208, 130, .10)', 'rgba(254, 243, 199, .55)');
   c.fill();
   c.strokeStyle = PAL.gold;
   c.lineWidth = 1.8;
-  c.shadowColor = 'rgba(255, 205, 120, .45)';
-  c.shadowBlur = 8;
+  if (!isLightTheme()) {
+    c.shadowColor = 'rgba(255, 205, 120, .45)';
+    c.shadowBlur = 8;
+  }
   c.stroke();
   c.shadowBlur = 0;
 

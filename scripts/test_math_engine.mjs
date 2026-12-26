@@ -86,6 +86,12 @@ import {
 } from '../src/tutorCues.js';
 import { SCENES } from '../src/scenes.js';
 import {
+  PAL,
+  DARK_PAL,
+  LIGHT_PAL,
+  getPlotTheme,
+  isLightTheme,
+  setPlotTheme,
   Plot,
   drawConditionPill,
   VIEW_MIN_ZOOM,
@@ -3040,6 +3046,90 @@ defineTest('MAT-098', 'All 6 formerly dynamic Lab plots stay scale-invariant acr
   }
 });
 
+// MAT-099: Warm Ivory Studio Light Mode deep link allowlist, persistence, PAL in-place swap & SVG theme inks
+defineTest('MAT-099', 'Light mode deep link allowlist, localStorage persistence, PAL swap & SVG theme inks', () => {
+  // 1. Deep link allowlist
+  assert.equal(parseDeepLink('?theme=light', '', 7).theme, 'light');
+  assert.equal(parseDeepLink('?theme=dark', '', 7).theme, 'dark');
+  assert.equal(parseDeepLink('?theme=evil', '', 7).theme, null);
+  assert.equal(parseDeepLink('', '', 7).theme, null);
+
+  // 2. buildDeepLink round-trip
+  const builtLight = buildDeepLink({ origin: 'https://example.com', pathname: '/', sceneIdx: 6, lang: 'en', theme: 'light' });
+  assert.ok(builtLight.includes('theme=light'), `Expected theme=light in ${builtLight}`);
+  assert.equal(parseDeepLink(new URL(builtLight).search, '', 7).theme, 'light');
+  const builtDefault = buildDeepLink({ origin: 'https://example.com', pathname: '/', sceneIdx: 6, lang: 'zh', theme: 'evil' });
+  assert.ok(!builtDefault.includes('theme='), `Invalid theme must not serialize: ${builtDefault}`);
+
+  // 3. saveProgress / loadProgress theme persistence & preservation when omitted
+  const prevLS = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    assert.equal(saveProgress({ s0: 'visited' }, [1], { lang: 'en', theme: 'light' }), true);
+    const loaded1 = loadProgress(['s0'], 1);
+    assert.equal(loaded1.theme, 'light');
+    assert.equal(loaded1.lang, 'en');
+
+    // Omitting theme preserves previous theme
+    assert.equal(saveProgress({ s0: 'mastered' }, [2], { lang: 'zh' }), true);
+    const loaded2 = loadProgress(['s0'], 1);
+    assert.equal(loaded2.theme, 'light');
+    assert.equal(loaded2.lang, 'zh');
+
+    // Explicit dark overrides previous light
+    assert.equal(saveProgress({ s0: 'mastered' }, [2], { theme: 'dark' }), true);
+    const loaded3 = loadProgress(['s0'], 1);
+    assert.equal(loaded3.theme, 'dark');
+    assert.equal(loaded3.lang, 'zh');
+
+    // Corrupted theme value ignored cleanly
+    store.set(STORAGE_KEY, JSON.stringify({ version: STORAGE_SCHEMA_VERSION, theme: 'neon', mastery: {}, quizAnswers: [] }));
+    assert.equal(loadProgress(['s0'], 1).theme, null);
+  } finally {
+    if (prevLS === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevLS;
+  }
+
+  // 4. setPlotTheme swaps PAL in-place and restores dark
+  try {
+    assert.equal(setPlotTheme('light'), 'light');
+    assert.equal(getPlotTheme(), 'light');
+    assert.equal(isLightTheme(), true);
+    assert.equal(PAL.bg, LIGHT_PAL.bg);
+    assert.equal(PAL.gold, LIGHT_PAL.gold);
+    assert.equal(PAL.blue, LIGHT_PAL.blue);
+
+    assert.equal(setPlotTheme('invalid'), 'dark');
+    assert.equal(getPlotTheme(), 'dark');
+    assert.equal(isLightTheme(), false);
+    assert.equal(PAL.bg, DARK_PAL.bg);
+    assert.equal(PAL.gold, DARK_PAL.gold);
+  } finally {
+    setPlotTheme('dark');
+  }
+
+  // 5. All question SVG figures render light inks in zh & en
+  const figIds = [...QUESTION_FIGURE_IDS];
+  assert.ok(figIds.length >= 5, `Expected >= 5 QUESTION_FIGURE_IDS, got ${figIds.length}`);
+  for (const fid of figIds) {
+    for (const lang of ['zh', 'en']) {
+      const figLight = renderQuestionFigure(fid, lang, 'light');
+      const figDark = renderQuestionFigure(fid, lang, 'dark');
+      assert.ok(figLight && typeof figLight.svg === 'string' && figLight.svg.includes('<svg'), `Missing light SVG for ${fid}/${lang}`);
+      assert.ok(
+        figLight.svg.includes('#261C12') || figLight.svg.includes('#1D4ED8') || figLight.svg.includes('#B45309'),
+        `Light SVG for ${fid}/${lang} missing Warm Ivory inks`
+      );
+      assert.notEqual(figLight.svg, figDark.svg, `Expected distinct light vs dark SVG for ${fid}/${lang}`);
+    }
+  }
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {
@@ -3054,4 +3144,4 @@ for (const t of tests) {
 }
 
 console.log(`\nSummary: ${passed}/${tests.length} passed, ${failed} failed.`);
-process.exit(failed === 0 && passed === tests.length && tests.length >= 98 ? 0 : 1);
+process.exit(failed === 0 && passed === tests.length && tests.length >= 99 ? 0 : 1);
