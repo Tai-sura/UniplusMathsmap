@@ -14,7 +14,7 @@
  *   6 (s6) 四心              — Triangle Four Centres (O, I, G, H), Obtuse O/H Outside, Equilateral & Steps
  */
 import * as M from './mathEngine.js';
-import { PAL, Plot, bg, fmtN, panelR } from './plotEngine.js';
+import { PAL, Plot, bg, fmtN, panelR, themePick } from './plotEngine.js';
 import { S8_CONSTRUCT_STEPS } from './mathmapBridge.js';
 
 function tourReveal(api, from = 0, to = 1) {
@@ -440,7 +440,7 @@ const S0 = {
         dragPx = 3 * Math.cos(th);
         dragPy = 3 * Math.sin(th);
         if (sweepP >= 0.99) {
-          p.arc(0, 0, 3, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.07)' });
+          p.arc(0, 0, 3, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.07)', 'rgba(29,78,216,.07)') });
         } else if (sweepP > 0.01) {
           p.arc(0, 0, 3, PAL.gold, { w: 3.1, glow: 14, a0: 0, a1: th });
         }
@@ -461,8 +461,8 @@ const S0 = {
         // Beat 2: Keep centre fixed at (0,0), expand ONLY radius 3 -> 5 with Before-ghost & arrow
         dragPx = r;
         dragPy = 0;
-        p.heroGhostCircle(0, 0, 3, { color: PAL.cyan, alpha: 0.30, dash: [5, 5], fill: 'rgba(130,196,255,.025)' });
-        p.arc(0, 0, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.07)' });
+        p.heroGhostCircle(0, 0, 3, { color: PAL.cyan, alpha: 0.30, dash: [5, 5], fill: themePick('rgba(130,196,255,.025)', 'rgba(29,78,216,.07)') });
+        p.arc(0, 0, r, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.07)', 'rgba(29,78,216,.07)') });
         p.seg(0, 0, dragPx, 0, PAL.gold, { w: 2.7, glow: 10 });
         p.motionArrow(3, 0, 5, 0, tourReveal(api, 0.06, 0.55), PAL.gold, { label: 'r: 3 → 5', dx: 24, dy: 24, reducedMotion: api.reducedMotion });
         p.label(`PA = ${fmtN(r)}`, r * 0.5, 0, { dy: 20, align: 'center', size: 11.5, color: PAL.gold, bold: true, pill: true });
@@ -484,12 +484,12 @@ const S0 = {
         // Beat 3: Lock r=5, shift centre (0,0) -> O(3,4) with Before-ghost, displacement arrow & (0,0) ring
         dragPx = h + r * (-3 / 5);
         dragPy = k + r * (-4 / 5);
-        p.heroGhostCircle(0, 0, 5, { color: PAL.cyan, alpha: 0.24, dash: [5, 5], fill: 'rgba(130,196,255,.02)' });
+        p.heroGhostCircle(0, 0, 5, { color: PAL.cyan, alpha: 0.24, dash: [5, 5], fill: themePick('rgba(130,196,255,.02)', 'rgba(29,78,216,.07)') });
         p.motionArrow(0, 0, 3, 4, tourReveal(api, 0.02, 0.18), PAL.gold, { label: 'Δx=+3, Δy=+4', dx: 58, dy: 10, reducedMotion: api.reducedMotion });
-        p.arc(h, k, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+        p.arc(h, k, r, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.08)', 'rgba(29,78,216,.07)') });
         if (Math.abs(h) > 1e-6 || Math.abs(k) > 1e-6) {
-          p.seg(h, 0, h, k, 'rgba(255,213,138,.32)', { w: 1.2, dash: [4, 4] });
-          p.seg(0, k, h, k, 'rgba(255,213,138,.32)', { w: 1.2, dash: [4, 4] });
+          p.seg(h, 0, h, k, themePick('rgba(255,213,138,.32)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
+          p.seg(0, k, h, k, themePick('rgba(255,213,138,.32)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
         }
         p.seg(h, k, dragPx, dragPy, PAL.gold, { w: 2.6, glow: 10 });
         p.label(`PA = ${fmtN(r)}`, (h + dragPx) / 2, (k + dragPy) / 2, { dx: -36, dy: -12, align: 'center', size: 11.5, color: PAL.gold, bold: true, pill: true });
@@ -539,15 +539,15 @@ const S0 = {
 
     // Circle outline (dashed base + bright swept arc when animating)
     const showSweepArc = kinOn && sweepEnd > 0.02;
-    p.arc(h, k, r, showSweepArc ? 'rgba(255,213,138,.28)' : PAL.cyan, { w: showSweepArc ? 1.8 : 2.8, dash: showSweepArc ? [6, 5] : [], fill: showSweepArc ? 'rgba(130,196,255,.04)' : 'rgba(130,196,255,.08)' });
+    p.arc(h, k, r, showSweepArc ? themePick('rgba(255,213,138,.28)', 'rgba(180,83,9,.44)') : PAL.cyan, { w: showSweepArc ? 1.8 : 2.8, dash: showSweepArc ? [6, 5] : [], fill: showSweepArc ? themePick('rgba(130,196,255,.04)', 'rgba(29,78,216,.07)') : themePick('rgba(130,196,255,.08)', 'rgba(29,78,216,.07)') });
     if (showSweepArc) {
       p.arc(h, k, r, PAL.gold, { w: 3.1, glow: 14, a0: 0, a1: sweepEnd });
     }
 
     // Crosshair for centre (h, k) when shifted
     if (Math.abs(h) > 1e-6 || Math.abs(k) > 1e-6) {
-      p.seg(h, 0, h, k, 'rgba(255,213,138,.32)', { w: 1.2, dash: [4, 4] });
-      p.seg(0, k, h, k, 'rgba(255,213,138,.32)', { w: 1.2, dash: [4, 4] });
+      p.seg(h, 0, h, k, themePick('rgba(255,213,138,.32)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
+      p.seg(0, k, h, k, themePick('rgba(255,213,138,.32)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
     }
 
     // Radius bar A -> P
@@ -734,7 +734,7 @@ const S1 = {
           c.save();
           const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
           c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
-          p.arc(3, 4, 5, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+          p.arc(3, 4, 5, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.08)', 'rgba(29,78,216,.07)') });
           p.seg(3, 4, 0, 0, PAL.gold, { w: 2.6, glow: 10 });
           p.dot(3, 4, PAL.gold, 6.5, { label: 'A(3, 4)', dx: -12, dy: -16, align: 'right', size: 12.5, bold: true });
           p.kineticDot(0, 0, { r: 7.5, label: 'P', dx: 12, dy: -12 });
@@ -791,8 +791,8 @@ const S1 = {
     // Rise / Run triangle
     const triP = inTour ? (cueIdx === 0 ? tourReveal(api, 0.56, 0.84) : 1) : 1;
     if (Math.abs(dx) > 0.1 && Math.abs(dy) > 0.1 && triP > 0.02) {
-      p.progSeg(x1, y1, x2, y1, triP, 'rgba(255,213,138,.45)', { w: 1.5, dash: [5, 4] });
-      p.progSeg(x2, y1, x2, y2, triP, 'rgba(130,196,255,.55)', { w: 1.5, dash: [5, 4] });
+      p.progSeg(x1, y1, x2, y1, triP, themePick('rgba(255,213,138,.45)', 'rgba(180,83,9,.44)'), { w: 1.5, dash: [5, 4] });
+      p.progSeg(x2, y1, x2, y2, triP, themePick('rgba(130,196,255,.55)', 'rgba(29,78,216,.62)'), { w: 1.5, dash: [5, 4] });
       if (triP >= 0.9) {
         p.rightAngle(x2, y1, { x: -Math.sign(dx), y: 0 }, { x: 0, y: Math.sign(dy) }, PAL.gold, 0.35);
         p.label(`Δx = ${fmtN(dx)}`, (x1 + x2) / 2, y1, { dy: dy >= 0 ? 18 : -16, align: 'center', size: 11.5, color: PAL.gold });
@@ -1242,21 +1242,21 @@ const S2 = {
       const ay = params.A.y;
       const r = params.r;
       if (Math.abs(ax) > 1e-6 || Math.abs(ay) > 1e-6) {
-        p.seg(ax, 0, ax, ay, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
-        p.seg(0, ay, ax, ay, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+        p.seg(ax, 0, ax, ay, themePick('rgba(255,213,138,.3)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
+        p.seg(0, ay, ax, ay, themePick('rgba(255,213,138,.3)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
       }
       if (showFull) {
         if (kinOn && pose && pose.valid && Number.isFinite(pose.sweepAngle)) {
           if (pose.sweepAngle >= Math.PI * 2 - 0.04) {
-            p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+            p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.08)', 'rgba(29,78,216,.07)') });
           } else {
-            p.arc(ax, ay, r, 'rgba(255,213,138,.28)', { w: 1.8, dash: [6, 5], fill: 'rgba(130,196,255,.04)' });
+            p.arc(ax, ay, r, themePick('rgba(255,213,138,.28)', 'rgba(180,83,9,.44)'), { w: 1.8, dash: [6, 5], fill: themePick('rgba(130,196,255,.04)', 'rgba(29,78,216,.07)') });
             if (pose.sweepAngle > 0.02) {
               p.arc(ax, ay, r, PAL.gold, { w: 3.0, glow: 13, startAngle: pose.startAngle, sweepAngle: pose.sweepAngle });
             }
           }
         } else {
-          p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: 'rgba(130,196,255,.08)' });
+          p.arc(ax, ay, r, PAL.cyan, { w: 2.8, glow: 12, fill: themePick('rgba(130,196,255,.08)', 'rgba(29,78,216,.07)') });
         }
       }
       const d = Number.isFinite(res.PA) ? res.PA : Math.hypot(drawPx - ax, drawPy - ay);
@@ -1279,12 +1279,12 @@ const S2 = {
       const fy = params.focus.y;
       const dk = params.dirK;
       const lxHandle = Math.max(x0 + 1.5, fx - 4.2);
-      p.seg(fx, y0, fx, y1, 'rgba(148,163,184,.32)', { w: 1.3, dash: [5, 6] });
+      p.seg(fx, y0, fx, y1, themePick('rgba(148,163,184,.32)', 'rgba(100,116,139,.48)'), { w: 1.3, dash: [5, 6] });
       p.generalLine(0, 1, -dk, PAL.cyan, { w: 2.2 });
       p.label(`L: y = ${fmtN(dk)}`, lxHandle, dk, { dx: 0, dy: res.opens === 'down' ? -15 : 16, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
       if (showFull && res.valid) {
         if (kinOn && pose && pose.valid && Number.isFinite(pose.revealXMax)) {
-          p.curve((x) => res.a * x * x + res.b * x + res.c, 'rgba(255,213,138,.28)', { xMin: x0, xMax: x1, dash: [6, 5], w: 1.6 });
+          p.curve((x) => res.a * x * x + res.b * x + res.c, themePick('rgba(255,213,138,.28)', 'rgba(180,83,9,.44)'), { xMin: x0, xMax: x1, dash: [6, 5], w: 1.6 });
           if (pose.revealXMax > pose.xLeft + 1e-4) {
             p.curve((x) => res.a * x * x + res.b * x + res.c, PAL.gold, { xMin: pose.xLeft, xMax: pose.revealXMax, w: 3.0, glow: 12 });
           }
@@ -1342,7 +1342,7 @@ const S2 = {
           c.restore();
         }
       }
-      p.seg(A.x, A.y, B.x, B.y, 'rgba(255,213,138,.45)', { w: 1.8, dash: [5, 4] });
+      p.seg(A.x, A.y, B.x, B.y, themePick('rgba(255,213,138,.45)', 'rgba(180,83,9,.44)'), { w: 1.8, dash: [5, 4] });
       const mx = (A.x + B.x) / 2;
       const my = (A.y + B.y) / 2;
       if (inTour) {
@@ -1415,7 +1415,7 @@ const S2 = {
       p.dot(B.x, B.y, PAL.gold, 6.5, { label: `B(${fmtN(B.x)},${fmtN(B.y)})`, dx: 6, dy: 18, align: 'center', size: 11.5, bold: true });
       handles.push({ id: 'A', x: A.x, y: A.y }, { id: 'B', x: B.x, y: B.y });
     } else if (mode === 'parallel') {
-      p.generalLine(params.L.A, params.L.B, params.L.C, 'rgba(246,231,204,.65)', { w: 2.0 });
+      p.generalLine(params.L.A, params.L.B, params.L.C, themePick('rgba(246,231,204,.65)', 'rgba(38,28,18,.68)'), { w: 2.0 });
       if (showFull && res.lines) {
         res.lines.forEach((ln) => p.generalLine(ln.A, ln.B, ln.C, PAL.violet, { w: 2.7, glow: 11 }));
       }
@@ -1432,8 +1432,8 @@ const S2 = {
         handles.push({ id: 'LREF', x: rx, y: ry, r: 24 });
       }
     } else if (mode === 'midline') {
-      p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.65)', { w: 2.0 });
-      p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.65)', { w: 2.0 });
+      p.generalLine(params.L1.A, params.L1.B, params.L1.C, themePick('rgba(246,231,204,.65)', 'rgba(38,28,18,.68)'), { w: 2.0 });
+      p.generalLine(params.L2.A, params.L2.B, params.L2.C, themePick('rgba(246,231,204,.65)', 'rgba(38,28,18,.68)'), { w: 2.0 });
       if (showFull && linesArr[0]) {
         p.generalLine(linesArr[0].A, linesArr[0].B, linesArr[0].C, PAL.green, { w: 2.9, glow: 12 });
       }
@@ -1457,7 +1457,7 @@ const S2 = {
           const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
           c.globalAlpha = Math.max(0, Math.min(1, prevA * carryA));
           p.heroGhostCircle(3, 4, 5, { alpha: 0.24, markOrigin: true });
-          p.seg(6, 0, 0, 8, 'rgba(255,213,138,.45)', { w: 1.8, dash: [5, 4] });
+          p.seg(6, 0, 0, 8, themePick('rgba(255,213,138,.45)', 'rgba(180,83,9,.44)'), { w: 1.8, dash: [5, 4] });
           p.generalLine(3, -4, 7, PAL.gold, { w: 2.6, glow: 10 });
           c.restore();
         }
@@ -1466,13 +1466,13 @@ const S2 = {
           c.save();
           const prevA = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
           c.globalAlpha = Math.max(0, Math.min(1, prevA * refA));
-          p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.7)', { w: 2.0 });
-          p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+          p.generalLine(params.L1.A, params.L1.B, params.L1.C, themePick('rgba(246,231,204,.7)', 'rgba(38,28,18,.68)'), { w: 2.0 });
+          p.generalLine(params.L2.A, params.L2.B, params.L2.C, themePick('rgba(246,231,204,.7)', 'rgba(38,28,18,.68)'), { w: 2.0 });
           c.restore();
         }
       } else {
-        p.generalLine(params.L1.A, params.L1.B, params.L1.C, 'rgba(246,231,204,.7)', { w: 2.0 });
-        p.generalLine(params.L2.A, params.L2.B, params.L2.C, 'rgba(246,231,204,.7)', { w: 2.0 });
+        p.generalLine(params.L1.A, params.L1.B, params.L1.C, themePick('rgba(246,231,204,.7)', 'rgba(38,28,18,.68)'), { w: 2.0 });
+        p.generalLine(params.L2.A, params.L2.B, params.L2.C, themePick('rgba(246,231,204,.7)', 'rgba(38,28,18,.68)'), { w: 2.0 });
       }
       const ox = st.locusOx ?? 0;
       const oy = st.locusOy ?? 0;
@@ -1534,7 +1534,7 @@ const S2 = {
 
     // Trail dots
     (st.trail || []).slice(-120).forEach((pt) => {
-      p.dot(pt.x, pt.y, pt.ok ? PAL.green : 'rgba(255,156,134,.6)', pt.ok ? 2.8 : 2.1, { glow: 0 });
+      p.dot(pt.x, pt.y, pt.ok ? PAL.green : themePick('rgba(255,156,134,.6)', 'rgba(194,65,12,.68)'), pt.ok ? 2.8 : 2.1, { glow: 0 });
     });
 
     p.kineticDot(drawPx, drawPy, { r: 7.5, label: 'P', dx: 12, dy: -12 });
@@ -1942,7 +1942,7 @@ const S3 = {
 
     if (inTour && st.phase === 'perp' && cueIdx === 1) {
       const trapL = M.lineGeneralFromSlopeIntercept(-st.m1, st.c2);
-      p.generalLine(trapL.A, trapL.B, trapL.C, 'rgba(196,158,255,.32)', { w: 1.6, dash: [5, 5] });
+      p.generalLine(trapL.A, trapL.B, trapL.C, themePick('rgba(196,158,255,.32)', 'rgba(109,40,217,.45)'), { w: 1.6, dash: [5, 5] });
     }
 
     p.generalLine(L2.A, L2.B, L2.C, isPerp ? PAL.green : PAL.violet, { w: 2.7, glow: 11 });
@@ -2239,7 +2239,7 @@ const S4 = {
       if (inTour) p.grid(14, 13);
       else p.grid(16, 14);
       p.axes({ label: true });
-      p.arc(cx, cy, cr, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
+      p.arc(cx, cy, cr, PAL.cyan, { w: 2.8, glow: 10, fill: themePick('rgba(130,196,255,.06)', 'rgba(29,78,216,.07)') });
       p.dot(cx, cy, PAL.gold, 5.5, { label: `O(${fmtN(cx)},${fmtN(cy)})`, dx: -10, dy: 16, align: 'center', size: 11.5 });
 
       let bDraw = st.lineB ?? 3;
@@ -2330,10 +2330,10 @@ const S4 = {
       p.grid(16, 16);
       p.axes({ label: true });
       if (Math.abs(h) > 1e-6 || Math.abs(k) > 1e-6) {
-        p.seg(h, 0, h, k, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
-        p.seg(0, k, h, k, 'rgba(255,213,138,.3)', { w: 1.2, dash: [4, 4] });
+        p.seg(h, 0, h, k, themePick('rgba(255,213,138,.3)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
+        p.seg(0, k, h, k, themePick('rgba(255,213,138,.3)', 'rgba(180,83,9,.44)'), { w: 1.2, dash: [4, 4] });
       }
-      p.arc(h, k, r, PAL.gold, { w: 2.9, glow: 12, fill: 'rgba(255,213,138,.08)' });
+      p.arc(h, k, r, PAL.gold, { w: 2.9, glow: 12, fill: themePick('rgba(255,213,138,.08)', 'rgba(180,83,9,.09)') });
       p.seg(h, k, h + r, k, PAL.cyan, { w: 2.1, dash: [4, 3] });
       p.label(`r = ${fmtN(r)}`, h + r / 2, k, { dy: -12, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
       p.dot(h, k, PAL.gold, 6.4, { label: `O(${fmtN(h)}, ${fmtN(k)})`, dx: 0, dy: 18, align: 'center', size: 11.5, bold: true });
@@ -2386,7 +2386,7 @@ const S4 = {
           p.label(`r = ${fmtN(cir.r)}`, cir.h + cir.r / 2, cir.k, { dy: -12, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
         }
         if (sweepP >= 0.99) {
-          p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 2.9, glow: 12, fill: 'rgba(255,213,138,.08)' });
+          p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 2.9, glow: 12, fill: themePick('rgba(255,213,138,.08)', 'rgba(180,83,9,.09)') });
         } else if (sweepP > 0.01) {
           p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 3.0, glow: 12, startAngle: Math.atan2(-cir.k, -cir.h), sweepAngle: Math.PI * 2 * sweepP });
         }
@@ -2410,7 +2410,7 @@ const S4 = {
           });
         }
       } else {
-        p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 2.9, glow: 12, fill: 'rgba(255,213,138,.08)' });
+        p.arc(cir.h, cir.k, cir.r, PAL.gold, { w: 2.9, glow: 12, fill: themePick('rgba(255,213,138,.08)', 'rgba(180,83,9,.09)') });
         p.seg(cir.h, cir.k, cir.h + cir.r, cir.k, PAL.cyan, { w: 2.1, dash: [4, 3] });
         p.label(`r = ${fmtN(cir.r)}`, cir.h + cir.r / 2, cir.k, { dy: -12, align: 'center', size: 11.5, color: PAL.cyan, pill: true });
         p.dot(cir.h, cir.k, PAL.gold, 6.2, { label: `(${fmtN(cir.h)}, ${fmtN(cir.k)})`, dx: 0, dy: 18, align: 'center', size: 11.5, bold: true });
@@ -2663,7 +2663,7 @@ const S5 = {
         const { A, B, C, circumcircle: { O, R }, incircle: { I, r, T_AB, T_AC, T_BC } } = rt;
         if (inTour && cueIdx === 1) {
           // Beat 1: Match-cut from Beat 0 — △ABC & gold Hero Circumcircle ALREADY on screen at t=0!
-          p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.06)' });
+          p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: themePick('rgba(255,213,138,.06)', 'rgba(180,83,9,.09)') });
           p.seg(A.x, A.y, B.x, B.y, PAL.cyan, { w: 2.5 });
           p.seg(A.x, A.y, C.x, C.y, PAL.cyan, { w: 2.5 });
           p.seg(B.x, B.y, C.x, C.y, PAL.gold, { w: 2.9, glow: 8 });
@@ -2706,7 +2706,7 @@ const S5 = {
           }
         } else if (inTour && cueIdx >= 2) {
           // Beat 2: steady triangle & circumcircle -> pop I(2,2) -> 3 inradii -> inflate incircle
-          p.arc(O.x, O.y, R, PAL.gold, { w: 2.6, glow: 10, dash: [6, 5], fill: 'rgba(255,213,138,.05)' });
+          p.arc(O.x, O.y, R, PAL.gold, { w: 2.6, glow: 10, dash: [6, 5], fill: themePick('rgba(255,213,138,.05)', 'rgba(180,83,9,.09)') });
           p.seg(A.x, A.y, B.x, B.y, PAL.cyan, { w: 2.5 });
           p.seg(A.x, A.y, C.x, C.y, PAL.cyan, { w: 2.5 });
           p.seg(B.x, B.y, C.x, C.y, PAL.gold, { w: 2.9, glow: 8 });
@@ -2729,7 +2729,7 @@ const S5 = {
           }
           const rIn = tourReveal(api, 0.54, 0.84);
           if (rIn > 0.02) {
-            p.arc(I.x, I.y, Math.max(0.05, r * rIn), PAL.green, { w: 2.8, glow: 12, fill: 'rgba(126,232,166,.09)' });
+            p.arc(I.x, I.y, Math.max(0.05, r * rIn), PAL.green, { w: 2.8, glow: 12, fill: themePick('rgba(126,232,166,.09)', 'rgba(4,120,87,.10)') });
           }
           if (iPop > 0.02) {
             p.popDot(I.x, I.y, iPop, PAL.green, 6.2, {
@@ -2754,9 +2754,9 @@ const S5 = {
           }
         } else {
           // Circumcircle (gold, hypotenuse BC as diameter)
-          p.arc(O.x, O.y, R, PAL.gold, { w: 2.6, glow: 10, dash: [6, 5], fill: 'rgba(255,213,138,.05)' });
+          p.arc(O.x, O.y, R, PAL.gold, { w: 2.6, glow: 10, dash: [6, 5], fill: themePick('rgba(255,213,138,.05)', 'rgba(180,83,9,.09)') });
           // Incircle (emerald green, tangent to all 3 sides)
-          p.arc(I.x, I.y, r, PAL.green, { w: 2.8, glow: 12, fill: 'rgba(126,232,166,.09)' });
+          p.arc(I.x, I.y, r, PAL.green, { w: 2.8, glow: 12, fill: themePick('rgba(126,232,166,.09)', 'rgba(4,120,87,.10)') });
           // Triangle sides
           p.seg(A.x, A.y, B.x, B.y, PAL.cyan, { w: 2.5 });
           p.seg(A.x, A.y, C.x, C.y, PAL.cyan, { w: 2.5 });
@@ -2802,13 +2802,13 @@ const S5 = {
       const p = new Plot(c, W, H, -3, 13, -5, 10, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
       p.grid(16, 15);
       p.axes({ label: true });
-      p.arc(G.x, G.y, r, PAL.cyan, { w: 2.7, glow: 10, fill: 'rgba(130,196,255,.07)' });
+      p.arc(G.x, G.y, r, PAL.cyan, { w: 2.7, glow: 10, fill: themePick('rgba(130,196,255,.07)', 'rgba(29,78,216,.07)') });
       const tan = M.solveExternalTangents({ h: G.x, k: G.y, r }, { x: ux, y: uy });
       if (tan.valid && tan.V && tan.W) {
         const [P1, P2] = [tan.V, tan.W];
         const mid = { x: (G.x + ux) / 2, y: (G.y + uy) / 2 };
         // Dashed gold concyclic circle with diameter GU
-        p.arc(mid.x, mid.y, tan.d / 2, PAL.gold, { w: 2.4, dash: [6, 5], glow: 10, fill: 'rgba(255,213,138,.05)' });
+        p.arc(mid.x, mid.y, tan.d / 2, PAL.gold, { w: 2.4, dash: [6, 5], glow: 10, fill: themePick('rgba(255,213,138,.05)', 'rgba(180,83,9,.09)') });
         p.seg(G.x, G.y, ux, uy, PAL.gold, { w: 2.3 });
         [P1, P2].forEach((T, i) => {
           p.seg(G.x, G.y, T.x, T.y, PAL.green, { w: 2.0 });
@@ -2841,7 +2841,7 @@ const S5 = {
       const p = new Plot(c, W, H, -4, 11, -3, 11, { square: true, reserveRight: api.showInfo ? 260 : 0, view: api.view });
       p.grid(15, 14);
       p.axes({ label: true });
-      p.arc(G.x, G.y, r, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
+      p.arc(G.x, G.y, r, PAL.cyan, { w: 2.8, glow: 10, fill: themePick('rgba(130,196,255,.06)', 'rgba(29,78,216,.07)') });
       const A = { x: G.x + r * Math.cos(aA), y: G.y + r * Math.sin(aA) };
       const B = { x: G.x + r * Math.cos(aB), y: G.y + r * Math.sin(aB) };
       const mx = (A.x + B.x) / 2;
@@ -2918,13 +2918,13 @@ const S5 = {
         if (prevLine && prevLine.valid) {
           p.generalLine(prevLine.A, prevLine.B, prevLine.C, PAL.gold, { w: 2.5, glow: 8 });
         }
-        p.arc(O.x, O.y, R, PAL.cyan, { w: 2.8, glow: 10, fill: 'rgba(130,196,255,.06)' });
+        p.arc(O.x, O.y, R, PAL.cyan, { w: 2.8, glow: 10, fill: themePick('rgba(130,196,255,.06)', 'rgba(29,78,216,.07)') });
         c.restore();
       }
       c.save();
       const prevA0 = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
       c.globalAlpha = Math.max(0, Math.min(1, prevA0 * Math.max(0.15, rotP)));
-      p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.07)' });
+      p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: themePick('rgba(255,213,138,.07)', 'rgba(180,83,9,.09)') });
       c.restore();
 
       p.seg(d1.x, d1.y, d2.x, d2.y, PAL.gold, { w: 2.4, dash: rotP >= 0.9 ? [6, 5] : [], glow: rotP < 0.9 ? 8 : 0 });
@@ -2971,8 +2971,8 @@ const S5 = {
       attachDrag(S5, [{ id: 'P', x: drawPx, y: drawPy, r: 24 }], p);
       return;
     }
-    p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: 'rgba(255,213,138,.07)' });
-    p.seg(A.x, A.y, B.x, B.y, 'rgba(246,231,204,.55)', { w: 1.9, dash: [5, 4] });
+    p.arc(O.x, O.y, R, PAL.gold, { w: 2.8, glow: 12, fill: themePick('rgba(255,213,138,.07)', 'rgba(180,83,9,.09)') });
+    p.seg(A.x, A.y, B.x, B.y, themePick('rgba(246,231,204,.55)', 'rgba(38,28,18,.68)'), { w: 1.9, dash: [5, 4] });
     const dotP = (drawPx - A.x) * (drawPx - B.x) + (drawPy - A.y) * (drawPy - B.y);
     const isRight = Math.abs(dotP) < 0.35;
     p.seg(drawPx, drawPy, A.x, A.y, isRight ? PAL.green : PAL.blue, { w: 2.5, glow: 8 });
@@ -3064,10 +3064,10 @@ const S6_SCENARIOS = [
 const CENTRE_KEYS = ['O', 'I', 'G', 'H'];
 
 const CENTRE_META = {
-  O: { color: PAL.gold, zh: '外心 O', en: 'Circumcentre O', shortZh: '外心', shortEn: 'Circ' },
-  I: { color: PAL.green, zh: '內心 I', en: 'Incentre I', shortZh: '內心', shortEn: 'In' },
-  G: { color: PAL.cyan, zh: '重心 G', en: 'Centroid G', shortZh: '重心', shortEn: 'Cent' },
-  H: { color: PAL.pink, zh: '垂心 H', en: 'Orthocentre H', shortZh: '垂心', shortEn: 'Orth' },
+  O: { get color() { return PAL.gold; }, zh: '外心 O', en: 'Circumcentre O', shortZh: '外心', shortEn: 'Circ' },
+  I: { get color() { return PAL.green; }, zh: '內心 I', en: 'Incentre I', shortZh: '內心', shortEn: 'In' },
+  G: { get color() { return PAL.cyan; }, zh: '重心 G', en: 'Centroid G', shortZh: '重心', shortEn: 'Cent' },
+  H: { get color() { return PAL.pink; }, zh: '垂心 H', en: 'Orthocentre H', shortZh: '垂心', shortEn: 'Orth' },
 };
 
 function getVisibleCentres(st) {
@@ -3113,7 +3113,7 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
 
   if (k === 'O') {
     const col = PAL.gold;
-    const lineCol = alpha < 0.99 ? 'rgba(255,213,138,.48)' : 'rgba(255,213,138,.62)';
+    const lineCol = alpha < 0.99 ? themePick('rgba(255,213,138,.48)', 'rgba(180,83,9,.44)') : themePick('rgba(255,213,138,.62)', 'rgba(180,83,9,.80)');
     geom.perpBisectors.forEach((pb, i) => {
       if (step < 2 + i) return;
       const mid = pb.M;
@@ -3125,7 +3125,7 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
     });
     if (step >= 6) {
       [A, B, C].forEach((V) => {
-        p.seg(t.O.x, t.O.y, V.x, V.y, 'rgba(255,213,138,.64)', { w: 1.5, dash: [3, 3] });
+        p.seg(t.O.x, t.O.y, V.x, V.y, themePick('rgba(255,213,138,.64)', 'rgba(180,83,9,.80)'), { w: 1.5, dash: [3, 3] });
         if (showSubLabels) p.tick(t.O.x, t.O.y, V.x, V.y, 1, col, { len: 7, w: 1.6 });
       });
     }
@@ -3134,7 +3134,7 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
     }
   } else if (k === 'I') {
     const col = PAL.green;
-    const lineCol = alpha < 0.99 ? 'rgba(140,226,176,.48)' : 'rgba(140,226,176,.62)';
+    const lineCol = alpha < 0.99 ? themePick('rgba(140,226,176,.48)', 'rgba(4,120,87,.65)') : themePick('rgba(140,226,176,.62)', 'rgba(4,120,87,.65)');
     geom.angleBisectors.forEach((ab, i) => {
       if (step < 2 + i) return;
       p.seg(ab.vertex.x, ab.vertex.y, ab.foot.x, ab.foot.y, lineCol, { w: 1.6, dash: [5, 3] });
@@ -3144,7 +3144,7 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
     if (step >= 6) {
       geom.incircleFeet.forEach((ft) => {
         if (!ft.foot || !ft.foot.valid) return;
-        p.seg(t.I.x, t.I.y, ft.foot.x, ft.foot.y, 'rgba(140,226,176,.74)', { w: 1.5, dash: [3, 3] });
+        p.seg(t.I.x, t.I.y, ft.foot.x, ft.foot.y, themePick('rgba(140,226,176,.74)', 'rgba(4,120,87,.65)'), { w: 1.5, dash: [3, 3] });
         p.rightAngle(ft.foot.x, ft.foot.y, ft.uRad, ft.uSide, col, 0.30);
         p.dot(ft.foot.x, ft.foot.y, col, 3.4);
         if (showSubLabels) p.tick(t.I.x, t.I.y, ft.foot.x, ft.foot.y, 1, col, { len: 6.5, w: 1.5 });
@@ -3155,7 +3155,7 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
     }
   } else if (k === 'G') {
     const col = PAL.cyan;
-    const lineCol = alpha < 0.99 ? 'rgba(155,238,255,.48)' : 'rgba(155,238,255,.64)';
+    const lineCol = alpha < 0.99 ? themePick('rgba(155,238,255,.48)', 'rgba(3,105,161,.68)') : themePick('rgba(155,238,255,.64)', 'rgba(3,105,161,.68)');
     geom.medians.forEach((md, i) => {
       if (step < 2 + i) return;
       p.seg(md.vertex.x, md.vertex.y, md.oppMid.x, md.oppMid.y, lineCol, { w: 1.65, dash: [5, 3] });
@@ -3166,25 +3166,25 @@ function drawCentreConstruction(p, c, A, B, C, t, geom, k, step, opts = {}) {
     if (step >= 6) {
       const m0 = geom.medians[0].oppMid;
       p.seg(A.x, A.y, t.G.x, t.G.y, col, { w: 2.8, glow: 6 });
-      p.seg(t.G.x, t.G.y, m0.x, m0.y, 'rgba(155,238,255,.78)', { w: 1.8, dash: [3, 3] });
+      p.seg(t.G.x, t.G.y, m0.x, m0.y, themePick('rgba(155,238,255,.78)', 'rgba(3,105,161,.68)'), { w: 1.8, dash: [3, 3] });
       if (showSubLabels) {
         p.label('2:1', (A.x + t.G.x) / 2, (A.y + t.G.y) / 2, { dx: -10, dy: -11, size: 10.5, color: col, align: 'center', pill: true });
       }
     }
   } else if (k === 'H') {
     const col = PAL.pink;
-    const lineCol = alpha < 0.99 ? 'rgba(255,156,134,.48)' : 'rgba(255,156,134,.66)';
+    const lineCol = alpha < 0.99 ? themePick('rgba(255,156,134,.48)', 'rgba(194,65,12,.68)') : themePick('rgba(255,156,134,.66)', 'rgba(194,65,12,.68)');
     geom.altitudes.forEach((al, i) => {
       if (step < 2 + i || !al.foot || !al.foot.valid) return;
       if (!al.foot.onSegment) {
-        p.seg(al.nearVertex.x, al.nearVertex.y, al.foot.x, al.foot.y, 'rgba(255,156,134,.42)', { w: 1.4, dash: [3, 4] });
+        p.seg(al.nearVertex.x, al.nearVertex.y, al.foot.x, al.foot.y, themePick('rgba(255,156,134,.42)', 'rgba(194,65,12,.68)'), { w: 1.4, dash: [3, 4] });
       }
       p.seg(al.vertex.x, al.vertex.y, al.foot.x, al.foot.y, lineCol, { w: 1.65, dash: [5, 3] });
       if (step >= 5 && al.extHNeeded) {
         const dFoot = Math.hypot(t.H.x - al.foot.x, t.H.y - al.foot.y);
         const dVert = Math.hypot(t.H.x - al.vertex.x, t.H.y - al.vertex.y);
         const fromPt = dFoot <= dVert ? al.foot : al.vertex;
-        p.seg(fromPt.x, fromPt.y, t.H.x, t.H.y, 'rgba(255,156,134,.5)', { w: 1.4, dash: [3, 3] });
+        p.seg(fromPt.x, fromPt.y, t.H.x, t.H.y, themePick('rgba(255,156,134,.5)', 'rgba(194,65,12,.68)'), { w: 1.4, dash: [3, 3] });
       }
       p.rightAngle(al.foot.x, al.foot.y, al.uAlt, al.uSide, col, 0.34);
       p.dot(al.foot.x, al.foot.y, col, 3.6, showSubLabels ? { label: al.label, dx: 7, dy: -9, align: 'left', size: 10.5, bold: true } : {});
@@ -3491,7 +3491,7 @@ const S6 = {
           caption.textContent = lang === 'en'
             ? 'No centre selected — toggle Pts or Lines above'
             : '未選擇四心 — 請點選上方「點」或「線」按鈕顯示';
-          caption.style.borderLeftColor = 'rgba(255,210,150,.35)';
+          caption.style.borderLeftColor = themePick('rgba(255,210,150,.35)', 'rgba(146,108,58,.44)');
           S6._stepsArr = [];
           return;
         }
@@ -3564,8 +3564,8 @@ const S6 = {
 
     // Ghost trail from C0(0,8) to moving C during obtuse breakout morph (Cue 2)
     if (inTour && cueIdx === 2 && Math.hypot(C.x, C.y - 8) > 0.15) {
-      p.seg(0, 8, C.x, C.y, 'rgba(255,156,134,.45)', { w: 1.8, dash: [5, 4] });
-      p.dot(0, 8, 'rgba(130,196,255,.5)', 4.5, { label: 'C₀(0,8)', dx: 8, dy: -10, align: 'left', size: 10.5, bold: false });
+      p.seg(0, 8, C.x, C.y, themePick('rgba(255,156,134,.45)', 'rgba(194,65,12,.68)'), { w: 1.8, dash: [5, 4] });
+      p.dot(0, 8, themePick('rgba(130,196,255,.5)', 'rgba(29,78,216,.62)'), 4.5, { label: 'C₀(0,8)', dx: 8, dy: -10, align: 'left', size: 10.5, bold: false });
     }
 
     // Triangle outline
@@ -3709,7 +3709,7 @@ const S6 = {
             p.seg(t.H.x, t.H.y, t.O.x, t.O.y, PAL.gold, { w: 2.8, glow: 10 });
             const lE = M.lineGeneralFromPoints(t.O, t.H);
             if (lE.valid) {
-              p.generalLine(lE.A, lE.B, lE.C, 'rgba(255,213,138,.82)', { w: 2.2, dash: [7, 5], glow: 8 });
+              p.generalLine(lE.A, lE.B, lE.C, themePick('rgba(255,213,138,.82)', 'rgba(180,83,9,.80)'), { w: 2.2, dash: [7, 5], glow: 8 });
             }
           }
         }
@@ -3745,7 +3745,7 @@ const S6 = {
         if (st.euler && !t.isEquilateral && t.eulerLineValid) {
           const lE = M.lineGeneralFromPoints(t.O, t.H);
           if (lE.valid) {
-            p.generalLine(lE.A, lE.B, lE.C, 'rgba(255,213,138,.82)', { w: 2.2, dash: [7, 5], glow: 6 });
+            p.generalLine(lE.A, lE.B, lE.C, themePick('rgba(255,213,138,.82)', 'rgba(180,83,9,.80)'), { w: 2.2, dash: [7, 5], glow: 6 });
           }
         }
         const arrowP = tourReveal(api, 0.0, 0.13);
@@ -3818,7 +3818,7 @@ const S6 = {
         if (showEuler) {
           const lE = M.lineGeneralFromPoints(t.O, t.H);
           if (lE.valid) {
-            p.generalLine(lE.A, lE.B, lE.C, 'rgba(255,213,138,.78)', { w: 2.2, dash: [7, 5], glow: 6 });
+            p.generalLine(lE.A, lE.B, lE.C, themePick('rgba(255,213,138,.78)', 'rgba(180,83,9,.80)'), { w: 2.2, dash: [7, 5], glow: 6 });
           }
         }
 

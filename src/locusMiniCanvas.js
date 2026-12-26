@@ -4,6 +4,8 @@
  * respecting `prefers-reduced-motion` and skipping hidden canvases.
  */
 
+import { isLightTheme } from './plotEngine.js';
+
 const TAU = Math.PI * 2;
 const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 
@@ -14,6 +16,15 @@ const MINI_COLORS = {
   4: { rgb: '255,213,138', hex: '#ffd58a' },  // Perpendicular bisector — warm gold
   5: { rgb: '255,156,134', hex: '#ff9c86' },  // Angle bisectors — coral
   6: { rgb: '224,163,74',  hex: '#e0a34a' },  // Parabola — warm amber
+};
+
+const MINI_COLORS_LIGHT = {
+  1: { rgb: '29,78,216',  hex: '#1D4ED8' },
+  2: { rgb: '109,40,217', hex: '#6D28D9' },
+  3: { rgb: '4,120,87',   hex: '#047857' },
+  4: { rgb: '180,83,9',   hex: '#B45309' },
+  5: { rgb: '194,65,12',  hex: '#C2410C' },
+  6: { rgb: '180,83,9',   hex: '#B45309' },
 };
 
 function normVec(v) {
@@ -40,18 +51,23 @@ function setupMini(canvas) {
   return { g, w, h };
 }
 
-function drawMiniBg(g, w, h, rgb) {
+function drawMiniBg(g, w, h, rgb, light) {
   const grd = g.createLinearGradient(0, 0, 0, h);
-  grd.addColorStop(0, '#0f0b07');
-  grd.addColorStop(1, '#050403');
+  if (light) {
+    grd.addColorStop(0, '#FFFDF8');
+    grd.addColorStop(1, '#F6F1E7');
+  } else {
+    grd.addColorStop(0, '#0f0b07');
+    grd.addColorStop(1, '#050403');
+  }
   g.fillStyle = grd;
   g.fillRect(0, 0, w, h);
   const rg = g.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.62);
-  rg.addColorStop(0, `rgba(${rgb},.16)`);
+  rg.addColorStop(0, `rgba(${rgb},${light ? '.08' : '.16'})`);
   rg.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = rg;
   g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(255,215,150,.14)';
+  g.fillStyle = light ? 'rgba(146,108,58,.22)' : 'rgba(255,215,150,.14)';
   for (let x = 14; x < w; x += 26) {
     for (let y = 14; y < h; y += 26) {
       g.beginPath();
@@ -62,9 +78,12 @@ function drawMiniBg(g, w, h, rgb) {
 }
 
 function drawMiniDot(g, x, y, r, color, ring = true) {
+  const light = isLightTheme();
   g.save();
-  g.shadowColor = color;
-  g.shadowBlur = 10;
+  if (!light) {
+    g.shadowColor = color;
+    g.shadowBlur = 10;
+  }
   g.beginPath();
   g.arc(x, y, r, 0, TAU);
   g.fillStyle = color;
@@ -72,18 +91,19 @@ function drawMiniDot(g, x, y, r, color, ring = true) {
   g.shadowBlur = 0;
   if (ring) {
     g.lineWidth = 1.6;
-    g.strokeStyle = 'rgba(255,255,255,.9)';
+    g.strokeStyle = light ? '#FFFDF8' : 'rgba(255,255,255,.9)';
     g.stroke();
   }
   g.restore();
 }
 
 function drawMiniLine(g, x1, y1, x2, y2, color, width, dash = [], glow = 0) {
+  const light = isLightTheme();
   g.save();
   g.strokeStyle = color;
   g.lineWidth = width;
   g.setLineDash(dash);
-  if (glow) {
+  if (glow && !light) {
     g.shadowColor = color;
     g.shadowBlur = glow;
   }
@@ -98,10 +118,16 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
   const s = setupMini(canvas);
   if (!s) return;
   const { g, w, h } = s;
-  const pal = MINI_COLORS[typeNo] || MINI_COLORS[1];
-  const gold = '#ffd58a';
-  const ref = 'rgba(246,231,204,.72)';
-  drawMiniBg(g, w, h, pal.rgb);
+  const light = isLightTheme();
+  const palMap = light ? MINI_COLORS_LIGHT : MINI_COLORS;
+  const pal = palMap[typeNo] || palMap[1];
+  const gold = light ? '#B45309' : '#ffd58a';
+  const goldDash = light ? 'rgba(180,83,9,.78)' : 'rgba(255,213,138,.9)';
+  const ref = light ? 'rgba(38,28,18,.62)' : 'rgba(246,231,204,.72)';
+  const ink = light ? '#261C12' : '#f6e7cc';
+  const anchorDot = light ? '#261C12' : '#fff1d6';
+  const dirBlue = light ? 'rgba(29,78,216,.80)' : 'rgba(156,201,255,.85)';
+  drawMiniBg(g, w, h, pal.rgb, light);
 
   const cx = w * 0.5;
   const cy = h * 0.5;
@@ -118,17 +144,19 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     g.fill();
     g.strokeStyle = pal.hex;
     g.lineWidth = 2.4;
-    g.shadowColor = pal.hex;
-    g.shadowBlur = 12;
+    if (!light) {
+      g.shadowColor = pal.hex;
+      g.shadowBlur = 12;
+    }
     g.stroke();
     g.restore();
     const th = -0.8 + Math.sin(t * 0.95) * 1.0;
     const P = { x: A.x + R * Math.cos(th), y: A.y + R * Math.sin(th) };
-    drawMiniLine(g, A.x, A.y, P.x, P.y, 'rgba(255,213,138,.9)', 1.7, [4, 4]);
-    drawMiniDot(g, A.x, A.y, 4.2, '#fff1d6');
+    drawMiniLine(g, A.x, A.y, P.x, P.y, goldDash, 1.7, [4, 4]);
+    drawMiniDot(g, A.x, A.y, 4.2, anchorDot);
     drawMiniDot(g, P.x, P.y, 5.2, pal.hex);
     g.font = `700 10.5px ${MONO}`;
-    g.fillStyle = '#f6e7cc';
+    g.fillStyle = ink;
     g.fillText('A', A.x - 14, A.y + 4);
     g.fillStyle = pal.hex;
     g.fillText('P', P.x + 8, P.y - 6);
@@ -144,7 +172,7 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     drawMiniLine(g, -half, d, half, d, pal.hex, 2.4, [], 10);
     const px = Math.sin(t * 1.1) * half * 0.56;
     const branch = Math.cos(t * 0.45) >= 0 ? -d : d;
-    drawMiniLine(g, px, branch, px, 0, 'rgba(255,213,138,.9)', 1.6, [4, 4]);
+    drawMiniLine(g, px, branch, px, 0, goldDash, 1.6, [4, 4]);
     const sgn = branch < 0 ? -1 : 1;
     g.strokeStyle = gold;
     g.lineWidth = 1.4;
@@ -162,8 +190,8 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     drawMiniLine(g, -half, d, half, d, ref, 1.8);
     drawMiniLine(g, -half, 0, half, 0, pal.hex, 2.6, [], 12);
     const px = Math.sin(t * 0.9 + 0.4) * half * 0.52;
-    drawMiniLine(g, px, 0, px, -d, 'rgba(255,213,138,.88)', 1.5, [3, 3]);
-    drawMiniLine(g, px, 0, px, d, 'rgba(255,213,138,.88)', 1.5, [3, 3]);
+    drawMiniLine(g, px, 0, px, -d, goldDash, 1.5, [3, 3]);
+    drawMiniLine(g, px, 0, px, d, goldDash, 1.5, [3, 3]);
     drawMiniDot(g, px, 0, 5.2, pal.hex);
     g.restore();
   } else if (typeNo === 4) {
@@ -177,14 +205,14 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     drawMiniLine(g, M.x - nx * h * 0.58, M.y - ny * h * 0.58, M.x + nx * h * 0.58, M.y + ny * h * 0.58, pal.hex, 2.5, [], 12);
     const tt = Math.sin(t * 0.95) * h * 0.28;
     const P = { x: M.x + nx * tt, y: M.y + ny * tt };
-    drawMiniLine(g, P.x, P.y, A.x, A.y, 'rgba(255,213,138,.85)', 1.5, [4, 3]);
-    drawMiniLine(g, P.x, P.y, B.x, B.y, 'rgba(255,213,138,.85)', 1.5, [4, 3]);
-    drawMiniDot(g, M.x, M.y, 2.8, '#f6e7cc', false);
-    drawMiniDot(g, A.x, A.y, 4.4, '#fff1d6');
-    drawMiniDot(g, B.x, B.y, 4.4, '#fff1d6');
+    drawMiniLine(g, P.x, P.y, A.x, A.y, goldDash, 1.5, [4, 3]);
+    drawMiniLine(g, P.x, P.y, B.x, B.y, goldDash, 1.5, [4, 3]);
+    drawMiniDot(g, M.x, M.y, 2.8, ink, false);
+    drawMiniDot(g, A.x, A.y, 4.4, anchorDot);
+    drawMiniDot(g, B.x, B.y, 4.4, anchorDot);
     drawMiniDot(g, P.x, P.y, 5.2, pal.hex);
     g.font = `700 10.5px ${MONO}`;
-    g.fillStyle = '#f6e7cc';
+    g.fillStyle = ink;
     g.fillText('A', A.x - 14, A.y + 4);
     g.fillText('B', B.x + 7, B.y - 4);
     g.fillStyle = pal.hex;
@@ -203,7 +231,7 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     const dir = Math.sin(t * 0.7) >= 0 ? b1 : b2;
     const tt = Math.sin(t * 1.25) * h * 0.36;
     const P = { x: cx + dir.x * tt, y: cy + dir.y * tt };
-    drawMiniDot(g, cx, cy, 3.8, '#fff1d6');
+    drawMiniDot(g, cx, cy, 3.8, anchorDot);
     drawMiniDot(g, P.x, P.y, 5.2, pal.hex);
     g.font = `700 10.5px ${MONO}`;
     g.fillStyle = pal.hex;
@@ -218,8 +246,10 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     g.save();
     g.strokeStyle = pal.hex;
     g.lineWidth = 2.5;
-    g.shadowColor = pal.hex;
-    g.shadowBlur = 11;
+    if (!light) {
+      g.shadowColor = pal.hex;
+      g.shadowBlur = 11;
+    }
     g.beginPath();
     const span = w * 0.36;
     for (let dx = -span; dx <= span; dx += 2) {
@@ -230,11 +260,11 @@ export function drawMiniLocus(typeNo, canvas, time = 0.5) {
     }
     g.stroke();
     g.restore();
-    drawMiniLine(g, w * 0.08, ly, w * 0.92, ly, 'rgba(156,201,255,.85)', 1.7, [6, 4]);
+    drawMiniLine(g, w * 0.08, ly, w * 0.92, ly, dirBlue, 1.7, [6, 4]);
     const px = vx + Math.sin(t * 0.9) * w * 0.24;
     const py = fn(px);
-    drawMiniLine(g, px, py, A.x, A.y, 'rgba(255,213,138,.88)', 1.5, [4, 3]);
-    drawMiniLine(g, px, py, px, ly, 'rgba(156,201,255,.88)', 1.5, [4, 3]);
+    drawMiniLine(g, px, py, A.x, A.y, goldDash, 1.5, [4, 3]);
+    drawMiniLine(g, px, py, px, ly, dirBlue, 1.5, [4, 3]);
     drawMiniDot(g, A.x, A.y, 4.4, gold);
     drawMiniDot(g, px, py, 5.2, pal.hex);
     g.font = `700 10.5px ${MONO}`;

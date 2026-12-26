@@ -11,8 +11,49 @@ export const QUESTION_FIGURE_IDS = [
   "t5-2019-p1-q17"
 ];
 
-export function renderQuestionFigure(figureId, lang = 'zh') {
+const DARK_FIG = {
+  blue: '#9cc9ff',
+  ink: '#f6e7cc',
+  cream: '#fff1d6',
+  gold: '#ffd58a',
+  amber: '#e0a34a',
+  green: '#8ce2b0',
+  pink: '#ff9c86',
+  dim: '#b9a88c',
+  mid: '#dfcfb4',
+  axis: 'rgba(255,220,165,.35)',
+  dotStroke: '#fff',
+  focusStroke: '#080c17',
+  fillGold: 'rgba(255,213,138,.05)',
+  fillBlueSm: 'rgba(156,201,255,.06)',
+  fillBlue: 'rgba(156,201,255,.08)',
+  fillGreen: 'rgba(140,226,176,.07)',
+  fillPink: 'rgba(244,114,182,.06)',
+};
+
+const LIGHT_FIG = {
+  blue: '#1D4ED8',
+  ink: '#261C12',
+  cream: '#1B130B',
+  gold: '#B45309',
+  amber: '#B45309',
+  green: '#047857',
+  pink: '#C2410C',
+  dim: '#6B5B47',
+  mid: '#4B3C2B',
+  axis: 'rgba(92,64,34,.48)',
+  dotStroke: '#FFFDF8',
+  focusStroke: '#FFFDF8',
+  fillGold: 'rgba(180,83,9,.08)',
+  fillBlueSm: 'rgba(29,78,216,.07)',
+  fillBlue: 'rgba(29,78,216,.08)',
+  fillGreen: 'rgba(4,120,87,.09)',
+  fillPink: 'rgba(194,65,12,.08)',
+};
+
+export function renderQuestionFigure(figureId, lang = 'zh', theme = 'dark') {
   const en = lang === 'en';
+  const f = theme === 'light' ? LIGHT_FIG : DARK_FIG;
   const caption = en
     ? 'Schematic diagram (self-drawn, not to scale)'
     : '示意圖（自繪，非按比例）';
@@ -29,21 +70,21 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
       svg: `<svg viewBox="0 0 360 280" role="img" aria-label="${aria}">
         <defs><clipPath id="fig-chord"><rect x="30" y="24" width="300" height="232" rx="10"/></clipPath></defs>
         <g clip-path="url(#fig-chord)">
-          <circle cx="180" cy="144" r="106" fill="rgba(255,213,138,.05)" stroke="#9cc9ff" stroke-width="2.2"/>
-          <line x1="248" y1="62" x2="155" y2="246" stroke="#f6e7cc" stroke-width="2.2"/>
-          <line x1="74" y1="91" x2="286" y2="197" stroke="#ffd58a" stroke-width="2.6" stroke-dasharray="6 4"/>
-          <path d="M202 144 l11 5.5 l-5.5 11" fill="none" stroke="#ffd58a" stroke-width="1.8"/>
-          <circle cx="180" cy="144" r="4.8" fill="#8ce2b0"/>
-          <circle cx="202" cy="155" r="3.4" fill="#fff1d6"/>
-          <circle cx="248" cy="62" r="4.5" fill="#9cc9ff"/>
-          <circle cx="155" cy="246" r="4.5" fill="#9cc9ff"/>
+          <circle cx="180" cy="144" r="106" fill="${f.fillGold}" stroke="${f.blue}" stroke-width="2.2"/>
+          <line x1="248" y1="62" x2="155" y2="246" stroke="${f.ink}" stroke-width="2.2"/>
+          <line x1="74" y1="91" x2="286" y2="197" stroke="${f.gold}" stroke-width="2.6" stroke-dasharray="6 4"/>
+          <path d="M202 144 l11 5.5 l-5.5 11" fill="none" stroke="${f.gold}" stroke-width="1.8"/>
+          <circle cx="180" cy="144" r="4.8" fill="${f.green}"/>
+          <circle cx="202" cy="155" r="3.4" fill="${f.cream}"/>
+          <circle cx="248" cy="62" r="4.5" fill="${f.blue}"/>
+          <circle cx="155" cy="246" r="4.5" fill="${f.blue}"/>
         </g>
-        <text x="172" y="136" fill="#8ce2b0" font-size="12" font-weight="700" text-anchor="end">G(3, 2)</text>
-        <text x="256" y="56" fill="#fff1d6" font-size="12" font-weight="700">A</text>
-        <text x="139" y="261" fill="#fff1d6" font-size="12" font-weight="700">B</text>
-        <text x="210" y="172" fill="#dfcfb4" font-size="11">M</text>
-        <text x="252" y="220" fill="#ffd58a" font-size="12" font-weight="700" text-anchor="middle">x + 2y + k = 0</text>
-        <text x="180" y="16" fill="#b9a88c" font-size="11" text-anchor="middle">${note}</text>
+        <text x="172" y="136" fill="${f.green}" font-size="12" font-weight="700" text-anchor="end">G(3, 2)</text>
+        <text x="256" y="56" fill="${f.cream}" font-size="12" font-weight="700">A</text>
+        <text x="139" y="261" fill="${f.cream}" font-size="12" font-weight="700">B</text>
+        <text x="210" y="172" fill="${f.mid}" font-size="11">M</text>
+        <text x="252" y="220" fill="${f.gold}" font-size="12" font-weight="700" text-anchor="middle">x + 2y + k = 0</text>
+        <text x="180" y="16" fill="${f.dim}" font-size="11" text-anchor="middle">${note}</text>
       </svg>`,
     };
   }
@@ -57,24 +98,24 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
       caption,
       svg: `<svg viewBox="0 0 380 250" role="img" aria-label="${aria}">
         <defs><clipPath id="fig-par"><rect x="24" y="20" width="332" height="210" rx="8"/></clipPath></defs>
-        <line x1="24" y1="136" x2="356" y2="136" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <line x1="100" y1="234" x2="100" y2="20" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <text x="356" y="129" fill="#b9a88c" font-size="12" font-style="italic" text-anchor="end">x</text>
-        <text x="108" y="30" fill="#b9a88c" font-size="12" font-style="italic">y</text>
-        <text x="92" y="150" fill="#b9a88c" font-size="11" text-anchor="end">O</text>
+        <line x1="24" y1="136" x2="356" y2="136" stroke="${f.axis}" stroke-width="1.2"/>
+        <line x1="100" y1="234" x2="100" y2="20" stroke="${f.axis}" stroke-width="1.2"/>
+        <text x="356" y="129" fill="${f.dim}" font-size="12" font-style="italic" text-anchor="end">x</text>
+        <text x="108" y="30" fill="${f.dim}" font-size="12" font-style="italic">y</text>
+        <text x="92" y="150" fill="${f.dim}" font-size="11" text-anchor="end">O</text>
         <g clip-path="url(#fig-par)">
-          <line x1="20" y1="184" x2="358" y2="62" stroke="#f6e7cc" stroke-width="2" opacity=".82"/>
-          <line x1="20" y1="230" x2="358" y2="108" stroke="#f6e7cc" stroke-width="2" opacity=".82"/>
-          <line x1="20" y1="207" x2="358" y2="85" stroke="#8ce2b0" stroke-width="2.8"/>
-          <circle cx="220" cy="136" r="38" fill="rgba(156,201,255,.08)" stroke="#9cc9ff" stroke-width="2.2"/>
-          <circle cx="220" cy="136" r="4.5" fill="#9cc9ff"/>
+          <line x1="20" y1="184" x2="358" y2="62" stroke="${f.ink}" stroke-width="2" opacity=".82"/>
+          <line x1="20" y1="230" x2="358" y2="108" stroke="${f.ink}" stroke-width="2" opacity=".82"/>
+          <line x1="20" y1="207" x2="358" y2="85" stroke="${f.green}" stroke-width="2.8"/>
+          <circle cx="220" cy="136" r="38" fill="${f.fillBlue}" stroke="${f.blue}" stroke-width="2.2"/>
+          <circle cx="220" cy="136" r="4.5" fill="${f.blue}"/>
         </g>
-        <text x="326" y="66" fill="#fff1d6" font-size="12" font-weight="700">L</text>
-        <text x="326" y="96" fill="#8ce2b0" font-size="12" font-weight="700">Γ</text>
-        <text x="326" y="128" fill="#fff1d6" font-size="12" font-weight="700">ℓ</text>
-        <text x="228" y="128" fill="#9cc9ff" font-size="12" font-weight="700">Q(6, 0)</text>
-        <text x="228" y="164" fill="#9cc9ff" font-size="11">C</text>
-        <text x="36" y="34" fill="#b9a88c" font-size="11">${note}</text>
+        <text x="326" y="66" fill="${f.cream}" font-size="12" font-weight="700">L</text>
+        <text x="326" y="96" fill="${f.green}" font-size="12" font-weight="700">Γ</text>
+        <text x="326" y="128" fill="${f.cream}" font-size="12" font-weight="700">ℓ</text>
+        <text x="228" y="128" fill="${f.blue}" font-size="12" font-weight="700">Q(6, 0)</text>
+        <text x="228" y="164" fill="${f.blue}" font-size="11">C</text>
+        <text x="36" y="34" fill="${f.dim}" font-size="11">${note}</text>
       </svg>`,
     };
   }
@@ -91,24 +132,24 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
       svg: `<svg viewBox="0 0 360 264" role="img" aria-label="${aria}">
         <defs><clipPath id="fig-ohk"><rect x="24" y="14" width="312" height="236" rx="8"/></clipPath></defs>
         <g clip-path="url(#fig-ohk)">
-          <circle cx="170" cy="130" r="102" fill="rgba(156,201,255,.06)" stroke="#9cc9ff" stroke-width="2.2"/>
-          <line x1="232" y1="48" x2="108" y2="212" stroke="#ffd58a" stroke-width="2.8"/>
-          <path d="M108 60 L120 60 L120 48" fill="none" stroke="#8ce2b0" stroke-width="1.6"/>
-          <circle cx="170" cy="130" r="4" fill="#9cc9ff"/>
-          <circle cx="108" cy="48" r="4.5" fill="#fff1d6"/>
-          <circle cx="232" cy="48" r="4.5" fill="#fff1d6"/>
-          <circle cx="108" cy="212" r="4.5" fill="#fff1d6"/>
+          <circle cx="170" cy="130" r="102" fill="${f.fillBlueSm}" stroke="${f.blue}" stroke-width="2.2"/>
+          <line x1="232" y1="48" x2="108" y2="212" stroke="${f.gold}" stroke-width="2.8"/>
+          <path d="M108 60 L120 60 L120 48" fill="none" stroke="${f.green}" stroke-width="1.6"/>
+          <circle cx="170" cy="130" r="4" fill="${f.blue}"/>
+          <circle cx="108" cy="48" r="4.5" fill="${f.cream}"/>
+          <circle cx="232" cy="48" r="4.5" fill="${f.cream}"/>
+          <circle cx="108" cy="212" r="4.5" fill="${f.cream}"/>
         </g>
-        <line x1="40" y1="48" x2="334" y2="48" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <line x1="108" y1="248" x2="108" y2="20" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <text x="336" y="42" fill="#b9a88c" font-size="12" font-style="italic" text-anchor="end">x</text>
-        <text x="116" y="30" fill="#b9a88c" font-size="12" font-style="italic">y</text>
-        <text x="90" y="64" fill="#fff1d6" font-size="12" font-weight="700">O</text>
-        <text x="240" y="42" fill="#fff1d6" font-size="12" font-weight="700">H(6, 0)</text>
-        <text x="118" y="226" fill="#fff1d6" font-size="12" font-weight="700">K(0, −8)</text>
-        <text x="178" y="124" fill="#9cc9ff" font-size="12" font-weight="700">C</text>
-        <text x="206" y="156" fill="#ffd58a" font-size="12" font-weight="700">Γ: 4x − 3y − 24 = 0</text>
-        <text x="180" y="256" fill="#b9a88c" font-size="11" text-anchor="middle">${note}</text>
+        <line x1="40" y1="48" x2="334" y2="48" stroke="${f.axis}" stroke-width="1.2"/>
+        <line x1="108" y1="248" x2="108" y2="20" stroke="${f.axis}" stroke-width="1.2"/>
+        <text x="336" y="42" fill="${f.dim}" font-size="12" font-style="italic" text-anchor="end">x</text>
+        <text x="116" y="30" fill="${f.dim}" font-size="12" font-style="italic">y</text>
+        <text x="90" y="64" fill="${f.cream}" font-size="12" font-weight="700">O</text>
+        <text x="240" y="42" fill="${f.cream}" font-size="12" font-weight="700">H(6, 0)</text>
+        <text x="118" y="226" fill="${f.cream}" font-size="12" font-weight="700">K(0, −8)</text>
+        <text x="178" y="124" fill="${f.blue}" font-size="12" font-weight="700">C</text>
+        <text x="206" y="156" fill="${f.gold}" font-size="12" font-weight="700">Γ: 4x − 3y − 24 = 0</text>
+        <text x="180" y="256" fill="${f.dim}" font-size="11" text-anchor="middle">${note}</text>
       </svg>`,
     };
   }
@@ -124,27 +165,27 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
       caption,
       svg: `<svg viewBox="0 0 380 256" role="img" aria-label="${aria}">
         <defs><clipPath id="fig-onqr"><rect x="26" y="18" width="328" height="222" rx="8"/></clipPath></defs>
-        <line x1="56" y1="204" x2="352" y2="204" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <line x1="74" y1="238" x2="74" y2="26" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-        <text x="352" y="197" fill="#b9a88c" font-size="12" font-style="italic" text-anchor="end">x</text>
-        <text x="82" y="34" fill="#b9a88c" font-size="12" font-style="italic">y</text>
+        <line x1="56" y1="204" x2="352" y2="204" stroke="${f.axis}" stroke-width="1.2"/>
+        <line x1="74" y1="238" x2="74" y2="26" stroke="${f.axis}" stroke-width="1.2"/>
+        <text x="352" y="197" fill="${f.dim}" font-size="12" font-style="italic" text-anchor="end">x</text>
+        <text x="82" y="34" fill="${f.dim}" font-size="12" font-style="italic">y</text>
         <g clip-path="url(#fig-onqr)">
-          <polygon points="74,204 266,204 74,76" fill="rgba(140,226,176,.07)" stroke="#f6e7cc" stroke-width="2" stroke-linejoin="round"/>
-          <line x1="127" y1="204" x2="240" y2="34" stroke="#8ce2b0" stroke-width="2.6"/>
+          <polygon points="74,204 266,204 74,76" fill="${f.fillGreen}" stroke="${f.ink}" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="127" y1="204" x2="240" y2="34" stroke="${f.green}" stroke-width="2.6"/>
         </g>
-        <circle cx="74" cy="204" r="4.5" fill="#fff1d6"/>
-        <circle cx="266" cy="204" r="4.5" fill="#fff1d6"/>
-        <circle cx="74" cy="76" r="4.5" fill="#fff1d6"/>
-        <circle cx="170" cy="140" r="5" fill="#8ce2b0" stroke="#fff" stroke-width="1.4"/>
-        <circle cx="127" cy="204" r="4.5" fill="#8ce2b0" stroke="#fff" stroke-width="1.4"/>
-        <text x="60" y="222" fill="#fff1d6" font-size="12" font-weight="700">O</text>
-        <text x="262" y="224" fill="#fff1d6" font-size="12" font-weight="700">M(36, 0)</text>
-        <text x="82" y="70" fill="#fff1d6" font-size="12" font-weight="700">N(0, 24)</text>
-        <text x="179" y="136" fill="#8ce2b0" font-size="12" font-weight="700">Q(18, 12)</text>
-        <text x="112" y="224" fill="#8ce2b0" font-size="12" font-weight="700">R(10, 0)</text>
-        <text x="224" y="152" fill="#dfcfb4" font-size="12" font-weight="700">L</text>
-        <text x="224" y="74" fill="#8ce2b0" font-size="12.5" font-weight="700">Γ</text>
-        <text x="38" y="34" fill="#b9a88c" font-size="11">${note}</text>
+        <circle cx="74" cy="204" r="4.5" fill="${f.cream}"/>
+        <circle cx="266" cy="204" r="4.5" fill="${f.cream}"/>
+        <circle cx="74" cy="76" r="4.5" fill="${f.cream}"/>
+        <circle cx="170" cy="140" r="5" fill="${f.green}" stroke="${f.dotStroke}" stroke-width="1.4"/>
+        <circle cx="127" cy="204" r="4.5" fill="${f.green}" stroke="${f.dotStroke}" stroke-width="1.4"/>
+        <text x="60" y="222" fill="${f.cream}" font-size="12" font-weight="700">O</text>
+        <text x="262" y="224" fill="${f.cream}" font-size="12" font-weight="700">M(36, 0)</text>
+        <text x="82" y="70" fill="${f.cream}" font-size="12" font-weight="700">N(0, 24)</text>
+        <text x="179" y="136" fill="${f.green}" font-size="12" font-weight="700">Q(18, 12)</text>
+        <text x="112" y="224" fill="${f.green}" font-size="12" font-weight="700">R(10, 0)</text>
+        <text x="224" y="152" fill="${f.mid}" font-size="12" font-weight="700">L</text>
+        <text x="224" y="74" fill="${f.green}" font-size="12.5" font-weight="700">Γ</text>
+        <text x="38" y="34" fill="${f.dim}" font-size="11">${note}</text>
       </svg>`,
     };
   }
@@ -161,26 +202,26 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
       svg: `<svg viewBox="0 0 380 258" role="img" aria-label="${aria}">
         <defs><clipPath id="fig-ohk17"><rect x="14" y="12" width="352" height="234" rx="8"/></clipPath></defs>
         <g clip-path="url(#fig-ohk17)">
-          <polygon points="69,218 300,218 217,24" fill="rgba(244,114,182,.06)" stroke="#f6e7cc" stroke-width="2" stroke-linejoin="round"/>
-          <line x1="217" y1="24" x2="192" y2="218" stroke="#ff9c86" stroke-width="2.6"/>
-          <line x1="201" y1="154" x2="148.4" y2="113.9" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
-          <path d="M153.9 106.7 L161.1 112.2 L155.6 119.4" fill="none" stroke="#ffd58a" stroke-width="1.6"/>
-          <line x1="201" y1="154" x2="201" y2="218" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
-          <path d="M201 208 L211 208 L211 218" fill="none" stroke="#ffd58a" stroke-width="1.6"/>
+          <polygon points="69,218 300,218 217,24" fill="${f.fillPink}" stroke="${f.ink}" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="217" y1="24" x2="192" y2="218" stroke="${f.pink}" stroke-width="2.6"/>
+          <line x1="201" y1="154" x2="148.4" y2="113.9" stroke="${f.gold}" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <path d="M153.9 106.7 L161.1 112.2 L155.6 119.4" fill="none" stroke="${f.gold}" stroke-width="1.6"/>
+          <line x1="201" y1="154" x2="201" y2="218" stroke="${f.gold}" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <path d="M201 208 L211 208 L211 218" fill="none" stroke="${f.gold}" stroke-width="1.6"/>
         </g>
-        <circle cx="69" cy="218" r="4.5" fill="#fff1d6"/>
-        <circle cx="300" cy="218" r="4.5" fill="#fff1d6"/>
-        <circle cx="217" cy="24" r="4.5" fill="#fff1d6"/>
-        <circle cx="201" cy="154" r="5" fill="#ff9c86" stroke="#fff" stroke-width="1.4"/>
-        <circle cx="192" cy="218" r="3" fill="#ff9c86"/>
-        <text x="54" y="236" fill="#fff1d6" font-size="12" font-weight="700">O(0, 0)</text>
-        <text x="292" y="236" fill="#fff1d6" font-size="12" font-weight="700">K(14, 0)</text>
-        <text x="206" y="18" fill="#fff1d6" font-size="12" font-weight="700">H(9, 12)</text>
-        <text x="210" y="152" fill="#ff9c86" font-size="12" font-weight="700">I(8, 4)</text>
-        <text x="212" y="190" fill="#ffd58a" font-size="11">r = 4</text>
-        <text x="160" y="146" fill="#ffd58a" font-size="11">r = 4</text>
-        <text x="34" y="34" fill="#ff9c86" font-size="12.5" font-weight="700">Γ: 8x − y − 60 = 0</text>
-        <text x="34" y="52" fill="#b9a88c" font-size="11">${note}</text>
+        <circle cx="69" cy="218" r="4.5" fill="${f.cream}"/>
+        <circle cx="300" cy="218" r="4.5" fill="${f.cream}"/>
+        <circle cx="217" cy="24" r="4.5" fill="${f.cream}"/>
+        <circle cx="201" cy="154" r="5" fill="${f.pink}" stroke="${f.dotStroke}" stroke-width="1.4"/>
+        <circle cx="192" cy="218" r="3" fill="${f.pink}"/>
+        <text x="54" y="236" fill="${f.cream}" font-size="12" font-weight="700">O(0, 0)</text>
+        <text x="292" y="236" fill="${f.cream}" font-size="12" font-weight="700">K(14, 0)</text>
+        <text x="206" y="18" fill="${f.cream}" font-size="12" font-weight="700">H(9, 12)</text>
+        <text x="210" y="152" fill="${f.pink}" font-size="12" font-weight="700">I(8, 4)</text>
+        <text x="212" y="190" fill="${f.gold}" font-size="11">r = 4</text>
+        <text x="160" y="146" fill="${f.gold}" font-size="11">r = 4</text>
+        <text x="34" y="34" fill="${f.pink}" font-size="12.5" font-weight="700">Γ: 8x − y − 60 = 0</text>
+        <text x="34" y="52" fill="${f.dim}" font-size="11">${note}</text>
       </svg>`,
     };
   }
@@ -193,32 +234,32 @@ export function renderQuestionFigure(figureId, lang = 'zh') {
     caption,
     svg: `<svg viewBox="0 0 380 244" role="img" aria-label="${aria}">
       <defs><clipPath id="fig-parab"><rect x="34" y="18" width="336" height="212" rx="8"/></clipPath></defs>
-      <line x1="36" y1="194" x2="366" y2="194" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-      <line x1="72" y1="228" x2="72" y2="24" stroke="rgba(255,220,165,.35)" stroke-width="1.2"/>
-      <text x="364" y="188" fill="#b9a88c" font-size="12" font-style="italic" text-anchor="end">x</text>
-      <text x="80" y="32" fill="#b9a88c" font-size="12" font-style="italic">y</text>
-      <text x="64" y="207" fill="#b9a88c" font-size="11" text-anchor="end">O</text>
+      <line x1="36" y1="194" x2="366" y2="194" stroke="${f.axis}" stroke-width="1.2"/>
+      <line x1="72" y1="228" x2="72" y2="24" stroke="${f.axis}" stroke-width="1.2"/>
+      <text x="364" y="188" fill="${f.dim}" font-size="12" font-style="italic" text-anchor="end">x</text>
+      <text x="80" y="32" fill="${f.dim}" font-size="12" font-style="italic">y</text>
+      <text x="64" y="207" fill="${f.dim}" font-size="11" text-anchor="end">O</text>
       <g clip-path="url(#fig-parab)">
-        <path d="M72 42 Q208 312 344 42" fill="none" stroke="#e0a34a" stroke-width="3" stroke-linecap="round"/>
-        <line x1="38" y1="211" x2="368" y2="211" stroke="#9cc9ff" stroke-width="2"/>
-        <line x1="72" y1="42" x2="208" y2="144" stroke="#f6e7cc" stroke-width="2"/>
-        <line x1="72" y1="211" x2="153.6" y2="103.2" stroke="#ffd58a" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <path d="M72 42 Q208 312 344 42" fill="none" stroke="${f.amber}" stroke-width="3" stroke-linecap="round"/>
+        <line x1="38" y1="211" x2="368" y2="211" stroke="${f.blue}" stroke-width="2"/>
+        <line x1="72" y1="42" x2="208" y2="144" stroke="${f.ink}" stroke-width="2"/>
+        <line x1="72" y1="211" x2="153.6" y2="103.2" stroke="${f.gold}" stroke-width="1.8" stroke-dasharray="5 4"/>
       </g>
-      <path d="M153.6 103.2 l10.5 -1.6 l-3.8 9.8" fill="none" stroke="#ffd58a" stroke-width="1.6"/>
-      <line x1="268" y1="152" x2="208" y2="144" stroke="#ffd58a" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <line x1="268" y1="152" x2="268" y2="211" stroke="#9cc9ff" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <circle cx="208" cy="144" r="5" fill="#ffd58a" stroke="#080c17" stroke-width="1.4"/>
-      <circle cx="208" cy="177" r="3" fill="#f6e7cc"/>
-      <circle cx="72" cy="42" r="4.5" fill="#fff1d6"/>
-      <circle cx="72" cy="211" r="4.5" fill="#9cc9ff"/>
-      <circle cx="268" cy="152" r="4.5" fill="#e0a34a" stroke="#fff" stroke-width="1.4"/>
-      <text x="80" y="38" fill="#fff1d6" font-size="12" font-weight="700">B(0, 9)</text>
-      <text x="216" y="136" fill="#ffd58a" font-size="12" font-weight="700">A(8, 3)</text>
-      <text x="80" y="224" fill="#9cc9ff" font-size="12" font-weight="700">C(0, −1)</text>
-      <text x="216" y="191" fill="#dfcfb4" font-size="11">V(8, 1)</text>
-      <text x="281" y="159" fill="#e0a34a" font-size="12" font-weight="700">P</text>
-      <text x="304" y="205" fill="#9cc9ff" font-size="12" font-weight="700">L: y = −1</text>
-      <text x="108" y="162" fill="#ffd58a" font-size="12" font-weight="700">8</text>
+      <path d="M153.6 103.2 l10.5 -1.6 l-3.8 9.8" fill="none" stroke="${f.gold}" stroke-width="1.6"/>
+      <line x1="268" y1="152" x2="208" y2="144" stroke="${f.gold}" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <line x1="268" y1="152" x2="268" y2="211" stroke="${f.blue}" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <circle cx="208" cy="144" r="5" fill="${f.gold}" stroke="${f.focusStroke}" stroke-width="1.4"/>
+      <circle cx="208" cy="177" r="3" fill="${f.ink}"/>
+      <circle cx="72" cy="42" r="4.5" fill="${f.cream}"/>
+      <circle cx="72" cy="211" r="4.5" fill="${f.blue}"/>
+      <circle cx="268" cy="152" r="4.5" fill="${f.amber}" stroke="${f.dotStroke}" stroke-width="1.4"/>
+      <text x="80" y="38" fill="${f.cream}" font-size="12" font-weight="700">B(0, 9)</text>
+      <text x="216" y="136" fill="${f.gold}" font-size="12" font-weight="700">A(8, 3)</text>
+      <text x="80" y="224" fill="${f.blue}" font-size="12" font-weight="700">C(0, −1)</text>
+      <text x="216" y="191" fill="${f.mid}" font-size="11">V(8, 1)</text>
+      <text x="281" y="159" fill="${f.amber}" font-size="12" font-weight="700">P</text>
+      <text x="304" y="205" fill="${f.blue}" font-size="12" font-weight="700">L: y = −1</text>
+      <text x="108" y="162" fill="${f.gold}" font-size="12" font-weight="700">8</text>
     </svg>`,
   };
 }

@@ -8,7 +8,7 @@
  *
  * Strictly zero-DOM helpers exported cleanly for Layer-1 Node tests.
  */
-import { PAL } from './plotEngine.js';
+import { PAL, isLightTheme, themePick } from './plotEngine.js';
 import { parseMathRuns } from './mathEngine.js';
 
 function smoothstep(u) {
@@ -1537,8 +1537,8 @@ export class TutorController {
         c.save();
         c.globalAlpha = g.alpha * 0.42;
         const grad = c.createRadialGradient(g.x, g.y - birdSize * 0.48, 2, g.x, g.y - birdSize * 0.48, birdSize * 0.42);
-        grad.addColorStop(0, 'rgba(255, 213, 138, 0.72)');
-        grad.addColorStop(1, 'rgba(255, 213, 138, 0)');
+        grad.addColorStop(0, themePick('rgba(255, 213, 138, 0.72)', 'rgba(180, 83, 9, 0.36)'));
+        grad.addColorStop(1, themePick('rgba(255, 213, 138, 0)', 'rgba(180, 83, 9, 0)'));
         c.fillStyle = grad;
         c.beginPath();
         c.arc(g.x, g.y - birdSize * 0.48, birdSize * 0.42, 0, Math.PI * 2);
@@ -1563,7 +1563,7 @@ export class TutorController {
     // Subtle dashed grab halo while manually dragging Darwin Bird
     if (this.dragging) {
       c.save();
-      c.strokeStyle = 'rgba(255, 213, 138, 0.80)';
+      c.strokeStyle = themePick('rgba(255, 213, 138, 0.80)', 'rgba(180, 83, 9, 0.68)');
       c.lineWidth = 1.6;
       c.setLineDash([4, 4]);
       c.beginPath();
@@ -1582,8 +1582,13 @@ export class TutorController {
         const originX = sx + facing * birdSize * 0.26;
         const originY = byAnchor - birdSize * 0.46;
         const grad = c.createLinearGradient(originX, originY, screenTarget.x, screenTarget.y);
-        grad.addColorStop(0, effMood === 'warn' ? 'rgba(255,156,134,.55)' : 'rgba(255,213,138,.52)');
-        grad.addColorStop(1, 'rgba(255,213,138,.08)');
+        grad.addColorStop(
+          0,
+          effMood === 'warn'
+            ? themePick('rgba(255,156,134,.55)', 'rgba(194,65,12,.58)')
+            : themePick('rgba(255,213,138,.52)', 'rgba(180,83,9,.52)')
+        );
+        grad.addColorStop(1, themePick('rgba(255,213,138,.08)', 'rgba(180,83,9,.08)'));
         c.strokeStyle = grad;
         c.lineWidth = 1.5;
         c.globalAlpha = 0.46 * totalAlpha * env.weight;
@@ -1597,8 +1602,10 @@ export class TutorController {
       c.globalAlpha = 0.72 * totalAlpha * env.weight;
       c.strokeStyle = pointerCol;
       c.lineWidth = 2;
-      c.shadowColor = pointerCol;
-      c.shadowBlur = 10;
+      if (!isLightTheme()) {
+        c.shadowColor = pointerCol;
+        c.shadowBlur = 10;
+      }
       c.beginPath();
       c.arc(screenTarget.x, screenTarget.y, pulseR, 0, Math.PI * 2);
       c.stroke();
@@ -1610,20 +1617,20 @@ export class TutorController {
     c.globalAlpha = totalAlpha;
     c.translate(sx, byAnchor);
 
-    // Ambient warm-gold aura (or warm-coral rim aura so dark warn bird pops crisply on #050403)
+    // Ambient warm-gold aura (or soft warm-coral rim aura on warn)
     const auraR = birdSize * 0.62;
     const aura = c.createRadialGradient(0, -birdSize * 0.48, birdSize * 0.08, 0, -birdSize * 0.48, auraR);
     if (effMood === 'warn') {
-      aura.addColorStop(0, 'rgba(255, 156, 134, 0.34)');
-      aura.addColorStop(0.6, 'rgba(255, 156, 134, 0.14)');
-      aura.addColorStop(1, 'rgba(255, 156, 134, 0)');
+      aura.addColorStop(0, themePick('rgba(255, 156, 134, 0.34)', 'rgba(194, 65, 12, 0.16)'));
+      aura.addColorStop(0.6, themePick('rgba(255, 156, 134, 0.14)', 'rgba(194, 65, 12, 0.07)'));
+      aura.addColorStop(1, themePick('rgba(255, 156, 134, 0)', 'rgba(194, 65, 12, 0)'));
     } else if (effMood === 'eureka') {
-      aura.addColorStop(0, 'rgba(255, 213, 138, 0.36)');
-      aura.addColorStop(0.6, 'rgba(255, 200, 120, 0.12)');
-      aura.addColorStop(1, 'rgba(255, 200, 120, 0)');
+      aura.addColorStop(0, themePick('rgba(255, 213, 138, 0.36)', 'rgba(180, 83, 9, 0.18)'));
+      aura.addColorStop(0.6, themePick('rgba(255, 200, 120, 0.12)', 'rgba(180, 83, 9, 0.07)'));
+      aura.addColorStop(1, themePick('rgba(255, 200, 120, 0)', 'rgba(180, 83, 9, 0)'));
     } else {
-      aura.addColorStop(0, 'rgba(255, 213, 138, 0.22)');
-      aura.addColorStop(1, 'rgba(255, 205, 120, 0)');
+      aura.addColorStop(0, themePick('rgba(255, 213, 138, 0.22)', 'rgba(180, 83, 9, 0.14)'));
+      aura.addColorStop(1, themePick('rgba(255, 205, 120, 0)', 'rgba(180, 83, 9, 0)'));
     }
     c.fillStyle = aura;
     c.beginPath();
@@ -1636,19 +1643,24 @@ export class TutorController {
     c.scale(motion.scaleX * flipX, motion.scaleY);
 
     if (spriteReady) {
-      c.shadowColor = effMood === 'warn' ? 'rgba(255, 156, 134, 0.55)' : 'rgba(255, 205, 120, 0.38)';
-      c.shadowBlur = effMood === 'warn' ? 14 : 10;
+      if (isLightTheme()) {
+        c.shadowColor = 'rgba(38, 28, 18, 0.18)';
+        c.shadowBlur = 6;
+      } else {
+        c.shadowColor = effMood === 'warn' ? 'rgba(255, 156, 134, 0.55)' : 'rgba(255, 205, 120, 0.38)';
+        c.shadowBlur = effMood === 'warn' ? 14 : 10;
+      }
       c.drawImage(spriteImg, -birdSize * 0.5, -birdSize, birdSize, birdSize);
     } else {
       // Lightweight warm-gold vector fallback bird while WebP decodes
-      c.strokeStyle = effMood === 'warn' ? PAL.pink : '#ffe7bd';
-      c.fillStyle = 'rgba(255, 213, 138, 0.12)';
+      c.strokeStyle = effMood === 'warn' ? PAL.pink : themePick('#ffe7bd', PAL.gold);
+      c.fillStyle = themePick('rgba(255, 213, 138, 0.12)', 'rgba(180, 83, 9, 0.14)');
       c.lineWidth = 2.6 * s;
       c.beginPath();
       c.arc(0, -birdSize * 0.46, birdSize * 0.30, 0, Math.PI * 2);
       c.fill();
       c.stroke();
-      c.fillStyle = '#ffe7bd';
+      c.fillStyle = themePick('#ffe7bd', PAL.gold);
       c.beginPath();
       c.arc(-7 * s, -birdSize * 0.50, 2.5 * s, 0, Math.PI * 2);
       c.fill();
@@ -1657,7 +1669,7 @@ export class TutorController {
     // Sparkles on eureka moment
     if (effMood === 'eureka' && !reducedMotion) {
       c.shadowBlur = 0;
-      c.fillStyle = '#ffd58a';
+      c.fillStyle = PAL.gold;
       for (let i = 0; i < 4; i++) {
         const ang = time * 2.2 + (i * Math.PI) / 2;
         const rx = Math.cos(ang) * birdSize * 0.52;
@@ -1738,12 +1750,16 @@ export class TutorController {
         this.pillBox = { x: bx, y: by, w: tw, h: th };
         pillBottom = by - 4;
         roundRectPath(c, bx, by, tw, th, 999);
-        c.fillStyle = cue.trap ? 'rgba(54, 18, 14, 0.94)' : 'rgba(26, 20, 12, 0.94)';
+        c.fillStyle = cue.trap
+          ? themePick('rgba(54, 18, 14, 0.94)', '#FFF1F2')
+          : themePick('rgba(26, 20, 12, 0.94)', '#FFFDF9');
         c.fill();
         c.strokeStyle = cue.trap ? PAL.pink : PAL.gold;
         c.lineWidth = 1.2;
         c.stroke();
-        c.fillStyle = cue.trap ? '#ffd4c8' : '#fff0d0';
+        c.fillStyle = cue.trap
+          ? themePick('#ffd4c8', '#9A3412')
+          : themePick('#fff0d0', '#92400E');
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(badgeTxt, bx + tw / 2, by + th / 2 + 0.5);
@@ -1762,9 +1778,9 @@ export class TutorController {
         const uy = Math.max(46, badgeTxt ? pillBottom - uh : topEdge - uh - 6);
         this.unpinBox = { x: ux, y: uy, w: uw, h: uh };
         roundRectPath(c, ux, uy, uw, uh, 999);
-        c.fillStyle = 'rgba(20, 16, 11, 0.94)';
+        c.fillStyle = themePick('rgba(20, 16, 11, 0.94)', '#FFFDF9');
         c.fill();
-        c.strokeStyle = 'rgba(255, 213, 138, 0.62)';
+        c.strokeStyle = themePick('rgba(255, 213, 138, 0.62)', '#B45309');
         c.lineWidth = 1.1;
         c.stroke();
         c.fillStyle = PAL.gold;
@@ -1782,7 +1798,7 @@ export class TutorController {
     this.pillBox = null;
     this.unpinBox = null;
 
-    // Progressive Coaching Bubble (Warm Black-Gold Cinema card)
+    // Progressive Coaching Bubble (Warm Black-Gold Cinema / Warm Ivory Studio card)
     const lKey = lang === 'en' ? 'en' : 'zh';
     const headerTitle = teacherMode
       ? (ui.tutorTeacherTitle || (lKey === 'en' ? 'Teacher Question' : '教師提問卡'))
@@ -1836,12 +1852,17 @@ export class TutorController {
 
     const bStroke = teacherMode ? PAL.gold : (effMood === 'warn' ? PAL.pink : PAL.gold);
     roundRectPath(c, bx, by, bw, bh, 12);
-    c.fillStyle = 'rgba(18, 14, 9, 0.95)';
+    c.fillStyle = themePick('rgba(18, 14, 9, 0.95)', 'rgba(255, 253, 249, 0.98)');
     c.fill();
     c.strokeStyle = bStroke;
     c.lineWidth = 1.5;
-    c.shadowColor = effMood === 'warn' ? 'rgba(255, 156, 134, 0.45)' : 'rgba(255, 213, 138, 0.35)';
-    c.shadowBlur = 12;
+    if (isLightTheme()) {
+      c.shadowColor = 'rgba(38, 28, 18, 0.16)';
+      c.shadowBlur = 10;
+    } else {
+      c.shadowColor = effMood === 'warn' ? 'rgba(255, 156, 134, 0.45)' : 'rgba(255, 213, 138, 0.35)';
+      c.shadowBlur = 12;
+    }
     c.stroke();
     c.shadowBlur = 0;
 
@@ -1850,7 +1871,7 @@ export class TutorController {
     const cx = bx + bw - cSize - 8;
     const cy = by + 7;
     this.closeBox = { x: cx, y: cy, w: cSize, h: cSize };
-    c.strokeStyle = 'rgba(246, 231, 204, 0.85)';
+    c.strokeStyle = themePick('rgba(246, 231, 204, 0.85)', 'rgba(38, 28, 18, 0.72)');
     c.lineWidth = 1.7;
     c.beginPath();
     c.moveTo(cx + 5, cy + 5); c.lineTo(cx + cSize - 5, cy + cSize - 5);
@@ -1867,7 +1888,7 @@ export class TutorController {
       curY += lhTitle;
     }
     curY += 3;
-    c.fillStyle = '#f6e7cc';
+    c.fillStyle = themePick('#f6e7cc', '#261C12');
     for (const ln of bodyLines) {
       _drawBubbleRich(c, ln, bx + padX, curY, 600, bodyFs);
       curY += lhBody;

@@ -161,6 +161,7 @@ export function loadProgress(sceneIds = [], quizLen = 20) {
 
     const version = Number.isInteger(parsed.version) ? parsed.version : 2;
     const lang = parsed.lang === 'en' ? 'en' : (parsed.lang === 'zh' ? 'zh' : null);
+    const theme = parsed.theme === 'light' ? 'light' : (parsed.theme === 'dark' ? 'dark' : null);
 
     // Only restore mastery & quizAnswers from V5 schema so retired 10-station quiz indices never collide
     const isSameSchema = Boolean(rawV5 && version >= STORAGE_SCHEMA_VERSION);
@@ -184,7 +185,7 @@ export function loadProgress(sceneIds = [], quizLen = 20) {
         if (a === 0 || a === 1 || a === 2 || a === 3) quizAnswers[i] = a;
       }
     }
-    return { version, lang, mastery, quizAnswers };
+    return { version, lang, theme, mastery, quizAnswers };
   } catch (_) {
     return null;
   }
@@ -205,14 +206,17 @@ export function saveProgress(mastery, quizAnswers, opts = {}) {
       ? quizAnswers.map((v) => (v === 0 || v === 1 || v === 2 || v === 3 ? v : null))
       : [];
     let safeLang = opts.lang === 'en' ? 'en' : (opts.lang === 'zh' ? 'zh' : null);
-    if (!safeLang) {
+    let safeTheme = opts.theme === 'light' ? 'light' : (opts.theme === 'dark' ? 'dark' : null);
+    if (!safeLang || !safeTheme) {
       try {
         const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (prev && (prev.lang === 'en' || prev.lang === 'zh')) safeLang = prev.lang;
+        if (prev && !safeLang && (prev.lang === 'en' || prev.lang === 'zh')) safeLang = prev.lang;
+        if (prev && !safeTheme && (prev.theme === 'light' || prev.theme === 'dark')) safeTheme = prev.theme;
       } catch (_) {}
     }
     const payload = { version: STORAGE_SCHEMA_VERSION, mastery: safeMastery, quizAnswers: safeAnswers };
     if (safeLang) payload.lang = safeLang;
+    if (safeTheme) payload.theme = safeTheme;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     return true;
   } catch (_) {
@@ -247,6 +251,7 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 7) {
     sceneIdx: null,
     beatIdx: null,
     lang: null,
+    theme: null,
     preset: null,
     view: null,
     tour: false,
@@ -288,6 +293,9 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 7) {
   const lang = q.get('lang');
   if (lang === 'zh' || lang === 'zh-HK') out.lang = 'zh';
   else if (lang === 'en') out.lang = 'en';
+
+  const themeParam = q.get('theme');
+  if (themeParam === 'light' || themeParam === 'dark') out.theme = themeParam;
 
   const preset = q.get('preset');
   if (preset && /^[a-z0-9_-]{2,40}$/i.test(preset)) out.preset = preset;
@@ -360,11 +368,12 @@ export function parseDeepLink(searchStr = '', hashStr = '', sceneCount = 7) {
   return out;
 }
 
-export function buildDeepLink({ origin = '', pathname = '/', sceneIdx, beatIdx, lang, view, tour, info, teacher, theatre, tutor, consoleMode, paused, speed, st }) {
+export function buildDeepLink({ origin = '', pathname = '/', sceneIdx, beatIdx, lang, theme, view, tour, info, teacher, theatre, tutor, consoleMode, paused, speed, st }) {
   const q = new URLSearchParams();
   q.set('s', String(sceneIdx));
   if (beatIdx != null) q.set('b', String(beatIdx));
   q.set('lang', lang === 'en' ? 'en' : 'zh-HK');
+  if (theme === 'light' || theme === 'dark') q.set('theme', theme);
   if (view === 'F' || view === 'NF') q.set('view', view);
   if (tour) q.set('tour', '1');
   if (info === false) q.set('info', '0');

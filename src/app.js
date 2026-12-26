@@ -12,7 +12,9 @@ import {
   computeFitView,
   fmtN,
   isContentClipped,
+  isLightTheme,
   normalizeView,
+  setPlotTheme,
   zoomViewAtPoint,
 } from './plotEngine.js';
 import { SCENES } from './scenes.js';
@@ -79,6 +81,7 @@ export function initApp() {
   const errEl = $('err');
   const telemetryBarEl = $('mobile-telemetry');
   const telemetryToggleBtn = $('btn-telemetry-toggle');
+  const themeBtn = $('btn-theme');
   const voiceBtn = $('btn-voice');
   const appEl = $('app');
 
@@ -94,6 +97,8 @@ export function initApp() {
     glossary: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
     teacher: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
     telemetry: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    themeSun: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    themeMoon: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     theatre: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>',
     voiceOn: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
     voiceOff: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>',
@@ -142,6 +147,8 @@ export function initApp() {
 
   const E = {
     lang: 'zh',
+    theme: 'dark',
+    themeExplicit: false,
     sceneIdx: 0,
     beatIdx: 0,
     sc: null,
@@ -239,6 +246,11 @@ export function initApp() {
       const q = new URLSearchParams(window.location.search || '');
       q.set('s', String(E.sceneIdx));
       q.set('lang', E.lang === 'en' ? 'en' : 'zh-HK');
+      if (E.themeExplicit && (E.theme === 'light' || E.theme === 'dark')) {
+        q.set('theme', E.theme);
+      } else {
+        q.delete('theme');
+      }
       q.delete('view');
       if (E.st && typeof E.st.activePreset === 'string' && /^[a-z0-9_-]{2,40}$/i.test(E.st.activePreset)) {
         q.set('preset', E.st.activePreset);
@@ -780,6 +792,41 @@ export function initApp() {
     setFeedback('');
   }
 
+  function updateThemeBtn() {
+    if (!themeBtn) return;
+    const isLight = E.theme === 'light';
+    setIconBtn(
+      themeBtn,
+      isLight ? 'themeMoon' : 'themeSun',
+      isLight ? tUi('icoThemeDark') : tUi('icoThemeLight'),
+      isLight ? tUi('themeSwitchToDark') : tUi('themeSwitchToLight'),
+      { ariaLabel: isLight ? tUi('btnThemeAriaDark') : tUi('btnThemeAriaLight') }
+    );
+    themeBtn.classList.toggle('on', isLight);
+    themeBtn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+  }
+
+  function applyTheme(nextTheme, { persist = false, syncUrl = false, redraw = true } = {}) {
+    const t = nextTheme === 'light' ? 'light' : 'dark';
+    E.theme = t;
+    document.documentElement.dataset.theme = t;
+    setPlotTheme(t);
+    updateThemeBtn();
+    if (E.optionsOpen) renderOptionsPopover();
+    if (quizModal && quizModal.classList.contains('open')) renderQuizModal();
+    if (handbookModal && handbookModal.classList.contains('open')) renderHandbookModal();
+    if (persist) {
+      E.themeExplicit = true;
+      saveProgress(E.mastery, E.quizAnswers, { theme: t });
+    }
+    if (syncUrl) {
+      E.themeExplicit = true;
+      syncInternalUrl();
+    }
+    if (redraw) draw();
+    return t;
+  }
+
   function syncHtmlLang() {
     document.documentElement.lang = E.lang === 'en' ? 'en' : 'zh-HK';
     document.title = tUi('brandTitle');
@@ -806,6 +853,7 @@ export function initApp() {
       const totalQ = QUIZ_BANK.length + LONG_QUESTIONS.length;
       setIconBtn(quizBtnEl, 'quiz', tUi('icoQuiz'), tUi('quizBtn'), { badge: String(totalQ), ariaLabel: tUi('btnQuizAria') });
     }
+    updateThemeBtn();
     const theatreBtnEl = $('btn-theatre');
     if (theatreBtnEl) {
       setIconBtn(theatreBtnEl, 'theatre', tUi('icoTheatre'), E.theatreMode ? tUi('theatreExit') : tUi('theatreEnter'), { ariaLabel: tUi('btnTheatreAria') });
@@ -1628,6 +1676,7 @@ export function initApp() {
     addToggle('opt-show-info', en ? 'Formula Panel' : '即時公式讀數框', E.showInfo, () => toggleInfo());
     addToggle('opt-tutor-enabled', en ? 'Darwin Mascot' : '達爾文鳥小老師', E.tutorEnabled, () => toggleTutor());
     addToggle('opt-teacher-mode', en ? 'Teacher Mode' : '教師提問模式', E.teacherMode, () => toggleTeacher());
+    addToggle('opt-light-theme', tUi('optThemeLabel'), E.theme === 'light', () => applyTheme(E.theme === 'light' ? 'dark' : 'light', { persist: true, syncUrl: true }));
 
     const scOpts = (E.sc && typeof E.sc.getOptions === 'function')
       ? (E.sc.getOptions(E.st, E.lang, api) || [])
@@ -2905,7 +2954,7 @@ export function initApp() {
       card.append(partsWrap);
 
       if (lq.figureId) {
-        const figData = renderQuestionFigure(lq.figureId, l);
+        const figData = renderQuestionFigure(lq.figureId, l, E.theme);
         const fig = document.createElement('figure');
         fig.className = 'q-figure';
         fig.innerHTML = `${figData.svg}<figcaption>${figData.caption}</figcaption>`;
@@ -3226,7 +3275,7 @@ export function initApp() {
 
     let figEl = null;
     if (item.figureId) {
-      const figData = renderQuestionFigure(item.figureId, lang);
+      const figData = renderQuestionFigure(item.figureId, lang, E.theme);
       figEl = document.createElement('figure');
       figEl.className = 'q-figure';
       figEl.innerHTML = `${figData.svg}<figcaption>${figData.caption}</figcaption>`;
@@ -3873,11 +3922,12 @@ export function initApp() {
         ctx.rect(pArea.x - 18, pArea.y - 18, pArea.w + 36, pArea.h + 36);
         ctx.clip();
       }
+      const lightMode = isLightTheme();
       for (const h of E.sc._handles) {
         if (!h || h.action === 'goto' || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
         if (E.drag === h.id) {
-          ctx.fillStyle = 'rgba(255,213,138,0.14)';
-          ctx.strokeStyle = 'rgba(255,213,138,0.92)';
+          ctx.fillStyle = lightMode ? 'rgba(180,83,9,0.14)' : 'rgba(255,213,138,0.14)';
+          ctx.strokeStyle = lightMode ? 'rgba(180,83,9,0.92)' : 'rgba(255,213,138,0.92)';
           ctx.lineWidth = 2.2;
           ctx.setLineDash([]);
           ctx.beginPath();
@@ -3885,14 +3935,14 @@ export function initApp() {
           ctx.fill();
           ctx.stroke();
         } else if (E.hoverHandle === h.id) {
-          ctx.strokeStyle = 'rgba(255,213,138,0.82)';
+          ctx.strokeStyle = lightMode ? 'rgba(180,83,9,0.82)' : 'rgba(255,213,138,0.82)';
           ctx.lineWidth = 1.8;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.arc(h.x, h.y, 14, 0, Math.PI * 2);
           ctx.stroke();
         } else {
-          ctx.strokeStyle = 'rgba(255,213,138,0.34)';
+          ctx.strokeStyle = lightMode ? 'rgba(180,83,9,0.42)' : 'rgba(255,213,138,0.34)';
           ctx.lineWidth = 1.1;
           ctx.setLineDash([2, 3]);
           ctx.beginPath();
@@ -4160,6 +4210,7 @@ export function initApp() {
 
   if (voiceBtn) voiceBtn.addEventListener('click', () => toggleVoice());
   $('btn-lang').addEventListener('click', () => setLanguage(E.lang === 'zh' ? 'en' : 'zh'));
+  if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(E.theme === 'light' ? 'dark' : 'light', { persist: true, syncUrl: true }));
   $('btn-theatre').addEventListener('click', () => toggleTheatre());
   $('btn-theatre-exit').addEventListener('click', () => toggleTheatre(false));
   if (consoleModeBtn) consoleModeBtn.addEventListener('click', () => cycleConsoleMode());
@@ -4325,6 +4376,16 @@ export function initApp() {
   }
 
   const link = parseDeepLink(location.search, location.hash, SCENES.length);
+  const mqlLight = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  const osPrefersLight = Boolean(mqlLight && mqlLight.matches);
+  const initTheme = link.theme || (saved && saved.theme) || (osPrefersLight ? 'light' : 'dark');
+  E.themeExplicit = Boolean(link.theme || (saved && saved.theme));
+  applyTheme(initTheme, { persist: false, syncUrl: false, redraw: false });
+  if (mqlLight && typeof mqlLight.addEventListener === 'function') {
+    mqlLight.addEventListener('change', (ev) => {
+      if (!E.themeExplicit) applyTheme(ev.matches ? 'light' : 'dark', { persist: false, syncUrl: false, redraw: true });
+    });
+  }
   E.lang = link.lang || (saved && saved.lang) || 'zh';
   if (typeof link.info === 'boolean') E.showInfo = link.info;
   syncHtmlLang();
@@ -4450,6 +4511,7 @@ export function initApp() {
   const readOnlySimApi = {
     getState: () => ({
       lang: E.lang,
+      theme: E.theme,
       sceneIdx: E.sceneIdx,
       sceneId: E.sc ? E.sc.id : null,
       beatIdx: E.beatIdx,
@@ -4558,6 +4620,7 @@ export function initApp() {
         return { ...E.view };
       },
       setLanguage: (l) => setLanguage(l),
+      setTheme: (t) => applyTheme(t, { persist: true, syncUrl: true }),
       setSpeed: (s) => setSpeed(s),
       toggleVoice: (on) => toggleVoice(on),
       toggleTour: (on) => toggleTour(on),
